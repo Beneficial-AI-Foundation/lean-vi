@@ -1,0 +1,119 @@
+import CODE.Vi.Core.TempFile
+import SPEC.ViSpec.Definitions.TempFileModel
+import SPEC.ViSpec.Definitions.LineAddress
+/-!
+# Temp file addresses
+
+The storage number the editor keeps for each line packs three things: which 2,048-byte block of
+the scratch file (the temp file) holds the line's text, where in the block the text starts, and
+one flag bit (0 or 1) that the `:g` command uses.  The specs of this group are arithmetic facts
+about packing and unpacking these numbers and about the places in the file that follow from them.
+The packing rule (`mkLine`: block number times 1,024 plus starting place plus flag bit) and the
+rule for a place in the file (`fileOff`: block number times 2,048 plus starting place) are
+definitions of `SPEC/ViSpec/Definitions/`, written down only to state these specs; the editor
+does not run them.  What the editor itself runs here is: taking the block number and the
+starting place out of a number (`lineBlock`, `lineOff`) and working out the start of a block, the
+next free place and the next block boundary (`blockStart`, `tlineNext`, `alignBlock`).  Each spec
+holds in the ranges it names; that the editor only ever uses numbers in these ranges, and that it
+stores and reads lines the way the arithmetic suggests, is not proved.
+-/
+namespace ViSpec
+open Vi Vi.TempFile
+
+/-- PRIMARY SPEC
+The number by which the editor remembers where a line is stored in its scratch file (the temp
+file) is the line's storage number; it packs three values: a block number, a starting place inside
+the block and one flag bit (0 or 1). The packing rule, block number times 1,024 plus starting place
+plus flag bit, is written down only to state this spec and is not a routine the editor runs; taking
+the block number and the starting place out of a storage number is the editor's own arithmetic.
+Packing a block number below 32,768, an even starting place below 1,024 and a flag bit by this rule
+and unpacking the result gives the same three values back; and every storage number below
+33,554,432 is exactly the number obtained by packing its own three values.
+
+The statement is the conjunction of 2 parts, in this order:
+
+1. For a block `b < 32768`, an even offset `o < 1024` and a mark bit `g < 2`, the line address
+   `mkLine b o g` has block `b`, offset `o` and mark bit `g`.
+2. Every address `p < 33554432` is the line address built from its block, offset and mark bit.
+-/
+def line_address_roundtrip : Prop :=
+  (∀ {b o g : Nat} (_hb : b < 32768) (_ho : o < 1024) (_he : o % 2 = 0) (_hg : g < 2),
+     lineBlock (mkLine b o g) = b ∧ lineOff (mkLine b o g) = o ∧ mkLine b o g % 2 = g) ∧
+  (∀ {p : Nat} (_hp : p < 33554432),
+     p = mkLine (lineBlock p) (lineOff p) (p % 2))
+
+/-- PRIMARY SPEC
+Setting or clearing the flag bit of a line's storage number changes neither the block number nor the
+starting place that the editor works out from it.
+
+For every address `v` and mark bit `g < 2`, replacing the mark bit of `v` by `g` changes
+neither the block nor the offset.
+-/
+def line_address_mark_bit_irrelevant : Prop :=
+  ∀ (v g : Nat) (_hg : g < 2),
+    lineBlock (v - v % 2 + g) = lineBlock v ∧ lineOff (v - v % 2 + g) = lineOff v
+
+/-- PRIMARY SPEC
+In the editor's allocation arithmetic for the scratch file: the next free place after a stored line
+is an even number when the line's own place is even; a second line stored at or after that next free
+place starts, in the file, at or after the end of the first line's text and end marker; and an even
+free place at or after that next free place, rounded up to a block boundary (the place meant for a
+block of the table of lines), is the start of a block that lies in the file at or after the end of
+that text and end marker, and the place one block further on is exactly 2,048 bytes further on in
+the file. This holds for even storage numbers and lines shorter than 2,147,483,646 bytes; the fact
+about the second line needs that line's storage number to be below 33,554,432, and the facts about
+the block boundary need the place one block past it to be below 33,554,432. These are facts about
+the arithmetic; that the editor always places lines and blocks of the table of lines this way is
+not proved.
+
+The statement is the conjunction of 3 parts, in this order:
+
+1. For even addresses `p` and `q` with `q < 33554432`, a line length `len` with `len + 2 <
+   2147483648`, and `tlineNext p len ≤ q`, the `len + 1` bytes stored at `p` end at or before the file
+   position of `q`.
+2. For even `p` and `tl`, `len + 2 < 2147483648`, `tlineNext p len ≤ tl` and `alignBlock tl + INCRMT
+   < 33554432`: the aligned block `alignBlock tl` starts at offset 0, the `len + 1` bytes stored at `p`
+   end at or before that block's file position, and the next allocation `alignBlock tl + INCRMT` starts
+   right behind the block.
+3. For an even address `tl` and a line length `len` with `len + 2 < 2147483648`, the next allocation
+   address `tlineNext tl len` is even.
+-/
+def line_address_ranges_do_not_overlap : Prop :=
+  (∀ {p q len : Nat} (_hp2 : p % 2 = 0) (_hq2 : q % 2 = 0)
+     (_hl : len + 2 < 2147483648) (_hq : tlineNext p len ≤ q) (_hqb : q < 33554432),
+     fileOff p + (len + 1) ≤ fileOff q) ∧
+  (∀ {p tl len : Nat} (_hp2 : p % 2 = 0) (_ht2 : tl % 2 = 0)
+     (_hl : len + 2 < 2147483648) (_hpt : tlineNext p len ≤ tl) (_hb : alignBlock tl + INCRMT < 33554432),
+     lineOff (alignBlock tl) = 0 ∧
+     fileOff p + (len + 1) ≤ lineBlock (alignBlock tl) * BUFSIZ ∧
+     fileOff (alignBlock tl + INCRMT) = lineBlock (alignBlock tl) * BUFSIZ + BUFSIZ) ∧
+  (∀ {tl len : Nat} (_ht : tl % 2 = 0) (_hl : len + 2 < 2147483648),
+     tlineNext tl len % 2 = 0)
+
+/-- PRIMARY SPEC
+In the editor's arithmetic for a line too long for the rest of its block: the storage number
+worked out for the continuation (the start of the line's block, moved on by one block) is the start
+of the block with the next number, and its place in the file (block number times 2,048, plus the
+starting place) comes directly after the last byte of the line's block; moving on by k blocks in the
+same way gives the start of the block whose number is k higher. This holds as long as the block
+numbers stay below 32,768. It is a fact about the arithmetic; that the editor stores a long line
+this way and reads it back as written is not proved.
+
+The statement is the conjunction of 2 parts, in this order:
+
+1. For an address `p` with `lineBlock p + 1 < 32768`, the continuation address `blockStart p +
+   INCRMT` has offset 0, is in block `lineBlock p + 1`, and its file position by `fileOff` is
+   `fileOff p + (BUFSIZ - lineOff p)`, the position where the block of `p` ends.
+2. For an address `p` and `k` with `lineBlock p + k < 32768`, the address `blockStart p + k *
+   INCRMT` has offset 0 and is in block `lineBlock p + k`.
+-/
+def long_line_continues_in_next_block : Prop :=
+  (∀ {p : Nat} (_hp : lineBlock p + 1 < 32768),
+     lineOff (blockStart p + INCRMT) = 0 ∧
+     lineBlock (blockStart p + INCRMT) = lineBlock p + 1 ∧
+     fileOff (blockStart p + INCRMT) = fileOff p + (BUFSIZ - lineOff p)) ∧
+  (∀ {p k : Nat} (_hp : lineBlock p + k < 32768),
+     lineOff (blockStart p + k * INCRMT) = 0 ∧
+     lineBlock (blockStart p + k * INCRMT) = lineBlock p + k)
+
+end ViSpec

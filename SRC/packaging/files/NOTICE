@@ -1,0 +1,31 @@
+lean-vi 1.0.0 — notices
+
+1. lean-vi is a re-implementation, in Lean 4, of the Heirloom ex/vi editor.
+   Its program structure, messages and data formats follow the C source of
+   Heirloom ex/vi (git commit 3f1e9786d249d18012600ae21175eb3521579402),
+   which is distributed under the conditions in LICENSE.heirloom-ex-vi:
+
+     This product includes software developed by the University of
+     California, Berkeley and its contributors.
+
+     This product includes software developed or owned by Caldera
+     International, Inc.
+
+   Portions: Copyright (c) 1980, 1993 The Regents of the University of
+   California; Copyright (C) Caldera International Inc. 2001-2002; changes
+   by Gunnar Ritter, Freiburg i. Br., Germany, 2002.  All rights reserved.
+
+2. The manual pages share/man/man1/ex.1, vi.1 and wvi.1 are the reference's
+   pages, unmodified, under the same conditions (LICENSE.heirloom-ex-vi).
+
+3. The executables statically link the Lean 4 runtime and libraries of the
+   Lean toolchain leanprover/lean4:v4.36.0 (Apache License 2.0,
+   LICENSE.lean4) and libraries bundled with that toolchain (LLVM libc++,
+   libc++abi and libunwind; libuv; GMP; CaDiCaL), whose licences are
+   reproduced in LICENSES.lean4-bundled.  GMP is licensed under the GNU LGPL
+   v3 (or GPL v2); the complete source of lean-vi and its reproducible
+   build recipe (SRC/packaging/linux/build-release.sh) are published, so
+   the executables can be relinked against a modified GMP.
+
+4. The executables link dynamically against the system's glibc and
+   libtinfo (ncurses).

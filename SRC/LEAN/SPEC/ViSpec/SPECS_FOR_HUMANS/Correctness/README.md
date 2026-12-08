@@ -1,0 +1,102 @@
+# Correctness
+
+**Proved here:** 28 specs in 8 groups. Most of them state several facts about one subject (a
+spec's docstring lists its parts). All of them are about pure functions of the editor's
+core: byte buffers, the table of lines and its plain-list model, the arithmetic and the file
+format of the scratch (temp) file, the wrapper around the pattern engine.
+
+| Group | Specs | What they say |
+|---|---|---|
+| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `line_table_image_read_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file is 2,072 bytes and loses nothing (for well-formed contents); each field that the recovery programs read from it is read as written; a stretch of the table of lines as the plain-list model lays it out, and the text of a line stored in one block, are read back as written. |
+| Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte; and a run of bytes split in two and joined again is the same run (a general fact, not a routine of the editor). |
+| Line list editing (`LineListEditing.lean`) | `model_undo_of_delete_restores_lines_and_marks`, `model_insert_then_delete_restores`, `model_block_swap`, `model_open_slot` | In the plain-list model of the table of lines: Delete followed by Undo restores the list and the marks; opening a place and closing it again restores the entries in front of it; what the block swap and the opening of a place do. |
+| Marks (`Marks.lean`) | `model_marks_after_delete`, `model_marks_follow_moved_and_inserted_lines` | In the plain-list model: where the look-up of a mark lands after a delete, a move or an insertion. |
+| Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read`, `table_saved_image_matches_model` | Each operation of the compact table the editor runs gives the same result as the operation of the plain-list model. |
+| Temp file addresses (`TempFileAddresses.lean`) | `line_address_roundtrip`, `line_address_mark_bit_irrelevant`, `line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block` | Packing and unpacking of a line's storage number; in the arithmetic, the places worked out for lines stored one after the other do not overlap, and the place worked out for the continuation of a long line is the start of the next block. Arithmetic only: that the editor stores lines this way is not proved. |
+| Fast routines (`FastRoutines.lean`) | `fast_routines_equal_simple_definitions` | Three fast routines the compiled editor runs are equal to their simple definitions. |
+| Search patterns (`SearchPatterns.lean`) | `unsupported_pattern_options_rejected` | The routine that turns a pattern into its internal form (compiles it) answers with an error when the set of internal switches it is handed contains one it does not support. Read in the code, not proved: the editor chooses these switches itself (the `ignorecase` option only turns one supported switch on or off) and hands over supported switches only. |
+
+## What is not proved (open obligations)
+
+- Tested: **that lean-vi behaves like the original Heirloom ex/vi.** This is the purpose of the
+  program. No theorem states it. The differential test campaign of the evidence repository
+  compares the editor with the original on recorded cases (screen, output, files, exit status,
+  terminal state) and on generated command sequences. This file reports no test result: which
+  build the tests cover, and where their results are, is said in the README at the repository
+  root ("What is only tested"). A test covers the cases it runs and nothing else.
+- Open: *Saving a file and reading it again gives back the text.* Not proved. Reading and
+  writing files goes through operating-system calls the logic does not see.
+- Open: *The editing commands do what the model says.* The "Line list editing" and "Marks" specs
+  are about a plain list of numbers. "Line table storage" shows that each single operation of
+  the compact table the editor runs agrees with the model's operation. That the commands
+  (Delete, Undo, Move, Append) call these operations in the way the model describes, and with
+  arguments that meet the specs' conditions, is not proved.
+- Open: *The conditions of the specs hold in the running editor.* Each spec names its
+  conditions (index ranges, a storage number carried by one line only, a table built by the
+  table's own operations, well-formed header contents). Nothing shows that the editor's state
+  always meets them. One condition is not met (this is read from the code, not proved): the
+  editor builds the information block from the file name as a full 256-byte field, which is
+  outside the condition of `recovery_header_roundtrip`; `recovery_header_file_name_read_back` is
+  the spec that applies to that block, when the name is shorter than 256 bytes.
+- Open: *A line that runs over several blocks is read back as written.* `line_text_block_roundtrip`
+  covers a line inside one block; `long_line_continues_in_next_block` gives the arithmetic of the
+  continuation, not the round trip.
+- Open: *The pattern engine finds the right match.* Only the bounds of a reported match are
+  proved (Stability). The engine's results are compared with the original's regular-expression
+  library by tests (the regex differential test of the evidence repository).
+
+## Promoted specs
+
+SpecGraph reports seven specs of the group "Recovery file" as used by the proof of another
+spec. They stay PRIMARY, for these reasons:
+
+| Promoted spec | Used by | Why it stays PRIMARY |
+|---|---|---|
+| `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit). |
+| `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign); the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
+| `recovery_header_roundtrip` | `recovery_header_file_name_read_back` | The proof of the file-name spec uses one part of it, the size of the block. It is the only spec that states the size and that the layout as a whole loses nothing. |
+
+Sixteen of the PRIMARY specs are conjunctions: each puts statements about one subject
+together, including pairs where the proof of one statement uses the other (what every byte of
+a buffer is after a text was stored, and reading the text back; and others). The parts of a
+conjunction are listed in the spec's docstring, and each is proved by a theorem of its own
+(column "Wraps" of `../../../DEPENDENCIES.md`). The owner approved these conjunctions
+(`docs/veriapps/MERGE-TABLE.md` of the evidence repository).
+
+The definitions that exist only to state specs are in `../../Definitions/`: the plain-list
+model of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the
+reader that takes the whole recovery header apart (`Header.decode`), the packing rule of a
+storage number (`mkLine`), the file position of a storage number (`fileOff`) and a few constants
+and predicates. No program runs them.
+
+The 14 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
+table and of the model are read and stored, how a number is stored in bytes, what the length
+of a zero-terminated text is, and the check the search routine applies to a result.
+
+## What the proofs trust
+
+- **Lean.** The kernel, and the three standard axioms `propext`, `Classical.choice` and
+  `Quot.sound`. No other axiom, no `sorry`, no `native_decide` (checked for every spec by
+  `SRC/packaging/check_axioms.py` and for every theorem by `SRC/scripts/proofs-check.sh`).
+- **The compiler.** The theorems are about Lean definitions. That the Lean compiler, the C
+  compiler and the Lean runtime turn them into a program that computes the same thing is
+  trusted.
+- **`@[csimp]` replacements: proved, not trusted.** Four definitions are replaced in compiled
+  code by faster ones (`cstrlenFrom`, `ccopyN`, `Header.encode`, `TempFile.ptrBytes`); each
+  replacement is a proved equation in `CODE` (three of them are the three parts of the spec
+  "Fast routines";
+  the fourth, `ptrBytes`, is used only by a test).
+- **`@[implemented_by]`:** none in the project.
+- **`@[extern]`, `opaque`: the operating-system layer, not covered by any theorem.** 101
+  declarations in `CODE/Vi/Sys.lean` (files, processes, signals, the terminal, terminfo, the
+  locale) are implemented in C in `native/lvplat.c`; five declarations in `CODE/Vi/Basic.lean`
+  implement the editor's global variables in C. The 470 functions of the editing engine are
+  declared `opaque` and linked to their Lean implementations at build time (`forward_decl` /
+  `forward_impl` in `CODE/Vi/Basic.lean`), which keeps the engine's modules independent of each
+  other; to the logic they are opaque. No spec mentions any of these, so no spec depends on an
+  assumption about them, and no spec says anything about them either.
+- **`unsafe`:** none. **`partial`:** 51 functions of the engine and of the pattern engine; no
+  spec is about them.
+- **The unit test `implequiv`** (`Tests/ImplEquiv.lean`, run by `SRC/scripts/proofs-check.sh`)
+  compares the compiled table and string routines with their specifications on generated
+  inputs. It is a test beside the proofs, not a premise of them.

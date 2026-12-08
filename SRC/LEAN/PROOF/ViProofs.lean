@@ -1,0 +1,29 @@
+import PROOF.ViProofs.Lemmas.Regex
+import PROOF.ViProofs.Lemmas.RegexProbe
+import PROOF.ViProofs.Lemmas.Bytes
+import PROOF.ViProofs.Lemmas.TempFile
+import PROOF.ViProofs.Lemmas.LineTable
+import PROOF.ViProofs.Lemmas.LineTab
+import PROOF.ViProofs.Specs.TempFileBounds
+import PROOF.ViProofs.Specs.SearchResultBounds
+import PROOF.ViProofs.Specs.RecoveryFile
+import PROOF.ViProofs.Specs.TextBuffers
+import PROOF.ViProofs.Specs.LineListEditing
+import PROOF.ViProofs.Specs.Marks
+import PROOF.ViProofs.Specs.LineTableStorage
+import PROOF.ViProofs.Specs.TempFileAddresses
+import PROOF.ViProofs.Specs.FastRoutines
+import PROOF.ViProofs.Specs.SearchPatterns
+import PROOF.ViProofs.Specs.LineTableEntries
+import PROOF.ViProofs.Specs.IntegerCodec
+import PROOF.ViProofs.Specs.StringLength
+import PROOF.ViProofs.Specs.LineListModelOps
+import PROOF.ViProofs.Specs.SearchResultCheck
+
+/-!
+# ViProofs: the proofs of lean-vi
+
+Root module of the `PROOF` library: it imports every proof module.  `Lemmas/` holds the proofs
+about the pure core of the editor (byte strings, the temp-file format, the line table and its
+`Array Nat` model, the regex wrapper).
+-/

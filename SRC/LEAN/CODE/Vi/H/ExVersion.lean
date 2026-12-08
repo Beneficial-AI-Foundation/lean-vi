@@ -1,0 +1,22 @@
+/-
+Header of `ex_version.c` — the version string.
+
+Conventions: see the module comment of `Vi.H.ExSubr`.
+-/
+import CODE.Vi.Basic
+
+namespace Vi
+
+/-!
+File-local, not declared (owned by `Vi.ExVersion`):
+* `static char *versionstring` (ex_version.c:78) —
+  `"@(#)Version 4.1.3 (gritter) 11/14/16"`.
+-/
+
+forward_decl printver : ViM Unit
+/-- ex_version.c:81 `printver()` — print the version (`:version`):
+`ex_printf("%s%s%s", versionstring + 4, "", "")`, i.e. the string without
+its `@(#)` prefix.  [original prototype: `void printver(void)`] -/
+add_decl_doc printver
+
+end Vi

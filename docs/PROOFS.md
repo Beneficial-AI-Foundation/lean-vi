@@ -1,0 +1,246 @@
+# Machine-checked proofs of lean-vi
+
+Check with `SRC/scripts/proofs-check.sh`.  It
+* builds the proof modules and the equivalence test `implequiv`;
+* rejects `sorry`/`admit`/`axiom`/`native_decide` in the proof modules and
+  `sorry`/`axiom`/`native_decide`/`unsafe`/`@[extern]` in the proved
+  production modules (`SRC/LEAN/CODE/Vi/CStr.lean`,
+  `SRC/LEAN/CODE/Vi/Core/{Bytes,TempFile,LineTab}.lean`), and any
+  `@[implemented_by]` there that is not in the allow-list
+  `SRC/scripts/proofs-trusted.json` (empty);
+* runs the equivalence test of the compiled code against the specifications
+  (`SRC/LEAN/Tests/ImplEquiv.lean`: `LineTab` operations,
+  `strlen`, `ccopyN`) and fails on a difference;
+* runs `#print axioms` on every theorem (proof modules and the `@[csimp]`
+  equations of the production modules): only `propext`, `Classical.choice`,
+  `Quot.sound` are accepted.
+
+Last run: `326 theorems checked (0 with forbidden axioms) / 58 functions
+executed as proved (4 of them through a proved @[csimp] equation) / 0
+functions executed through an unproved Lean implementation
+(equivalence-tested) / 0 native`, `PROOFS OK` (326 = 234 lemmas + 3
+generalised regex theorems + 44 spec proofs + 45 theorems in `CODE`).  An
+earlier layout counted 60 functions: it included `LineTab.toArray` and
+`pushZeros`, which no program runs; they are definitions of the specs now
+(`SPEC/ViSpec/Definitions/LineTabView.lean`).  The gate counts
+definitions of the proved modules by name (those the proofs mention and those
+with a `@[csimp]` equation); it does not look at call sites.  One of the
+four, `TempFile.ptrBytes`, is run only by the unit test (see below).
+
+## Specs
+
+Every guarantee meant for readers is a *spec*: a
+`def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
+proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
+theorem, or, for a spec that states several facts about one subject, by the
+tuple of the existing theorems.  There are 30 PRIMARY specs
+(Stability 2, Correctness 28) and 14 SECONDARY ones.  The list with the
+English descriptions is `specs.csv`, the dependency graph
+`SRC/LEAN/SPEC/DEPENDENCIES.md`; open obligations and the trusted base are
+in the category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/`.
+Security and Privacy have nothing proved.  The store's checks of the specs
+are `SRC/packaging/check_axioms.py` and `SRC/TOOLS/SpecGraph.lean`.
+
+## How each proved function reaches production
+
+| route | functions | link between theorem and executed code |
+| --- | --- | --- |
+| **definition executed** | `lineBlock`, `lineOff`, `blockStart`, `tlineNext`, `alignBlock`, `scanNul`, `scanEol(From)`, `leGet`, `lePut`, `sext`, `ptrAt`, `Header.timeOf/uidOf/flinesOf/savedfileOf/blockRawOf/blockOf`, `overlayCStr`, `padZero`, `cutOut`, `cget`, `cstrFrom`, `cstr`, the `Vi.LineTab` operations (`findLine` among them) | proof (the compiled code is the definition; Lean compiler trusted).  The line table the editor runs is `Vi.LineTab` (a `ByteArray` of 4-byte entries); the `Array Nat` definitions of `SPEC.ViSpec.Definitions.LineListModel` (namespace `Vi.LineTable`; the editor and its helpers do not run them) are its specification, and the link between the two is proved, one operation at a time, in `PROOF.ViProofs.Lemmas.LineTab` (report `docs/notes/worker-reports/s11-prf2.md` of the evidence repository) |
+| **proved `@[csimp]` equation** | `TempFile.ptrBytes` (→ `ptrBytesImpl`, theorem `ptrBytes_eq_impl`; run only by the unit test `implequiv`: the editor writes pointer blocks with `Vi.LineTab.ptrBytes`, proved equal to it on the table's list view by `Vi.LineTab.ptrBytes_eq`, spec `table_saved_image_matches_model`), `Header.encode` (→ `encodeImpl`, theorem `encode_eq_impl`), `cstrlenFrom` (→ `cstrlenFromImpl`, 8 bytes per step, theorem `cstrlenFrom_eq_impl`), `ccopyN` (→ `ccopyNImpl`, block copy with `ByteArray.copySlice`, theorem `ccopyN_eq_impl`) | proof: the compiler substitutes the fast version only because the equation is a checked theorem |
+
+No native code stands in for a proved definition (decision D-055 of the
+evidence repository): the former C
+replacements (`lv_lt_*`, `lv_cstrlen_from`) are deleted, `proofs-check.sh`
+rejects any `@[extern]` in a proved module, and the allow-list of unproved
+Lean implementations (`SRC/scripts/proofs-trusted.json`) is empty.  The two
+`CODE/Vi/CStr.lean` equations stand in that module, right after their
+definitions (the compiler applies a `@[csimp]` lemma to code compiled after
+it, here and in every importing module).
+
+## What is proved, and about what
+
+The theorems below are about pure functions.  With the four exceptions
+named next, each is about a function of `SRC/LEAN/CODE/Vi/Core/` (or
+`CODE/Vi/CStr.lean`) **that the editor or one of its helpers runs**; the
+column "covers" names the call sites, and the table above says whether the
+compiled code is that definition or a proved `csimp` replacement.
+
+* **The line-table laws** (every theorem of the section "Line table") are
+  about the plain-list model: the `Array Nat` definitions of
+  `SRC/LEAN/SPEC/ViSpec/Definitions/LineListModel.lean`, which the editor and
+  its helpers do not run (the unit test `implequiv` runs them, to compare).
+  They reach the executed `Vi.LineTab` one operation at a time through
+  `PROOF.ViProofs.Lemmas.LineTab`.  For these theorems "covers" names the
+  commands whose steps the model describes; that the commands call the
+  operations in that way is not proved.
+* **Some temp-file theorems are stated with definitions that no program
+  runs** (`SRC/LEAN/SPEC/ViSpec/Definitions/`): `Header.decode` in
+  `Header.decode_encode` (the helpers read single fields with `timeOf`,
+  `uidOf`, …); `mkLine` in `mkLine_decode` and `decompose`; `fileOff` in
+  `span_next`, `fileOff_mono`, `text_disjoint` and `ptrblock_disjoint` (the
+  engine seeks to block `lineBlock p` and indexes it with `lineOff p`, in
+  code that is not proved); and the constants `BUFSIZ` and `INCRMT`.  The
+  functions these theorems are about (`Header.encode`, `lineBlock`,
+  `lineOff`, `blockStart`, `tlineNext`, `alignBlock`) are run.
+* **`TempFile.ptrBytes`** (`ptrAt_ptrBytes`, `size_ptrBytes`) is a definition
+  of `CODE/Vi/Core/TempFile.lean` that only the unit test `implequiv` runs.
+  The editor writes pointer blocks with `Vi.LineTab.ptrBytes`, which is
+  proved equal to it on the table's list view (`Vi.LineTab.ptrBytes_eq`, spec
+  `table_saved_image_matches_model`); `exrecover` runs `ptrAt`.
+* **The wrapper `Regex.execute`** (`execute_matched_valid`) is a definition
+  of `CODE/Vi/Core/Regex.lean` that no program calls.  The editor calls
+  `Regex.regexec` with its own interrupt probe; the `_probe` theorems cover
+  that call (section "Regex API").
+
+The functions of `CODE` were extracted from the ported
+imperative code without changing behaviour (differential corpus and a
+randomised old-vs-new comparison, see `docs/notes/worker-reports/s2-proofs.md`
+of the evidence repository).
+They are total (structural / well-founded recursion, no `partial`), and
+they are used inside `Cell.modify`, so the arrays stay
+uniquely owned and are updated in place.
+
+Proof modules (in `SRC/LEAN/PROOF/ViProofs/Lemmas/`): `Bytes.lean`,
+`TempFile.lean`, `LineTable.lean`, `Regex.lean`,
+`LineTab.lean`, `RegexProbe.lean`; the
+`@[csimp]` equations of `CODE/Vi/CStr.lean` and their lemmas (namespace
+`Vi.CStrImpl`) are in that production module itself.
+The definitions that exist only to state theorems (`Vi.Header.WellFormed`,
+`Vi.Header.decode`, `Vi.TempFile.mkLine`, `Vi.TempFile.fileOff`, the plain-list
+model `Vi.LineTable.*` with `clr` and `Resolves`, `Vi.LineTab.toArray`,
+`Vi.LineTab.Reachable`) are in `SRC/LEAN/SPEC/ViSpec/Definitions/`.
+Helper lemmas (list/array/bit arithmetic) are not listed individually.
+
+### Recovery / temp-file codec (`CODE.Vi.Core.TempFile`)
+
+| theorem | statement | hypotheses | covers |
+| --- | --- | --- | --- |
+| `Header.encode_size` | the header image has `sizeof(struct header)` = 2072 bytes | — | `synctmp` (ExTemp) writes `Header.encode` |
+| `Header.timeOf_encode` | `H.Time` read back by the helpers equals the value written | `-2^63 ≤ Time < 2^63` | `synctmp`; `Exrecover.H_Time`, `Expreserve.H_Time` |
+| `Header.uidOf_encode` | `H.Uid` round trip | `0 ≤ Uid < 2^32` | `synctmp`; `H_Uid` (helpers' uid check) |
+| `Header.flinesOf_encode` | `H.Flines` round trip | `int` range | `synctmp`; `H_Flines` (listing, pointer count) |
+| `Header.blockRawOf_encode`, `Header.blockOf_encode` | `H.Blocks[i]` round trip (bits / signed) | `i < 900`; `short` range for the signed form | `synctmp`; `Exrecover.blocksMasked`, `Expreserve.H_Blocks` |
+| `Header.savedfileOf_encode` | `H.Savedfile` as the helpers read it (`strcmp`, `%s`) is the C string the editor stored | the 256-byte field contains a NUL (editor: names < `FNSIZE`) | `synctmp` (`savedfile_image`); `Exrecover.savedfile`, `Expreserve.H_Savedfile` |
+| `Header.decode_encode` | `decode (encode h) = h` | `WellFormed h` (ranges of the C types, name < 256 bytes without NUL, 900 block entries in `short` range) | `synctmp` (`Header.encode`); no program runs `decode`, the helpers read single fields (rows above; field independence follows from the per-field theorems). The header `synctmp` encodes carries `Savedfile` as the raw 256-byte image, so it is not `WellFormed` |
+| `ptrAt_ptrBytes`, `size_ptrBytes` | entry `k` of the pointer-block image `TempFile.ptrBytes ft a n` of a plain-list table reads back as the low 32 bits of table entry `a + k`; size `4n` | `k < n` | `Exrecover.lineAt` (`ptrAt`); `synctmp` writes `Vi.LineTab.ptrBytes`, equal to this image by `Vi.LineTab.ptrBytes_eq` |
+| `leGet_lePut`, `size_lePut`, `cget_lePut_outside` | little-endian store/load round trip; only the `n` target bytes change | `off + n ≤ size` | `Exrecover.set_H_Flines`, `scrapbad` (lost-line pointers) |
+| `lineBlock_eq`, `lineOff_eq` | arithmetic form of the address decomposition | — | `getblock`, `synctmp` |
+| `lineBlock_lt`, `lineOff_lt`, `lineOff_even`, `nleft_bounds` | block number < 32768; in-block offset even and < 1024; `nleft = BUFSIZ - off ≥ 1026` and `off + nleft = BUFSIZ` (scans/copies stay inside the block buffer) | — | `getblock`, `getline`, `putline` |
+| `mkLine_decode`, `decompose` | pointer codec: block / offset / mark bit are recovered; every address `< 2^25` is the encoding of its parts | block `< 32768`, offset even `< 1024`, bit `< 2` | `getblock` |
+| `mark_bit_irrelevant` | setting/clearing the global-command bit never changes block or offset | `g < 2` | `getblock` on marked lines (`:g`) |
+| `span_next`, `span_iter` | spanning rule: the continuation block (`blockStart tl + k·INCRMT`) is block `lineBlock p + k`, offset 0, and its file position is exactly where the previous block's bytes ended | no block-number wrap (`lineBlock p + k < 32768`) | `getline`, `putline` |
+| `tlineNext_eq`, `tlineNext_even` | `putline` advances `tline` by `len + 1` rounded up to even | `len + 2 < 2^31` | `putline` |
+| `fileOff_mono`, `text_disjoint` | text is append-only: the `len + 1` bytes of a stored line end before the file position of any later allocation | even addresses `< 2^25`, `len + 2 < 2^31` | `putline`, `getblock` |
+| `alignBlock_eq`, `ptrblock_disjoint` | a new pointer block of `synctmp` starts at a block boundary behind all stored text, and the next text allocation starts right behind it | as above, `alignBlock tl + INCRMT < 2^25` | `synctmp` |
+| `scanNul_spec`, `scanNul_eq` | the NUL scan of `getline` stops at the first NUL in `[i, lim)` (or `lim`) | `i ≤ lim` | `getline` |
+| `scanEolFrom_spec` | the end-of-line scan stops at the first NUL/newline | — | `putline`, `YANKline` |
+| `block_roundtrip` | `getline (putline s) = s` inside one block: copying the line with `copySlice`, storing its NUL, then scanning with `scanNul` and extracting gives exactly the stored bytes, whatever the block held before | the line fits the block (`len < nleft`), block buffer of size ≥ `off + nleft` | `putline` (`copySlice`, `set!`), `getline` (`scanNul`, `extract`) |
+
+### Line table (the plain-list model, `SPEC.ViSpec.Definitions.LineListModel`)
+
+| theorem | statement | hypotheses | covers |
+| --- | --- | --- | --- |
+| `getD_reverseRange`, `size_reverseRange` | `reverse(a1, a2)` reverses `a1 ..< a2`, leaves everything else | `a2 ≤ size` | `ExSubr.reverse` (all callers) |
+| `getD_rotate`, `rotate_eq`, `size_rotate` | the three-`reverse` block swap exchanges `lo ..< mid` and `mid ..< hi`; flattening: `rotate a lo mid hi = a[0,lo) ++ a[mid,hi) ++ a[lo,mid) ++ a[hi,size)` | `lo ≤ mid ≤ hi ≤ size` | `delete`, `move1` (both directions), `undo` (both steps) in ExCmdsub |
+| `rotate_rotate`, `rotate_involutive_step` | a block swap is undone by the swap of the exchanged sizes; hence `u u` restores the table after each undo step | as above | `undo` of `delete`/`move`/`undo` |
+| `undo_delete_table` | `delete` (with undo saving) followed by the restoring step of `undo` gives back the line table | `1 ≤ a1 ≤ a2 ≤ dol < size` (`nonzero`, `unddol = dol` after `squish`) | `delete` + `undo` |
+| `getD_openSlot`, `openSlot_eq`, `size_openSlot` | `append` opens a zero entry at `rdot`, entries `rdot ..< top` move up by one into the free slot, all others unchanged; flattening law | `rdot ≤ top < size` | `append` (every line insertion) |
+| `getD_copyDown`, `size_copyDown` | ascending copy of `q ..< stop` down to `p` (overlap-safe), other entries unchanged | `p ≤ q < stop ≤ size` | `squish`, `delete` without undo saving |
+| `delete_after_insert` | inserting a line and deleting it again without undo saving restores every entry below the consumed slot (that slot keeps a stale copy) | `rdot ≤ top < size` | `append` + `delete` (`!FIXUNDO`) |
+| `getD_clearMarks`, `size_clearMarks` | `move1` clears bit 0 of `lo ..= hi` only | — | `move1` |
+| `findLine_eq_some`, `findLine_eq_none`, `findLine_of_resolves` | `getmark`'s search returns the first entry of `addr ..= d` whose value (without the mark bit) matches | — | `ExSubr.getmark` |
+| `mark_survives_delete` | a mark on a line outside the deleted range still resolves to that line (same index before the range, shifted by the deleted count behind it) | the mark resolved to that line before (`Resolves`), `1 ≤ a1 ≤ a2 ≤ dol < size` | `getmark` after `delete` |
+| `mark_lost_delete` | a mark on a deleted line does not resolve after the delete | the line's address occurs once in `1 ..= dol` | `getmark` after `delete` |
+| `mark_restored_undo` | after `undo` the mark resolves to its original line again | `Resolves` before the delete | `getmark` after `delete` + `undo` |
+| `mark_follows_move` | a mark follows its line through `move` | address unique in `1 ..= dol`, range inside the buffer | `getmark` after `move1` |
+| `mark_follows_append` | a mark keeps resolving to its line after a line is appended (index + 1 at or behind the insertion point) | address unique; new address differs from the mark's value | `getmark` after `append` + `putmark` |
+
+Marks are resolved by line *value* (temp-file address), so these are the
+reference's semantics, not an idealisation.  The uniqueness hypothesis is an
+invariant of the editor (every stored line gets a fresh address) that is
+**not** itself proved.
+
+### Compact line table (`CODE.Vi.Core.LineTab`, proofs in `PROOF/ViProofs/Lemmas/LineTab.lean`)
+
+The table the editor runs, linked to the plain-list model by `toArray`
+(`SPEC/ViSpec/Definitions/LineTabView.lean`).  Namespace `Vi.LineTab`; `t`
+is a compact table.  The exact statements are those of the specs named in
+the last column.
+
+| theorem | statement | hypotheses | spec that wraps it |
+| --- | --- | --- | --- |
+| `toArray_rotate`, `toArray_reverseRange`, `toArray_openSlot`, `toArray_copyDown`, `toArray_copyAsc`, `toArray_copyDesc`, `toArray_clearMarks` | each block operation gives, read with `toArray`, the same operation of the model: `(rotate t lo mid hi).toArray = LineTable.rotate t.toArray lo mid hi`, and likewise for the other six | — | `table_block_operations_match_model` (PRIMARY) |
+| `findMarked_eq`, `findLine_eq` | the two searches return what the model's searches return on `t.toArray` | — | `table_searches_match_model` (PRIMARY) |
+| `get!_eq`, `toArray_push_of_reachable`, `toArray_single`, `toArray_lt` | `t.get! i = t.toArray.getD i 0`; `(t.push v).toArray = t.toArray.push (v % 2^32)`; `(single v).toArray = #[v % 2^32]`; every entry of `t.toArray` is below `2^32` | for `push` only: `Reachable t` (built from `empty`/`single` by the table's operations; not proved for the editor's table) | `table_reads_and_appends_match_model` (PRIMARY) |
+| `rd_wr_self`, `rd_wr_other` | a 4-byte store followed by a load gives `v % 2^32`; a store does not change an entry it does not overlap | the entries lie inside the byte array | `table_entry_store_and_read` (PRIMARY) |
+| `ptrBytes_eq` | `LineTab.ptrBytes t a n = TempFile.ptrBytes t.toArray a n` | — | `table_saved_image_matches_model` (PRIMARY) |
+| `getD_toArray` | `t.toArray.getD i d = t.getD i d` | — | `table_entry_read_matches_model` (SECONDARY) |
+| `toArray_setIfInBounds`, `toArray_set!`, `toArray_modify` | `setIfInBounds` and `set!` store `v % 2^32`, and `modify` applies `fun x => f x % 2^32`, at index `i` of the model | — | `table_set_if_in_bounds_matches_model`, `table_set_matches_model`, `table_modify_matches_model` (SECONDARY) |
+
+### Byte buffers (`CODE.Vi.CStr`, `CODE.Vi.Core.Bytes`)
+
+| theorem | statement | hypotheses | covers |
+| --- | --- | --- | --- |
+| `cstrlenFrom_eq`, `cstrlenFrom_spec`, `cstrlenFrom_le_size` | `strlen` stops at the first NUL (end of buffer counts as NUL) | — | `cstrlenFrom`, `cstrFrom`, `cstr`, `strend`, `lcpy`, `lcat` (everywhere) |
+| `cstrlenFrom_eq_impl` (`@[csimp]`, in `CODE/Vi/CStr.lean`) | the word scan computes `strlen`: `@cstrlenFrom = @cstrlenFromImpl`; key lemmas `CStrImpl.word8_test` (SWAR test `== 0` ⇒ the eight bytes are non-NUL), `wordScan_eq`, `tailScan_eq`, `slowLen_eq` | — | every `cstrlenFrom` call (compiled code) |
+| `ccopyN_eq_impl` (`@[csimp]`, in `CODE/Vi/CStr.lean`) | the block copy equals the byte loop: `@ccopyN = @ccopyNImpl`; key lemmas `CStrImpl.size_cset`/`cget_cset`, `size_ccopyN`/`cget_ccopyN`, `size_czeroFill`/`cget_czeroFill`, `size_copySlice`/`cget_copySlice` (any range starting inside the destination) | — | the copy loops of `dosub`/`place` (ex_re.c) |
+| `cstrFrom_size`, `cstrFrom_getElem`, `cget_cstrFrom`, `cstr_of_no_nul` | the C string view of a buffer; `cstr` is the identity on NUL-free strings | `i ≤ size` | same |
+| `cget_set!` | a byte store changes exactly that byte | — | all `set!` stores |
+| `size_copySlice`, `cget_copySlice` | splice law of `copySlice`: inside the target range bytes come from the source, outside unchanged | ranges inside both buffers | `putline`, `blkio`, `readInto`, `YANKline`, `overlayCStr` … |
+| `cget_extract`, `cget_append` | bytes of `extract` and `++` | `j ≤ size` for `extract` | everywhere |
+| `size_overlayCStr`, `cget_overlayCStr` | a store into `linebuf` writes the string and its NUL from offset 0 and leaves every byte behind the terminator unchanged | — | `LineBuf.set/modify/swap` (G/Ex): every `linebuf` store, maintaining `linebuf.mem` |
+| `cstr_overlayCStr` | the C string of `linebuf.mem` after a store is the stored value | value without NUL | same |
+| `size_padZero`, `cget_padZero` | growing the image adds only NUL bytes | — | `overlayCStr` |
+| `size_cutOut`, `cget_cutOut` | `CP(linebuf+dst, linebuf+src)` keeps the first `dst` bytes and appends `src ..< e` | `dst ≤ size`, `src ≤ e ≤ size` | `ExVops.lbCP` |
+| `extract_split` | split/concat: `b[0,i) ++ b[i,size) = b` | `i ≤ size` | specification lemma for the above |
+
+### Regex API (`CODE.Vi.Core.Regex`)
+
+`validMatch_whole`, `validMatch_group`, `regexec_matched_valid`,
+`regexec_whole`, `regexec_group`, `execute_matched_valid`,
+`compile_unsupported`: reported match spans lie inside the subject buffer
+(at most `subject.size`; not necessarily inside the C string that starts at
+`start`), are ordered, and group spans lie inside the whole match; unsupported flags are
+rejected.  `regexec_matched_valid`, `regexec_whole` and `regexec_group` are
+stated for `regexec` with its default interrupt probe, `execute_matched_valid`
+for the wrapper `Regex.execute` (which also uses the default probe; no
+program calls the wrapper).
+`regexec_matched_valid_probe`, `regexec_whole_probe` and
+`regexec_group_probe` (`PROOF/ViProofs/Lemmas/RegexProbe.lean`)
+state the same for every interrupt probe, and so cover the editor's call
+`Regex.regexec … Sys.sigPeek` in `CODE/Vi/ExRe.lean` (`execute_regexec`,
+used by `ExRe.execute` → `loc1`, `loc2`, `braslist`, `braelist` indexing
+`linebuf`).
+
+## Trusted, not proved
+
+* The Lean compiler, runtime and core library (including the compiled
+  implementations of `Array`/`ByteArray` primitives, which must agree with
+  their logical definitions), the C compiler.
+* The native adapter `SRC/LEAN/native/lvplat.c` (termios, signals,
+  processes, files, locale, terminfo access) and the system libraries it
+  uses (glibc, libtinfo), the OS, the filesystem, the terminal.
+* All `partial`/`IO` engine code (`CODE/Vi/*.lean` outside `CODE/Vi/Core`): the command
+  loops, the block cache of `getblock`/`blkio`, `getline`/`putline` across
+  several blocks, `undo`'s bookkeeping of `undap1`/`undap2`/`unddel`/`dol`,
+  `putmk1`'s update of `names[]`, the helpers' I/O.  It is tested by the
+  differential corpus against the reference, not proved.
+* The regex engines (`CODE/Vi/Core/Regex/{Nfa,Dfa,Parse,Bracket}.lean`, `partial`).
+
+## Explicitly not proved
+
+* No end-to-end equivalence between lean-vi and the reference
+  (that would need a formal model of the C program and its environment and
+  a refinement argument).  Compatibility evidence is the differential corpus.
+* Not that the engine calls these functions only with arguments satisfying
+  the hypotheses (e.g. `1 ≤ a1 ≤ a2 ≤ dol < size`, unique line addresses,
+  lines shorter than a block for `block_roundtrip`); those are invariants of
+  the imperative code, established by the callers but not verified.
+* No claim that undo restores the whole editor state, that failed commands
+  leave state unchanged, or that saving preserves every byte (`full-vi-lean-plan/PLAN.md` §4 of the evidence repository): the
+  undo theorems are about the line table only, under stated preconditions.
+* The multi-block text round trip (`getline` of a line spanning several
+  blocks): only its ingredients are proved (`span_next`/`span_iter`,
+  `block_roundtrip`, `text_disjoint`).
+* `Exrecover.getblock`/`getline` (Int32 arithmetic, byte-wise loop) and
+  `scrapbad`'s `maxt` computation are not wired to the proved functions.

@@ -1,0 +1,79 @@
+# Rules for changes to lean-vi
+
+These rules keep the repository in the shape the Lean app store (VeriApps) certifies. They
+apply to every later change, whoever or whatever makes it.
+
+## VeriApps conventions
+
+- Layout: `SRC/LEAN` is the Lake project with `CODE` (implementation, modules `CODE.Vi.*`), `SPEC`
+  (statements, namespace `ViSpec`) and `PROOF` (proofs, namespace `ViProofs`). CODE imports
+  neither SPEC nor PROOF; SPEC imports CODE only (and `SPEC/ViSpec/Definitions`).
+- VeriLib's analysis: no `srcDir` (module `A.B` lives in `SRC/LEAN/A/B.lean`), no custom
+  `buildDir` or `leanLibDir`, and the default targets (the libraries `CODE`, `SPEC`, `PROOF` and
+  the editor `ex`) load into one environment: no duplicate names, one `main`. The other
+  executables (`exrecover`, `expreserve`, `retest`, `implequiv`) are built by name and are never
+  default targets. Every executable root is a module of no library.
+- Every guarantee is `def <name> : Prop` in SPEC with a `/-- PRIMARY SPEC` or
+  `/-- SECONDARY SPEC` English description, and exactly one `theorem <name> : ViSpec.<name>` in
+  PROOF (`SRC/LEAN/PROOF/ViProofs/Specs/`), usually a wrapper `:= @Original.theorem`; the original
+  theorem stays where it is.
+- PRIMARY = a root of the spec dependency graph (no other spec's proof uses it; isolated specs
+  too), or a used spec promoted with a reason in its category README:
+  `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/<Security|Privacy|Stability|Correctness>/<Group>.lean`.
+  SECONDARY = used by another spec's proof: `SRC/LEAN/SPEC/ViSpec/SECONDARY_SPECS/<Group>.lean`.
+  Regenerate the graph after changing proofs (from `SRC/LEAN`, after `lake build`:
+  `lake env lean --run ../TOOLS/SpecGraph.lean`); it must exit 0 and its outputs
+  `SRC/LEAN/SPEC/dependencies.json` and `DEPENDENCIES.md` are committed.
+- Each category folder has a `README.md` saying what is proved, what is not (open obligations)
+  and what the proofs trust. Security and Privacy have nothing proved: do not move other facts
+  there, and do not present memory safety or totality as proved security.
+- `specs.csv` at the repository root lists every PRIMARY spec (Folder, Topic, plain-language
+  description, full Lean name of the proof), ordered Security, Privacy, Stability, Correctness.
+  It is generated: `python3 SRC/TOOLS/make_specs_csv.py` writes it from the docstrings, so the
+  docstrings and `specs.csv` say the same thing. Regenerate it whenever specs change.
+- Never weaken a statement to make it provable; never describe a guarantee as proved without a
+  checked proof; no `sorry`/`admit`; only the axioms `propext`, `Classical.choice`, `Quot.sound`
+  (`SRC/packaging/check_axioms.py`; there is no `allowed-axioms.txt`).
+- `veriapps-build.toml` builds offline from pinned `[[source]]` files only; no URLs, no downloads,
+  no `git` in any step.
+
+## Rules of this repository (they come first where they differ from the convention)
+
+- **Merging specs or changing a spec statement needs the owner's approval.** Write the proposal
+  (old statements, new statement, English) and do not merge without it.
+- **Proved versus tested.** That the editor behaves like the original Heirloom ex/vi is tested
+  against recorded cases, not proved. Never write that the equivalence is proved, and never write
+  that the editor does not crash: it reproduces the original's crashes where the original
+  crashes.
+- **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
+  `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
+  module; no native code standing in for a proved definition; the unit test `implequiv`; `#print
+  axioms` for every theorem).
+- **CODE holds what a program runs, and the proofs that code needs.** A definition used only to
+  state specs lives in `SRC/LEAN/SPEC/ViSpec/Definitions/` (the plain-list model of the line
+  table, `LineTab.toArray`, `Header.decode` and others were moved there; in CODE a comment line
+  stands where each was, so that no line number moved).
+- **The panic text of `Vi.LineTab.get!` is pinned**: it is written out with
+  `panicWithPosWithDecl "Vi.Core.LineTab" "Vi.LineTab.get!" 64 63`, the module name and position
+  it had before the modules were renamed. Do not turn it back into `panic!` and do not add a
+  `panic!` elsewhere in CODE: the macro puts the current module name into text the editor prints.
+- **Generated Lean modules are committed** (`CODE/Vi/Config.lean`, `CODE/Vi/Stubs.lean`,
+  `CODE/Vi/All.lean`), an exception to the convention's rule against build outputs: a plain
+  `lake build` of a copy without `.git` must work. `SRC/scripts/check_generated.sh` fails when a
+  committed file differs from its generator's output; no step of a build writes into the source
+  tree.
+- **One set of installation paths.** The prefix `/opt/lean-vi` and the preserve directory
+  `/var/preserve` are compiled in (`SRC/scripts/gen_config.py`). There is no second set and no
+  build parameter for them.
+- **The executables' inputs** are `SRC/LEAN/CODE`, `SRC/LEAN/native`, the executable roots,
+  `SRC/LEAN/lakefile.lean`, `lean-toolchain`, `lake-manifest.json`, `SRC/packaging/linux/build-release.sh`,
+  `SRC/packaging/linux/stage.sh` and `SRC/packaging/files` (and `LICENSE`, which is packed into
+  the archive). A change to any of them makes new
+  executables or a new archive: the test evidence (kept in a separate evidence repository, which records the
+  sha256 of the executables it ran on) then no longer covers the build and has to be produced
+  again. A change elsewhere (specs, proofs, documents, `SRC/packaging/linux/checks.sh`) does not.
+- The version is set in `veriapps-build.toml` and `SRC/LEAN/lakefile.lean` (and the package's
+  README and NOTICE); nothing derives a version from git.
+- No personal identity in any file: no user name, home path or host name. Use paths relative to
+  the repository root.
+- The licence text in `LICENSE` is not to be changed.

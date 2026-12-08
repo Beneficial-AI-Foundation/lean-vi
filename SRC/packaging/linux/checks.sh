@@ -1,0 +1,158 @@
+#!/bin/sh
+# The checks every release build makes before it packs (called by build-release.sh after
+# `lake build`; can also be run alone from a built tree, with `lake` on PATH).
+#
+#   SRC/packaging/linux/checks.sh
+#
+# 1. The committed generated modules equal their generators' output, and no function of
+#    the editor is still a stub.
+# 2. One version everywhere: SRC/LEAN/lakefile.lean, veriapps-build.toml and the package's
+#    README and NOTICE name the same app version; veriapps-build.toml names the toolchain
+#    of SRC/LEAN/lean-toolchain.
+# 3. The repository's own proof gate (SRC/scripts/proofs-check.sh): no sorry, admit, axiom,
+#    native_decide in the proof modules, no native code standing in for a proved definition,
+#    the offline unit test `implequiv` (compiled line-table and string code against their
+#    specifications), and `#print axioms` for every theorem.
+# 4. One environment and layering: every module of the default targets loads into one Lean
+#    environment (what the store's analysis does); CODE imports neither SPEC nor PROOF, SPEC
+#    imports only CODE and SPEC and holds no theorem, and every file of SPEC and PROOF is
+#    reached from its library's root module.
+# 5. The specs: specs.csv equals what SRC/TOOLS/make_specs_csv.py generates from the PRIMARY
+#    SPEC docstrings; the proof of every spec named in specs.csv uses only the axioms propext,
+#    Classical.choice and Quot.sound (SRC/packaging/check_axioms.py); the graph tool
+#    SRC/TOOLS/SpecGraph.lean exits 0 (every spec has one proof, every PRIMARY/SECONDARY marker
+#    and folder agrees with the dependency graph) and writes exactly the committed
+#    SRC/LEAN/SPEC/dependencies.json and DEPENDENCIES.md.
+# 6. No sorry: Lean reports a sorry as the warning "declaration uses `sorry`", and Lake repeats
+#    the warnings of modules that are built already, so one more build (SRC/scripts/build.sh) of
+#    the default targets and of the three programs lists every sorry in what the release ships.
+#
+# This script only reads the tree and the build; it changes nothing that goes into the
+# archive.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+
+echo "== generated modules"
+sh "$root/SRC/scripts/check_generated.sh"
+
+echo "== versions"
+python3 - "$root" <<'PY'
+import re, sys
+root = sys.argv[1]
+def read(p):
+    return open(f"{root}/{p}", encoding="utf-8").read()
+lake = re.search(r'version := v!"([^"]+)"', read("SRC/LEAN/lakefile.lean")).group(1)
+toolchain = read("SRC/LEAN/lean-toolchain").strip()
+problems = []
+try:
+    toml = read("veriapps-build.toml")
+except FileNotFoundError:
+    toml = None
+    problems.append("veriapps-build.toml is missing")
+if toml is not None:
+    v = re.search(r'^version\s*=\s*"([^"]+)"', toml, re.M)
+    t = re.search(r'^lean_toolchain\s*=\s*"([^"]+)"', toml, re.M)
+    if not v or v.group(1) != lake:
+        problems.append(f"veriapps-build.toml version {v.group(1) if v else None} != lakefile {lake}")
+    if not t or t.group(1) != toolchain:
+        problems.append(f"veriapps-build.toml lean_toolchain {t.group(1) if t else None} != {toolchain}")
+for p in ("SRC/packaging/files/README", "SRC/packaging/files/NOTICE"):
+    if not read(p).startswith(f"lean-vi {lake} "):
+        problems.append(f"{p} does not start with 'lean-vi {lake} '")
+if toolchain not in read("SRC/packaging/files/NOTICE"):
+    problems.append("SRC/packaging/files/NOTICE does not name the toolchain")
+for p in problems:
+    print("FAILED:", p)
+if problems:
+    sys.exit(1)
+print(f"ok: app version {lake}, toolchain {toolchain}")
+PY
+
+echo "== proof gate"
+sh "$root/SRC/scripts/proofs-check.sh"
+
+echo "== one environment"
+# The store's analysis loads every module of the default targets into one Lean environment: no
+# two of them may declare the same name, and there is one `main`.  (The other programs' roots
+# have their own `main`; they are not default targets and are not loaded.)
+one=$(mktemp --suffix=.lean)
+(cd "$root/SRC/LEAN" && { find CODE/Vi SPEC PROOF -name '*.lean' | sed 's|/|.|g; s|\.lean$||' | LC_ALL=C sort | sed 's/^/import /'
+  echo "import CODE.Main"; } >"$one"
+ if lake env lean "$one" >"$one.log" 2>&1; then echo "ok: $(wc -l <"$one") modules load into one environment"
+ else head -5 "$one.log"; echo "FAILED: the default-target modules do not load into one environment" >&2; rm -f "$one" "$one.log"; exit 1; fi)
+rm -f "$one" "$one.log"
+
+echo "== layering"
+# CODE imports neither SPEC nor PROOF; SPEC imports only CODE and SPEC and holds no theorem; no
+# PRIMARY spec file imports a SECONDARY one; every file of SPEC and PROOF is reached from its
+# library's root module (a file the root does not reach is invisible to the graph tool and to
+# the axiom audit).
+(cd "$root/SRC/LEAN" && python3 - <<'PY'
+import os, re, sys
+def code(f):
+    s = open(f, encoding="utf-8").read()
+    s = re.sub(r"/-.*?-/", "", s, flags=re.S)
+    return re.sub(r"--[^\n]*", "", s)
+def imports(f):
+    return re.findall(r"^import\s+(\S+)", code(f), re.M)
+def files(top):
+    return sorted(os.path.join(d, f) for d, _, fs in os.walk(top) for f in fs if f.endswith(".lean"))
+bad = []
+for f in files("CODE"):
+    bad += [f"{f} imports {i}" for i in imports(f) if i.split(".")[0] in ("SPEC", "PROOF", "Tests")]
+for f in files("SPEC"):
+    bad += [f"{f} imports {i}" for i in imports(f) if i.split(".")[0] in ("PROOF", "Tests")]
+    if re.search(r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\s", code(f), re.M):
+        bad.append(f"{f} holds a theorem")
+    if "/SPECS_FOR_HUMANS/" in f:
+        bad += [f"{f} imports {i}" for i in imports(f) if ".SECONDARY_SPECS." in i]
+for top, root in (("SPEC", "SPEC/ViSpec.lean"), ("PROOF", "PROOF/ViProofs.lean")):
+    seen, todo = set(), [root]
+    while todo:
+        f = todo.pop()
+        if f in seen or not os.path.exists(f):
+            continue
+        seen.add(f)
+        todo += [i.replace(".", "/") + ".lean" for i in imports(f) if i.split(".")[0] == top]
+    bad += [f"{f} is not reached from {root}" for f in files(top) if f not in seen]
+for b in bad:
+    print("FAILED:", b)
+if bad:
+    sys.exit(1)
+print("ok: layering")
+PY
+)
+
+echo "== specs"
+python3 "$root/SRC/TOOLS/make_specs_csv.py" --check
+(cd "$root/SRC/LEAN" && python3 ../packaging/check_axioms.py ../../specs.csv ViProofs PROOF.ViProofs)
+tmp=$(mktemp -d)
+cp "$root/SRC/LEAN/SPEC/dependencies.json" "$root/SRC/LEAN/SPEC/DEPENDENCIES.md" "$tmp/"
+rc=0
+(cd "$root/SRC/LEAN" && lake env lean --run ../TOOLS/SpecGraph.lean) || rc=$?
+same=1
+cmp -s "$tmp/dependencies.json" "$root/SRC/LEAN/SPEC/dependencies.json" || same=0
+cmp -s "$tmp/DEPENDENCIES.md" "$root/SRC/LEAN/SPEC/DEPENDENCIES.md" || same=0
+if [ "$same" = 0 ]; then
+	# put the committed files back: a check does not change the tree
+	cp "$tmp/dependencies.json" "$tmp/DEPENDENCIES.md" "$root/SRC/LEAN/SPEC/"
+fi
+rm -rf "$tmp"
+[ "$rc" = 0 ] || { echo "FAILED: SpecGraph reports problems" >&2; exit 1; }
+[ "$same" = 1 ] || { echo "FAILED: the committed spec graph differs from what SpecGraph writes" >&2; exit 1; }
+echo "ok: spec graph unchanged"
+
+echo "== no sorry"
+# The grep of build-release.sh looks for 'sorry' in straight quotes, as the store's sample script
+# does; Lean 4.36 writes the word in backquotes, so that grep never matches.  This one accepts
+# either spelling and covers the three programs' root modules too.
+slog=$(mktemp)
+if ! sh "$root/SRC/scripts/build.sh" CODE SPEC PROOF ex exrecover expreserve >"$slog" 2>&1; then
+	cat "$slog"; rm -f "$slog"; echo "FAILED: lake build" >&2; exit 1
+fi
+if grep -E 'declaration uses .?sorry' "$slog"; then
+	rm -f "$slog"; echo "FAILED: sorry in the default targets or in a shipped program" >&2; exit 1
+fi
+rm -f "$slog"
+echo "ok: no sorry in the default targets and the three programs"

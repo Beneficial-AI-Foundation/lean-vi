@@ -1,0 +1,42 @@
+# How lean-vi is built for a release. VeriLib reads this file from the released commit, builds
+# the app on its own machines, offline and twice (the outputs must match), and signs the
+# result. It says WHAT is needed, never where to get it: no URLs.
+#
+# lean-vi ships for Linux x86-64 only.
+
+[app]
+slug = "lean-vi"
+version = "1.0.0"                                  # also in SRC/LEAN/lakefile.lean
+lean_toolchain = "leanprover/lean4:v4.36.0"        # must equal SRC/LEAN/lean-toolchain
+platform = "linux/amd64"
+output = "lean-vi-linux-x86_64.tar.gz"
+reproducible = true
+
+[build]
+# gcc, libc6-dev: the lakefile compiles the C adapter SRC/LEAN/native/lvplat.c with `cc`
+# (libc6-dev is only recommended by gcc, so it is named); binutils: strip; python3: the
+# checks; libtinfo6: /lib/x86_64-linux-gnu/libtinfo.so.6, which the executables link.
+system_packages = ["gcc", "libc6-dev", "binutils", "python3", "libtinfo6"]
+steps = [
+  "sh SRC/packaging/linux/build-release.sh /opt/lean /out/lean-vi-linux-x86_64.tar.gz",
+]
+
+# The Lean code the certificate is about.
+[lean]
+src_dir = "SRC/LEAN"
+modules = ["CODE.Vi", "SPEC.ViSpec", "PROOF.ViProofs"]
+# The main program's root: the editor `ex` (installed also as vi, view, edit, vedit).
+# Two more programs are built by name and shipped, the helpers `exrecover` (root
+# CODE.ExrecoverMain) and `expreserve` (root CODE.ExpreserveMain); two test drivers,
+# `retest` (CODE.RegexTest) and `implequiv` (Tests.ImplEquiv), are built by name only.
+exe_root = "CODE.Main"
+
+# lean-vi has no Lake dependency and needs no third-party source file. VeriLib's Linux
+# builder needs at least one source, so this pinned file is declared; the build never
+# reads it. Remove it once the builder accepts a recipe without sources.
+[[source]]
+name = "zlib"
+version = "1.4"
+file = "zlib-1.4.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+platforms = ["linux-x86_64"]

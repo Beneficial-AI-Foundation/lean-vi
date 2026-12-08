@@ -1,0 +1,8 @@
+import SPEC.ViSpec.SPECS_FOR_HUMANS.Stability.SearchResultBounds
+import PROOF.ViProofs.Lemmas.RegexProbe
+namespace ViProofs
+
+theorem search_match_stays_inside_text : ViSpec.search_match_stays_inside_text :=
+  ⟨@Vi.Regex.regexec_whole_probe, @Vi.Regex.regexec_group_probe⟩
+
+end ViProofs

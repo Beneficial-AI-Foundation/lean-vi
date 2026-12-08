@@ -1,0 +1,89 @@
+import Lake
+open Lake DSL System
+
+/-!
+lean-vi: the Lake project of the editor (`ex`, installed also as vi, view, edit, vedit) and its
+helpers `exrecover` and `expreserve`.
+
+Layout (VeriApps convention): `CODE` is the implementation, `SPEC` the specification statements,
+`PROOF` the proofs.  The three libraries and the editor are the default targets, so a plain
+`lake build` checks every proof.  The other executables are built by name:
+
+    lake build exrecover expreserve      -- the helpers the release ships
+    lake build retest implequiv          -- test drivers
+
+No `srcDir`: module `A.B` is the file `A/B.lean`.  Every executable root (`CODE.Main`,
+`CODE.ExrecoverMain`, `CODE.ExpreserveMain`, `CODE.RegexTest`, `Tests.ImplEquiv`) is a module of
+no library.
+-/
+
+package «leanvi» where
+  version := v!"1.0.0"
+
+/-- Native OS adapter (termios, signals, processes, terminfo access, locale). -/
+target lvplat.o pkg : FilePath := do
+  let oFile := pkg.buildDir / "native" / "lvplat.o"
+  let srcJob ← inputTextFile <| pkg.dir / "native" / "lvplat.c"
+  let inc := (← getLeanIncludeDir).toString
+  -- -ffile-prefix-map: lean.h's assert() strings would otherwise embed the
+  -- toolchain path and make the binary depend on where the toolchain is
+  -- installed.
+  -- weak (untraced) arguments: the paths; traced: the code-generation flags
+  -- (-g0: no debug information, so no build path can enter the object).
+  let weak := #["-I", inc,
+    s!"-ffile-prefix-map={inc}=/lean-toolchain/include",
+    s!"-ffile-prefix-map={pkg.dir}=."]
+  buildO oFile srcJob weak #["-O2", "-fPIC", "-Wall", "-g0"] "cc"
+
+extern_lib liblvplat pkg := do
+  let o ← lvplat.o.fetch
+  let name := nameToStaticLib "lvplat"
+  buildStaticLib (pkg.staticLibDir / name) #[o]
+
+/-- The implementation: every module under `CODE/Vi`. -/
+@[default_target]
+lean_lib CODE where
+  roots := #[`CODE.Vi]
+  globs := #[.andSubmodules `CODE.Vi]
+
+/-- The specification statements (`SPEC/ViSpec`). -/
+@[default_target]
+lean_lib SPEC where
+  roots := #[`SPEC.ViSpec]
+  globs := #[.andSubmodules `SPEC.ViSpec]
+
+/-- The proofs (`PROOF/ViProofs`). -/
+@[default_target]
+lean_lib PROOF where
+  roots := #[`PROOF.ViProofs]
+  globs := #[.andSubmodules `PROOF.ViProofs]
+
+/-- The editor.  Installed as `ex` with the aliases vi, view, edit, vedit
+    (selected by argv[0]). -/
+@[default_target]
+lean_exe ex where
+  root := `CODE.Main
+  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+
+/-- Recovery helper (port of exrecover.c): `exrecover -r` lists saved files,
+    `exrecover dir file` writes the recovered text to stdout. -/
+lean_exe exrecover where
+  root := `CODE.ExrecoverMain
+  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+
+/-- Preservation helper (port of expreserve.c): copies a temp file (stdin, or
+    all of /var/tmp with an argument) into the preserve directory. -/
+lean_exe expreserve where
+  root := `CODE.ExpreserveMain
+  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+
+/-- Differential-test driver of the regex engine. -/
+lean_exe retest where
+  root := `CODE.RegexTest
+  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+
+/-- Equivalence test of the compiled line-table and strlen code against the
+specifications (run by `SRC/scripts/proofs-check.sh`). -/
+lean_exe implequiv where
+  root := `Tests.ImplEquiv
+  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
