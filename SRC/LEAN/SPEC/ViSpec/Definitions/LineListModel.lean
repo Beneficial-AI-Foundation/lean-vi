@@ -1,7 +1,8 @@
 /-
 `SPEC.ViSpec.Definitions.LineListModel` (namespace `Vi.LineTable`) — the pure transformations of
-the line table, on a plain list of numbers.  No program runs these definitions: they are the
-model the specs are stated with.  (Until phase 2 this file was `CODE/Vi/Core/LineTable.lean`.)
+the line table, on a plain list of numbers.  The editor and its helper programs do not run these
+definitions (the unit test `implequiv` does): they are the model the specs are stated with.
+(Formerly `CODE/Vi/Core/LineTable.lean`.)
 
 The reference keeps the buffer as an array of temp-file addresses
 (`line *fendcore`; `zero` = index 0, `one` = 1, `dot`, `dol`), followed by
@@ -34,9 +35,9 @@ namespace Vi.LineTable
 /-! These definitions are the specification of the line-table operations on
 `Array Nat`.  The engine stores the table as `Vi.LineTab` (4-byte entries in a
 `ByteArray`, `CODE/Vi/Core/LineTab.lean`), whose operations are proved to commute
-with these definitions (`PROOF.ViProofs.Lemmas.LineTab`).  Until session 11 the
-compiled code of these definitions was replaced by native loops
-(`lv_lt_*`); there is no native code for them any more (D-055). -/
+with these definitions (`PROOF.ViProofs.Lemmas.LineTab`).  An earlier version
+replaced the compiled code of these definitions by native loops (`lv_lt_*`);
+there is no native code for them any more (decision D-055 of the evidence repository). -/
 
 /-- ex_subr.c:734 `reverse(a1, a2)` — reverse the entries `lo ..< hi`:
 

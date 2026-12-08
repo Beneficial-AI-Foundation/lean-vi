@@ -12,13 +12,13 @@ cd "$HERE/../LEAN"
 # the toolchain: `lake` from PATH if there is one (the release recipe puts it there), else elan's
 command -v lake >/dev/null 2>&1 || PATH="${HOME:-/nonexistent}/.elan/bin:$PATH"
 export PATH
-"$HERE/build.sh" CODE.Vi.G CODE.Vi.Stubs >/dev/null 2>&1 || "$HERE/build.sh" CODE.Vi.G CODE.Vi.Stubs
+sh "$HERE/build.sh" CODE.Vi.G CODE.Vi.Stubs >/dev/null 2>&1 || sh "$HERE/build.sh" CODE.Vi.G CODE.Vi.Stubs
 rc=0
 for f in "$@"; do
 	out=$(mktemp -d)
-	# at most 3 concurrent elaborations on this 4-vCPU / 15 GB box
+	# at most 3 concurrent elaborations in one checkout (memory)
 	slot=$(( $$ % 3 ))
-	if flock "/tmp/lean-vi-check.$slot.lock" env LEAN_PATH=.lake/build/lib/lean lean "$f" -o "$out/x.olean" -i "$out/x.ilean" -c "$out/x.c"; then
+	if flock ".lake/lean-vi-check.$slot.lock" env LEAN_PATH=.lake/build/lib/lean lean "$f" -o "$out/x.olean" -i "$out/x.ilean" -c "$out/x.c"; then
 		echo "OK $f"
 	else
 		echo "FAILED $f"

@@ -10,13 +10,13 @@ Linux x86-64 only.
 
 ## Status
 
-This repository is shared before its test evidence is complete (state of 2026-12-08, commit
-c1755a1 of the development repository). The evidence is being produced again for the
-executables named below. The corpus has been recorded again from the original editor. lean-vi
-has not yet passed a complete run of it. The second corpus, the generated command sequences,
-the mutation measure, the benchmark and the trial on a fresh machine have not yet been repeated
-for these executables. The final report in the evidence repository still describes an earlier
-build. Results and numbers will be added here when the evidence is complete.
+This repository is shared before its test evidence is complete (state of 2026-12-08). The
+evidence is being produced again for the executables named below. The corpus has been recorded
+again from the original editor, and these executables have passed a complete run of it (44,679
+cases) and of the second corpus (2,357 cases). The generated command sequences, the mutation
+measure, the benchmark and the trial on a fresh machine have not yet been repeated for these
+executables. The final report in the evidence repository still describes an earlier build.
+Results and numbers will be added here when the evidence is complete.
 
 ## What is proved
 
@@ -28,8 +28,8 @@ plain English in [`specs.csv`](specs.csv)):
   storing text into the buffer of the current line and for cutting a stretch out of it do what
   their descriptions say, byte by byte; in a simple list model of the table of lines, Delete
   followed by Undo restores the list and marks follow their lines through deletes, moves and
-  insertions; every operation of the compact table the editor really runs agrees with that
-  model; the numbers under which lines are stored in the scratch file pack and unpack
+  insertions; the operations of the compact table the editor really runs agree with that
+  model (appending: for a table built by the table's own operations); the numbers under which lines are stored in the scratch file pack and unpack
   correctly, and the places the arithmetic gives to lines stored one after the other do not
   overlap; three fast routines equal their simple definitions.
 * **Stability (2):** bounds of the scratch-file arithmetic, and the positions of a reported
@@ -43,9 +43,10 @@ yet been reviewed by a person.
 
 The proofs are about pure functions of the editor's core. Each statement names its conditions,
 and nothing proves that the running commands always meet them. In numbers: 45 specs (31
-PRIMARY, fifteen of them stating several facts about one subject, and 14 SECONDARY helpers) on
-top of 329 theorems; the axioms used are Lean's three
-standard ones only.
+PRIMARY, fifteen of them stating several facts about one subject, and 14 SECONDARY helpers),
+each with a proof of its own, which rest on 284 other theorems (329 theorems in all; the
+repository's proof gate reports 327 because it leaves out the two theorems of the unit test);
+the axioms used are Lean's three standard ones only.
 
 ## What is only tested
 
@@ -81,7 +82,7 @@ built by this repository's recipe in a Debian 12 environment:
 | `bin/ex` | `9d2c4621efcff9c64a9d61ac53db9ac1e5deb896efa33dd7c5b8aa625fe848c7` |
 | `libexec/exrecover` | `fb47b9b640a269ea0779f8afd38a8fbb08a25ea2631f10ccaec2aa5cfc405769` |
 | `libexec/expreserve` | `61966c30a0434c68b941ccaed39d9e187f4cc9074dbd6436789527c2a8f9613d` |
-| `lean-vi-linux-x86_64.tar.gz` (packed with `SOURCE_DATE_EPOCH=1796696677`) | `c927f0c1c4c90ab48a1a5dbcf3ca1014f888bf42b3b6e276bf19578c0667f4a1` |
+| `lean-vi-linux-x86_64.tar.gz` (packed with `SOURCE_DATE_EPOCH=1796742526`) | `6bea5964543a4ef8419b46ed49d44b497fd1bcffdba2d92d67571fd81f1ae97f` |
 
 A download is covered by the tests only if the sha256 of its three executables are these. (The
 archive's own hash also depends on the time it was packed with.)
@@ -98,19 +99,21 @@ The installation paths are fixed and compiled into the programs:
     sudo install -d -m 1777 /var/preserve
     /opt/lean-vi/bin/vi file.txt
 
-`/var/preserve` is where the editor keeps your text when it is killed (`vi -r` lists and
-recovers it). The package brings the original's manual pages (`man -M /opt/lean-vi/share/man
+`/var/preserve` is where the editor keeps your text when a hangup or termination signal ends
+it (`vi -r` lists and recovers it). The package brings the original's manual pages (`man -M /opt/lean-vi/share/man
 vi`). At run time the editor needs glibc, `libtinfo.so.6` (ncurses) with a terminfo database,
 and `/bin/sh` for shell commands. It needs no network, no account and no Lean.
 
 Like the original, the editor runs the commands you give it (`:!command`, filters), keeps the
 text you are editing in a scratch file under `/var/tmp`, and writes a recovery copy to
-`/var/preserve` when it is killed or on `:preserve`.
+`/var/preserve` when a hangup or termination signal ends it or on `:preserve`, and then tries
+to send you a mail about it.
 
 ## Build
 
 Needs the Lean toolchain named in `SRC/LEAN/lean-toolchain` (v4.36.0), a C compiler and
-`libtinfo.so.6`. There is no other dependency.
+`/lib/x86_64-linux-gnu/libtinfo.so.6` (the release recipe also needs python3 and binutils).
+There is no other dependency.
 
     cd SRC/LEAN
     lake build                          # the libraries CODE, SPEC, PROOF (every proof) and the editor

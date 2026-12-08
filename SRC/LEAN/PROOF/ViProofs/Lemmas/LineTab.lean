@@ -1,7 +1,7 @@
 /-
 Laws of `Vi.LineTab` (CODE/Vi/Core/LineTab.lean): every operation commutes with
 `LineTab.toArray` and the `Array Nat` specification of `SPEC.ViSpec.Definitions.LineListModel`
-(session 11, D-055).  Values are stored modulo 2^32, so a store of `v` shows
+(decision D-055 of the evidence repository).  Values are stored modulo 2^32, so a store of `v` shows
 up as `v % 2 ^ 32`; reads of table entries are already below 2^32
 (`getD_lt`).  `push`/`pushZeros` need whole entries (`t.data.size % 4 = 0`,
 which every operation keeps); all other laws hold for every argument.
@@ -876,7 +876,7 @@ theorem findLine_eq (ft : LineTab) (v addr d : Nat) :
     rw [findLine, if_neg h, LineTable.findLine, if_neg h]
 
 
-/-! ### Whole entries (`WF`) are kept by every operation (prf3)
+/-! ### Whole entries (`WF`) are kept by every operation
 
 The `push`/`pushZeros` laws need `WF t` (`t.data.size % 4 = 0`).  Every
 operation of `CODE.Vi.Core.LineTab` keeps the byte size of the table, except `push`

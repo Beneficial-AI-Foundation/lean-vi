@@ -1078,7 +1078,7 @@ characters Linux has `VSUSP`, `VREPRINT`, `VWERASE`, `VLNEXT`, `VSTART`,
 stale value a short write reports (`strerror(errno)`, FILE-052; MUT-S917).
 glibc 2.39's `fpathconf(fd, _PC_VDISABLE)` returns `_POSIX_VDISABLE` (0)
 without touching `errno` for every `fd >= 0`, open or closed (it fails with
-EBADF only for `fd < 0`; measured, `work/fix29` report), so with `fd` = 1 the
+EBADF only for `fd < 0`; measured on the test machine), so with `fd` = 1 the
 `if (errno)` branch is never taken and the cell stays 0. -/
 forward_impl ttcharoff := do
   errno.set 0                                     -- ex_put.c:1157 errno = 0;

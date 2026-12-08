@@ -40,4 +40,6 @@ None in this category.
 ## What the proofs trust
 
 See `../Correctness/README.md`, "What the proofs trust". Nothing more is assumed here; the two
-proofs use no axiom beyond `propext`, `Classical.choice` and `Quot.sound`.
+proofs use no axiom beyond `propext`, `Classical.choice` and `Quot.sound`. The search routine of
+`search_match_stays_inside_text` calls `partial` functions (the matcher): the spec holds
+whatever they return, and says nothing about whether the call returns.

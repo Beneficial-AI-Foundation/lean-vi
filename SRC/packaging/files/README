@@ -35,6 +35,7 @@ Compiled-in paths:
 Runtime dependencies: glibc (x86-64, >= 2.27) and libtinfo.so.6 (ncurses).
 The package does not contain or use the C reference editor.
 
-Recovery files are interchangeable with the reference's: a buffer preserved
-by either editor can be recovered by the other when both use the same
-preserve directory.
+Recovery files have the reference's format.  That a buffer preserved by
+either editor can be recovered by the other, when both use the same preserve
+directory, is tested, not proved (the tests are described in the README of
+the source repository).

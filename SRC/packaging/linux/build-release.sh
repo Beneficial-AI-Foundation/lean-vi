@@ -40,12 +40,15 @@ want=$(sed 's/.*:v//' "$root/SRC/LEAN/lean-toolchain")
 
 # 1. Build the default targets (the libraries with every proof, and the editor), then the three
 #    programs by name (the editor too, so that the recipe does not depend on its being a default
-#    target).  Lean reports every sorry as "declaration uses 'sorry'"; fail on it.
+#    target).  Lean reports every sorry as a warning; Lean 4.36 writes it "declaration uses `sorry`"
+#    (the store's sample script looks for 'sorry' in straight quotes, which this Lean never prints).
+#    Fail on it in either spelling, in both builds.
 cd "$root/SRC/LEAN"
 lake build > "$work/build.log" 2>&1 || { cat "$work/build.log"; exit 1; }
 cat "$work/build.log"
-lake build ex exrecover expreserve
-if grep -q "declaration uses 'sorry'" "$work/build.log"; then echo "sorry in the build" >&2; exit 1; fi
+lake build ex exrecover expreserve > "$work/build2.log" 2>&1 || { cat "$work/build2.log"; exit 1; }
+cat "$work/build2.log"
+if grep -Eq 'declaration uses .?sorry' "$work/build.log" "$work/build2.log"; then echo "sorry in the build" >&2; exit 1; fi
 
 # 2. Checks before packing (SRC/packaging/linux/checks.sh): the committed generated modules,
 #    the versions, the repository's proof gate with the offline unit test, the axiom audit

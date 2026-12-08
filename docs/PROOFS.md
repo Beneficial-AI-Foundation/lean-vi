@@ -21,7 +21,7 @@ functions executed through an unproved Lean implementation
 (equivalence-tested) / 0 native`, `PROOFS OK` (327 = 234 lemmas + 3
 generalised regex theorems + 45 spec proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
-`pushZeros`, which no program runs; they are definitions of the specs now
+`pushZeros`, which neither the editor nor its helpers run; they are definitions of the specs now
 (`SPEC/ViSpec/Definitions/LineTabView.lean`).  The gate counts
 definitions of the proved modules by name (those the proofs mention and those
 with a `@[csimp]` equation); it does not look at call sites.  One of the

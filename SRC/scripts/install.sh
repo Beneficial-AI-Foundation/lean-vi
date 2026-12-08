@@ -23,7 +23,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PREFIX=$(python3 "$HERE/gen_config.py" --print prefix)
 mkdir -p "$1"
 DEST=$(cd "$1" && pwd)
-"$HERE/build.sh" ex exrecover expreserve
+sh "$HERE/build.sh" ex exrecover expreserve
 TMP="$DEST$PREFIX.new.$$"
 rm -rf "$TMP"
 mkdir -p "$(dirname "$DEST$PREFIX")"

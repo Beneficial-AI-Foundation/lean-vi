@@ -25,9 +25,9 @@ Representation notes
   `Uid` 8, `Flines` 12, `Savedfile` 16, `Blocks` 272, no padding).  The
   `Savedfile` field is taken from `savedfile_image` (see there).
 * The address arithmetic (`lineBlock`, `lineOff`, `blockStart`,
-  `tlineNext`, `alignBlock`), the scans (`scanNul`, `scanEol`) and the
-  pointer-block image (`ptrBytes`) are the pure functions of
-  `CODE.Vi.Core.TempFile`; their laws are proved in `PROOF.ViProofs.Lemmas.TempFile`.
+  `tlineNext`, `alignBlock`) and the scans (`scanNul`, `scanEol`) are pure
+  functions of `CODE.Vi.Core.TempFile`; the pointer-block image is
+  `LineTab.ptrBytes` (`CODE.Vi.Core.LineTab`).  Laws: `PROOF.ViProofs.Lemmas.{TempFile,LineTab}`.
 * Temp-file and register-file `read`/`write` are poll points (PORTING.md §5):
   `EINTR` restarts the call after `pollsig` (what `SA_RESTART` does in the
   reference), and `pollsig` runs once more when the call has completed.

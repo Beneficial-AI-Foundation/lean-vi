@@ -54,9 +54,9 @@ Representation notes
   behind the terminating NUL of the current line (see D-RE-5 below).  Every
   such access goes through `linemem` and uses `cget` (never the size of the
   buffer), and `execute` hands the whole buffer to the engine with the start
-  offset `loc2`.  Today `linemem` is `linebuf.get`: the other modules keep
-  `linebuf` as the plain C string, so the bytes behind the terminator read as
-  NUL.
+  offset `loc2`.  `linemem` is `linebuf.mem`, the raw memory image that
+  `Vi.G.Ex` keeps: it holds what older, longer lines left behind the
+  terminator; bytes that were never written read as NUL.
 
 Undefined behaviour of the reference (ids for `docs/DECISIONS.md`)
 
@@ -81,16 +81,16 @@ Undefined behaviour of the reference (ids for `docs/DECISIONS.md`)
   (`re.Patbuf[0]` at ex_re.c:419 after `s//x/` as the first pattern): the
   port's cell starts out empty (reads as NUL; the reference shows the same
   message, "No previous regular expression").
-* D-RE-5 `ex_re.c:361,777,1260` (defined behaviour of the reference that the
-  port cannot reproduce without a memory image of `linebuf`) — after
+* D-RE-5 `ex_re.c:361,777,1260` (defined behaviour of the reference, which the
+  port reproduces with the memory image of `linebuf`) — after
   substituting an empty match at the end of the line `dosub` leaves `loc2`
   one byte *behind* the terminator of `linebuf`; `substitute`'s
   `while (*loc2)` and the following `execute(1, …)` then look at whatever
   older, longer lines left there and may find "phantom" matches, which change
   nothing in the line but are counted (and confirmed with the `c` flag).
   Probe: lines `abc`, `xab`, `abab`, `Hello World`, `foo bar baz`;
-  `%s/$/X/g` reports "8 substitutions on 5 lines".  The port reads bytes
-  behind the end of `linebuf` as NUL (`linemem`), so it counts 5.
+  `%s/$/X/g` reports "8 substitutions on 5 lines".  The port reads the same
+  bytes from the memory image (`linemem`) and reports the same count.
 * UB-RE-6 `ex_re.c:1035` — `isalpha(eof)` with a wide character above 255 as
   delimiter (`g é…é` in a multibyte locale) indexes the C library's table
   out of bounds; the port's `isalpha` answers "false" there.
@@ -148,10 +148,10 @@ private def patNonEmpty (pb : Option (IO.Ref ByteArray)) : ViM Bool := do
   | some r => return cget (← r.get) 0 != 0
 
 /-- The memory of `linebuf` as ex_re.c sees it, including the bytes behind
-the terminating NUL of the current line (module comment, D-RE-5).  The
-`linebuf` cell holds the plain C string, so those bytes read as NUL (`cget`).
-TODO(G): when `Vi.G.Ex` provides the raw memory image of `linebuf`, return it
-here — nothing else in this module has to change. -/
+the terminating NUL of the current line (module comment, D-RE-5): the raw
+memory image that `Vi.G.Ex` keeps (`linebuf.mem`).  It holds what older,
+longer lines left behind the terminator; bytes that were never written read
+as NUL (`cget`). -/
 @[inline] private def linemem : ViM ByteArray := linebuf.mem
 
 /-! ### The regular expression library (bridge to `Vi.Regex`) -/

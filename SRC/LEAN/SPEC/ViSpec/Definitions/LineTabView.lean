@@ -1,7 +1,8 @@
 import CODE.Vi.Core.LineTab
 
 /-! # The compact line table seen as a list of numbers
-`toArray` and `pushZeros` are used only to state specs: no program runs them.  Moved verbatim
+`toArray` and `pushZeros` are used only to state specs: the editor and its helper programs do
+not run them (the unit test `implequiv` runs `toArray`).  Moved verbatim
 from `CODE/Vi/Core/LineTab.lean`.
 -/
 

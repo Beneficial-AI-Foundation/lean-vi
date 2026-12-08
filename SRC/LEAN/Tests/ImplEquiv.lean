@@ -1,6 +1,6 @@
 /-
 Equivalence test of the compiled line-table and `strlen` code against the
-specifications (run by `SRC/scripts/proofs-check.sh`; session 11, D-055).
+specifications (run by `SRC/scripts/proofs-check.sh`).
 
 The engine stores the line table as `Vi.LineTab` (4-byte entries in a
 `ByteArray`, `CODE/Vi/Core/LineTab.lean`); the specifications are the `Array Nat`

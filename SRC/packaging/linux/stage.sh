@@ -39,7 +39,9 @@ ln -s ex.1 "$dest/share/man/man1/edit.1"
 ln -s vi.1 "$dest/share/man/man1/vedit.1"
 ln -s vi.1 "$dest/share/man/man1/view.1"
 cp "$files/NOTICE" "$files/licenses/LICENSE.heirloom-ex-vi" "$files/licenses/LICENSE.lean4" \
-	"$files/licenses/LICENSES.lean4-bundled" "$dest/share/doc/lean-vi/"
+	"$files/licenses/LICENSES.lean4-bundled" "$files/licenses/LICENSE.libuv" \
+	"$files/licenses/LICENSE-extra.libuv" "$files/licenses/LICENSE.mimalloc" \
+	"$dest/share/doc/lean-vi/"
 cp "$files/README" "$dest/README"
 cp "$root/LICENSE" "$dest/LICENSE"
 chmod 644 "$dest/README" "$dest/LICENSE" "$dest"/share/doc/lean-vi/* "$dest"/share/man/man1/ex.1 \

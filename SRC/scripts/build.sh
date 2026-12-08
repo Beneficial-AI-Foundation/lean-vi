@@ -9,9 +9,11 @@
 # Stubs.lean, All.lean) equal their generators' output.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-"$HERE/check_generated.sh" >/dev/null
+sh "$HERE/check_generated.sh" >/dev/null
 cd "$HERE/../LEAN"
 # the toolchain: `lake` from PATH if there is one (the release recipe puts it there), else elan's
 command -v lake >/dev/null 2>&1 || PATH="${HOME:-/nonexistent}/.elan/bin:$PATH"
 export PATH
-exec flock /tmp/lean-vi-lake.lock lake build "$@"
+# the lock lives in the build directory: one lock per checkout, nothing left in /tmp
+mkdir -p .lake
+exec flock .lake/lean-vi-build.lock lake build "$@"

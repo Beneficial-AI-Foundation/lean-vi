@@ -41,7 +41,7 @@ rc=0
 log=$(mktemp)
 echo "== build"
 # shellcheck disable=SC2086
-if ! "$HERE/build.sh" CODE SPEC PROOF implequiv >"$log" 2>&1; then
+if ! sh "$HERE/build.sh" CODE SPEC PROOF implequiv >"$log" 2>&1; then
 	grep -E "error" "$log" | head -40
 	rm -f "$log"
 	echo "FAILED: proof modules / equivalence test do not build"

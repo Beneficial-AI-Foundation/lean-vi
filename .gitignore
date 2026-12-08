@@ -1,0 +1,4 @@
+# Build outputs and caches. Nothing listed here is part of the app.
+/SRC/LEAN/.lake/
+__pycache__/
+*.pyc

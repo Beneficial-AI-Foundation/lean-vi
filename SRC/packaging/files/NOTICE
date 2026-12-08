@@ -20,12 +20,22 @@ lean-vi 1.0.0 — notices
 
 3. The executables statically link the Lean 4 runtime and libraries of the
    Lean toolchain leanprover/lean4:v4.36.0 (Apache License 2.0,
-   LICENSE.lean4) and libraries bundled with that toolchain (LLVM libc++,
-   libc++abi and libunwind; libuv; GMP; CaDiCaL), whose licences are
-   reproduced in LICENSES.lean4-bundled.  GMP is licensed under the GNU LGPL
-   v3 (or GPL v2); the complete source of lean-vi and its reproducible
-   build recipe (SRC/packaging/linux/build-release.sh) are published, so
-   the executables can be relinked against a modified GMP.
+   LICENSE.lean4) and libraries bundled with that toolchain:
+
+     LLVM libc++, libc++abi and libunwind; GMP; CaDiCaL: their licences
+     are reproduced in LICENSES.lean4-bundled (the toolchain's own file
+     of bundled licences, unmodified).
+     libuv 1.48.0 (MIT licence; parts under a two-clause BSD and the ISC
+     licence): LICENSE.libuv and LICENSE-extra.libuv, the files LICENSE
+     and LICENSE-extra of libuv 1.48.0, unmodified.
+     mimalloc 3.4.5, the memory allocator of the Lean runtime (MIT
+     licence): LICENSE.mimalloc, the file LICENSE of mimalloc 3.4.5,
+     unmodified.
+
+   GMP is licensed under the GNU LGPL v3 (or GPL v2).  The source of
+   lean-vi contains a reproducible build recipe
+   (SRC/packaging/linux/build-release.sh), with which the executables can
+   be relinked against a modified GMP.
 
 4. The executables link dynamically against the system's glibc and
    libtinfo (ncurses).

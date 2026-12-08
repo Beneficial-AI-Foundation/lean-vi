@@ -3,7 +3,7 @@
 (`ex_temp.h`, `ex_temp.c`, `expreserve.c`, `exrecover.c`; format description:
 `docs/notes/recovery-format.md`).
 
-Everything here is called by the production code:
+What the production code calls here (the rest states or proves facts):
 
 * line-address arithmetic (`lineBlock`, `lineOff`, `blockStart`,
   `tlineNext`, `alignBlock`): `getblock`, `getline`, `putline`, `synctmp` of
@@ -12,7 +12,7 @@ Everything here is called by the production code:
   field accessors (`Header.timeOf` …): the helpers `Vi.Exrecover` and
   `Vi.Expreserve`, which keep the header as its raw 2072-byte image;
 * `Header.encode`: the header image `synctmp` writes;
-* `ptrBytes`: the pointer-block image `synctmp` writes;
+* `ptrBytes`: plain-list model; only the unit test runs it (`synctmp` writes with `LineTab.ptrBytes`);
 * `scanNul`, `scanEol`: the NUL / end-of-line scans of `getline`, `putline`
   and `YANKline`.
 

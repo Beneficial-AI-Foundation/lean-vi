@@ -69,9 +69,13 @@ apply to every later change, whoever or whatever makes it.
   `SRC/LEAN/lakefile.lean`, `lean-toolchain`, `lake-manifest.json`, `SRC/packaging/linux/build-release.sh`,
   `SRC/packaging/linux/stage.sh` and `SRC/packaging/files` (and `LICENSE`, which is packed into
   the archive). A change to any of them makes new
-  executables or a new archive: the test evidence (kept in a separate evidence repository, which records the
-  sha256 of the executables it ran on) then no longer covers the build and has to be produced
-  again. A change elsewhere (specs, proofs, documents, `SRC/packaging/linux/checks.sh`) does not.
+  executables or a new archive: build again with the release recipe and pin again. The test
+  evidence (kept in a separate evidence repository, which records the sha256 of the executables
+  it ran on) covers a build only if its three executables have the recorded sha256; when a
+  change gives other executables, the evidence has to be produced again, and when it gives the
+  same executables and another archive (a comment, a packaged document), only the checks of
+  the archive are repeated. A change elsewhere (specs, proofs, documents,
+  `SRC/packaging/linux/checks.sh`) changes neither.
 - The version is set in `veriapps-build.toml` and `SRC/LEAN/lakefile.lean` (and the package's
   README and NOTICE); nothing derives a version from git.
 - No personal identity in any file: no user name, home path or host name. Use paths relative to

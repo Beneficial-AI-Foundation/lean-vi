@@ -1,5 +1,5 @@
 {
-  "comment": "Allow-list of @[implemented_by] replacements in proved modules. Since session 11 (D-055) a replacement must be a Lean definition (no @[extern] is allowed in a proved module); listed entries are Lean implementations whose @[csimp] equation is not proved yet. Production runs the Lean implementation; the theorems reach it through the equivalence test (Tests/ImplEquiv.lean, run by proofs-check.sh). Empty since session 11 (prf1): cstrlenFrom and ccopyN are proved @[csimp] equations in CODE/Vi/CStr.lean.",
+  "comment": "Allow-list of @[implemented_by] replacements in proved modules. By decision D-055 of the evidence repository a replacement must be a Lean definition (no @[extern] is allowed in a proved module); listed entries are Lean implementations whose @[csimp] equation is not proved yet. Production runs the Lean implementation; the theorems reach it through the equivalence test (Tests/ImplEquiv.lean, run by proofs-check.sh). Empty since session 11 (prf1): cstrlenFrom and ccopyN are proved @[csimp] equations in CODE/Vi/CStr.lean.",
   "test": {
     "build": "implequiv",
     "run": ".lake/build/bin/implequiv",
