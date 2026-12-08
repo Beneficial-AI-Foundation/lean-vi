@@ -15,11 +15,11 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run: `326 theorems checked (0 with forbidden axioms) / 58 functions
+Last run: `327 theorems checked (0 with forbidden axioms) / 58 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (326 = 234 lemmas + 3
-generalised regex theorems + 44 spec proofs + 45 theorems in `CODE`).  An
+(equivalence-tested) / 0 native`, `PROOFS OK` (327 = 234 lemmas + 3
+generalised regex theorems + 45 spec proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
 `pushZeros`, which no program runs; they are definitions of the specs now
 (`SPEC/ViSpec/Definitions/LineTabView.lean`).  The gate counts
@@ -33,8 +33,8 @@ Every guarantee meant for readers is a *spec*: a
 `def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
 proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
-tuple of the existing theorems.  There are 30 PRIMARY specs
-(Stability 2, Correctness 28) and 14 SECONDARY ones.  The list with the
+tuple of the existing theorems.  There are 31 PRIMARY specs
+(Stability 2, Correctness 29) and 14 SECONDARY ones.  The list with the
 English descriptions is `specs.csv`, the dependency graph
 `SRC/LEAN/SPEC/DEPENDENCIES.md`; open obligations and the trusted base are
 in the category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/`.

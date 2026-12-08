@@ -19,29 +19,23 @@ open Vi Vi.TempFile Vi.Header
 
 /-- PRIMARY SPEC
 The scratch file that is kept for recovering your text begins with an information block: a time, the
-user's ID number, the number of lines, the file's name and a list of 900 block numbers. The editor's
-routine that builds the block always produces exactly 2,072 bytes, and taking the whole block apart
-again according to its layout gives exactly the information that was put in, provided each number
-fits the space reserved for it, the list has exactly 900 entries, and the name is shorter than 256
-bytes and contains no zero byte (the marker that ends a name). What is said about taking the block
-apart is a fact about that routine and the block's layout, and does not cover the blocks a running
-editor writes: the editor hands the routine the name as the full 256-byte field it is kept in, which
-the condition on the name leaves out. The recovery programs do not take the block apart in one
-piece: they read single fields, which the six specs that follow cover, and the one about the name
-also applies to a name handed over in its full field, provided the name is shorter than 256 bytes.
-Nothing here is about the disk or the operating system.
+user's ID number, the number of lines, the file's name and a list of 900 block numbers. Taking the
+whole block that the editor's routine builds apart again according to its layout gives exactly the
+information that was put in, provided each number fits the space reserved for it, the list has
+exactly 900 entries, and the name is shorter than 256 bytes and contains no zero byte (the marker
+that ends a name). This is a fact about that routine and the block's layout, and it does not cover
+the blocks a running editor writes: the editor hands the routine the name as the full 256-byte field
+it is kept in, which the condition on the name leaves out. The recovery programs do not take the
+block apart in one piece: they read single fields, which the six specs that follow cover, and the
+one about the name also applies to a name handed over in its full field, provided the name is
+shorter than 256 bytes. Nothing here is about the disk or the operating system.
 
-The statement is the conjunction of 2 parts, in this order:
-
-1. For every well-formed header `h` (every field in the range of its C type, a file name shorter
-   than `FNSIZE` without NUL bytes, `LBLKS` block entries), decoding the encoded header gives `h` back:
-   `decode (encode h) = h`.
-2. The encoded header is exactly `SIZE` (2072, `sizeof (struct header)`) bytes long, for every
-   header `h`.
+For every well-formed header `h` (every field in the range of its C type, a file name shorter
+than `FNSIZE` without NUL bytes, `LBLKS` block entries), decoding the encoded header gives `h` back:
+`decode (encode h) = h`.
 -/
 def recovery_header_roundtrip : Prop :=
-  (∀ (h : Header) (_wf : WellFormed h), decode (encode h) = h) ∧
-  (∀ (h : Header), (encode h).size = SIZE)
+  ∀ (h : Header) (_wf : WellFormed h), decode (encode h) = h
 
 /-- PRIMARY SPEC
 The recovery programs read the time kept in the information block at the start of the recovery
@@ -111,6 +105,15 @@ def recovery_header_file_name_read_back : Prop :=
   ∀ (h : Header) {k : Nat} (_hk : k < FNSIZE)
     (_hz : cget h.Savedfile k = 0) (_hnz : ∀ j < k, cget h.Savedfile j ≠ 0),
     savedfileOf (encode h) = cstr h.Savedfile
+
+/-- PRIMARY SPEC
+The editor's routine that builds the information block for the start of the recovery file always
+produces exactly 2,072 bytes, whatever information is put into it.
+
+For every header `h`, `(encode h).size = SIZE` (2072, `sizeof (struct header)`).
+-/
+def recovery_header_size : Prop :=
+  ∀ (h : Header), (encode h).size = SIZE
 
 /-- PRIMARY SPEC
 In the plain-list model of the table of lines: a stretch of the list is laid out for the scratch

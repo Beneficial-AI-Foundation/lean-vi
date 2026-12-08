@@ -20,10 +20,10 @@ build. Results and numbers will be added here when the evidence is complete.
 
 ## What is proved
 
-**30 statements about the editor's own code are machine-checked** (the PRIMARY specs, listed in
+**31 statements about the editor's own code are machine-checked** (the PRIMARY specs, listed in
 plain English in [`specs.csv`](specs.csv)):
 
-* **Correctness (28):** the information block at the start of the recovery file is read back
+* **Correctness (29):** the information block at the start of the recovery file is read back
   as written, field by field as the recovery programs read it; the editor's routines for
   storing text into the buffer of the current line and for cutting a stretch out of it do what
   their descriptions say, byte by byte; in a simple list model of the table of lines, Delete
@@ -42,9 +42,9 @@ The statements and their plain-English descriptions were written by an AI system
 yet been reviewed by a person.
 
 The proofs are about pure functions of the editor's core. Each statement names its conditions,
-and nothing proves that the running commands always meet them. In numbers: 44 specs (30
-PRIMARY, sixteen of them stating several facts about one subject, and 14 SECONDARY helpers) on
-top of 328 theorems; the axioms used are Lean's three
+and nothing proves that the running commands always meet them. In numbers: 45 specs (31
+PRIMARY, fifteen of them stating several facts about one subject, and 14 SECONDARY helpers) on
+top of 329 theorems; the axioms used are Lean's three
 standard ones only.
 
 ## What is only tested

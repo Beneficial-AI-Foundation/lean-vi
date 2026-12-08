@@ -3,7 +3,7 @@ import PROOF.ViProofs.Lemmas.TempFile
 namespace ViProofs
 
 theorem recovery_header_roundtrip : ViSpec.recovery_header_roundtrip :=
-  ⟨@Vi.Header.decode_encode, @Vi.Header.encode_size⟩
+  @Vi.Header.decode_encode
 
 theorem recovery_header_time_read_back : ViSpec.recovery_header_time_read_back :=
   @Vi.Header.timeOf_encode
@@ -22,6 +22,9 @@ theorem recovery_header_block_number_read_back : ViSpec.recovery_header_block_nu
 
 theorem recovery_header_file_name_read_back : ViSpec.recovery_header_file_name_read_back :=
   @Vi.Header.savedfileOf_encode
+
+theorem recovery_header_size : ViSpec.recovery_header_size :=
+  @Vi.Header.encode_size
 
 theorem line_table_image_read_back : ViSpec.line_table_image_read_back :=
   @Vi.TempFile.ptrAt_ptrBytes
