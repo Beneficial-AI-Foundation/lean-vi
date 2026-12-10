@@ -76,8 +76,8 @@ together, including pairs where the proof of one statement uses the other (what 
 a buffer is after a text was stored, and reading the text back; and others). The parts of a
 conjunction are listed in the spec's docstring, and each is proved by a theorem of its own
 (column "Wraps" of `../../../DEPENDENCIES.md`). The owner approved these conjunctions
-(`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording. No
-person has reviewed the English of the specs yet.
+(`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording.
+The owner reviewed the English of the 32 PRIMARY specs later, on 10 December 2026.
 
 The definitions that exist only to state specs are in `../../Definitions/`: the plain-list
 model of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the
