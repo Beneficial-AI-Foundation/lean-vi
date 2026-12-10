@@ -875,6 +875,22 @@ theorem findLine_eq (ft : LineTab) (v addr d : Nat) :
   | case3 a h =>
     rw [findLine, if_neg h, LineTable.findLine, if_neg h]
 
+/-- `LineTable.mark_follows_append` for the packed table.  The table stores the new line's
+address `w` modulo 2^32, so the address has to differ from the mark's value after that
+reduction (`2` and `2^32 + 2` differ as numbers and are stored as the same entry).  With
+this condition a mark on an old line resolves, in the packed table, to the same line, one
+further down when it was at or behind `rdot`.  The other conditions are those of the model
+theorem, read on `t.toArray`. -/
+theorem mark_follows_append_packed (t : LineTab) {rdot top dol v p w : Nat} (h0 : 1 ≤ rdot)
+    (h1 : rdot ≤ dol + 1) (h2 : dol < top) (h3 : top < t.toArray.size) (hp1 : 1 ≤ p)
+    (hp2 : p ≤ dol) (hpv : LineTable.clr t.toArray p = v)
+    (huniq : ∀ j, 1 ≤ j → j ≤ dol → LineTable.clr t.toArray j = v → j = p)
+    (hw : w % 2 ^ 32 - w % 2 ^ 32 % 2 ≠ v) :
+    ((t.openSlot rdot top).setIfInBounds rdot w).findLine v 1 (dol + 1) =
+      some (if p < rdot then p else p + 1) := by
+  rw [findLine_eq, toArray_setIfInBounds, toArray_openSlot]
+  exact LineTable.mark_follows_append _ h0 h1 h2 h3 hp1 hp2 hpv huniq hw
+
 
 /-! ### Whole entries (`WF`) are kept by every operation
 

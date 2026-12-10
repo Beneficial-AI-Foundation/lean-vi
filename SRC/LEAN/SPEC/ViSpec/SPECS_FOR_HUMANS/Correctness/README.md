@@ -119,15 +119,17 @@ of a zero-terminated text is, and the check the search routine applies to a resu
   `forward_impl` in `CODE/Vi/Basic.lean`), which keeps the engine's modules independent of each
   other; to the logic they are opaque. No spec mentions any of these, so no spec depends on an
   assumption about them, and no spec says anything about them either. (The English of
-  `search_match_stays_inside_text` names the editor's own searches, which hand the search
-  routine an interrupt probe implemented in C. The spec holds for every probe, that one
-  included, and says nothing about what the probe does.)
+  `search_match_stays_inside_text` and of `search_success_reports_whole_match` names the
+  editor's own searches, which hand the search routine an interrupt probe implemented in C.
+  Both specs hold for every probe, that one included, and say nothing about what the probe
+  does.)
 - **`unsafe`:** none. **`partial`:** 51 functions of the engine and of the pattern engine. No
-  spec states anything about a `partial` function itself. Three specs are about routines whose
+  spec states anything about a `partial` function itself. Four specs are about routines whose
   definitions call `partial` functions (the pattern compiler and the matcher):
-  `search_match_stays_inside_text` (Stability), `unsupported_pattern_options_rejected` and the
-  SECONDARY `search_result_passes_check`. To the logic the result of a `partial` function is an
-  unknown value of its type: these three specs hold whatever it is, so they say nothing about
+  `search_match_stays_inside_text` and `search_success_reports_whole_match` (Stability),
+  `unsupported_pattern_options_rejected` and the SECONDARY `search_result_passes_check`. To the
+  logic the result of a `partial` function is an unknown value of its type: these four specs
+  hold whatever it is, so they say nothing about
   what the compiler or the matcher computes, and nothing about whether the call returns.
 - **The unit test `implequiv`** (`Tests/ImplEquiv.lean`, run by `SRC/scripts/proofs-check.sh`)
   compares the compiled table and string routines with their specifications on generated

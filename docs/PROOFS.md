@@ -15,11 +15,12 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run: `327 theorems checked (0 with forbidden axioms) / 58 functions
+Last run: `333 theorems checked (0 with forbidden axioms) / 58 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (327 = 234 lemmas + 3
-generalised regex theorems + 45 spec proofs + 45 theorems in `CODE`).  An
+(equivalence-tested) / 0 native`, `PROOFS OK` (333 = 235 lemmas + 7
+theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 46 spec
+proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
 `pushZeros`, which neither the editor nor its helpers run; they are definitions of the specs now
 (`SPEC/ViSpec/Definitions/LineTabView.lean`).  The gate counts
@@ -33,8 +34,8 @@ Every guarantee meant for readers is a *spec*: a
 `def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
 proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
-tuple of the existing theorems.  There are 31 PRIMARY specs
-(Stability 2, Correctness 29) and 14 SECONDARY ones.  The list with the
+tuple of the existing theorems.  There are 32 PRIMARY specs
+(Stability 3, Correctness 29) and 14 SECONDARY ones.  The list with the
 English descriptions is `specs.csv`, the dependency graph
 `SRC/LEAN/SPEC/DEPENDENCIES.md`; open obligations and the trusted base are
 in the category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/`.
@@ -154,6 +155,7 @@ Helper lemmas (list/array/bit arithmetic) are not listed individually.
 | `mark_restored_undo` | after `undo` the mark resolves to its original line again | `Resolves` before the delete | `getmark` after `delete` + `undo` |
 | `mark_follows_move` | a mark follows its line through `move` | address unique in `1 ..= dol`, range inside the buffer | `getmark` after `move1` |
 | `mark_follows_append` | a mark keeps resolving to its line after a line is appended (index + 1 at or behind the insertion point) | address unique; new address differs from the mark's value | `getmark` after `append` + `putmark` |
+| `LineTab.mark_follows_append_packed` (`Lemmas/LineTab.lean`) | the same on the packed table, which stores the new address modulo 2^32 | as above, read on `t.toArray`; the new address differs from the mark's value after the reduction modulo 2^32 | same; not a spec |
 
 Marks are resolved by line *value* (temp-file address), so these are the
 reference's semantics, not an idealisation.  The uniqueness hypothesis is an
@@ -211,6 +213,14 @@ state the same for every interrupt probe, and so cover the editor's call
 `Regex.regexec … Sys.sigPeek` in `CODE/Vi/ExRe.lean` (`execute_regexec`,
 used by `ExRe.execute` → `loc1`, `loc2`, `braslist`, `braelist` indexing
 `linebuf`).
+`regexec_whole_present` (same file, with its helpers `size_fill_ge`,
+`regexecCore_matched_size` and `regexec_matched_core`) adds that a match
+reported to a caller that asked for at least one span (`0 < nmatch`) has its
+whole-match span in slot 0: both success paths of `regexecCore` fill the
+result up to `nmatch` entries, and `validMatch` rejects an empty first entry.
+`ExRe.execute` asks for `nsub + 1` spans, so this is the fact behind its
+"not reachable" branch for a match without a whole-match span; the link to
+that call is read in the code, as for the other regex theorems.
 
 ## Trusted, not proved
 

@@ -4,14 +4,15 @@ import CODE.Vi.Core.Regex
 
 When the editor searches for a pattern (a regular expression), its search routine reports where
 the match starts and ends and where each group of the pattern (a part enclosed in `\(` and `\)`)
-matched.  The one spec of this group says that the reported positions lie inside the buffer that
-was handed to the routine, at or after the place where the search began.  In the editor that
-buffer is the stretch of memory that holds the line; it can be longer than the line (and when a
-search begins behind the end of that memory, the editor hands over that memory followed by zero
-bytes up to the starting place), so the spec does not say that a match ends inside the line.  It
-holds because the routine checks every result before it reports it (a result that failed the
-check would be reported as an error instead); it says nothing about whether the right text was
-matched.
+matched.  The first spec of this group says that the reported positions lie inside the buffer
+that was handed to the routine, at or after the place where the search began.  In the editor
+that buffer is the stretch of memory that holds the line; it can be longer than the line (and
+when a search begins behind the end of that memory, the editor hands over that memory followed
+by zero bytes up to the starting place), so the spec does not say that a match ends inside the
+line.  It holds because the routine checks every result before it reports it (a result that
+failed the check would be reported as an error instead); it says nothing about whether the right
+text was matched.  The second spec says that a search which is asked for at least one position
+and reports a match also reports the position of the whole match.
 -/
 namespace ViSpec
 open Vi Vi.Regex
@@ -28,8 +29,8 @@ search the routine can be asked to make, including the editor's own searches, wh
 interrupt key while they run. It says where a reported match lies, not that it is the right match or
 that it ends inside the line. The caller says how many positions it wants; when it asks for none, a
 match that the routine reports carries none, and this spec then says nothing. That a search which
-asks for at least one position and reports a match gets the position of the whole match is not
-proved.
+asks for at least one position and reports a match gets the position of the whole match is the other
+spec of this group.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -51,5 +52,25 @@ def search_match_stays_inside_text : Prop :=
      {so0 eo0 : Nat} (_h0 : m[0]? = some (some (so0, eo0)))
      {i : Nat} (hi : i < m.size) {so eo : Nat} (_hm : m[i] = some (so, eo)),
      start ≤ so ∧ so ≤ eo ∧ eo ≤ subject.size ∧ so0 ≤ so ∧ eo ≤ eo0)
+
+/-- PRIMARY SPEC
+When the editor's pattern-search routine is asked for at least one position and reports a match, it
+also reports the position of the whole match: its answer has a first entry, that entry always holds
+a position, and the position starts at or after the place where the search was told to begin, does
+not end before it starts (it may have length zero), and ends at or before the end of the buffer that
+was handed to the routine. This holds for every search the routine can be asked to make, including
+the editor's own searches, which look out for the interrupt key while they run. Read in the code,
+not proved: the editor always asks for at least one position, so a search of the editor that reports
+a match also says where the match is. It says that a position is reported and where it lies, not
+that it is the right match.
+
+If `regexec` (with any interrupt probe `intr`) is called with `0 < nmatch` and reports a match `m`,
+then `m[0]?` is `some (some (so0, eo0))` with `start ≤ so0 ≤ eo0 ≤ subject.size`.
+-/
+def search_success_reports_whole_match : Prop :=
+  ∀ {re re' : Regex} {subject : ByteArray} {start nmatch eflags : Nat} {intr : Nat → Bool}
+    {m : Array (Option (Nat × Nat))}
+    (_h : regexec re subject start nmatch eflags intr = (.matched m, re')) (_hn : 0 < nmatch),
+    ∃ so0 eo0, m[0]? = some (some (so0, eo0)) ∧ start ≤ so0 ∧ so0 ≤ eo0 ∧ eo0 ≤ subject.size
 
 end ViSpec

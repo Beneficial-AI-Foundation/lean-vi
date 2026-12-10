@@ -10,10 +10,10 @@ Linux x86-64 only.
 
 ## What is proved
 
-**31 statements are machine-checked** (the PRIMARY specs, listed in plain English in
+**32 statements are machine-checked** (the PRIMARY specs, listed in plain English in
 [`specs.csv`](specs.csv)). They are of two kinds:
 
-* 25 are about routines that the editor or its recovery programs run. Five of these are stated
+* 26 are about routines that the editor or its recovery programs run. Five of these are stated
   partly with definitions that were written only to state specs and that no program runs (a
   reader that takes the whole information block of the recovery file apart, the layout of the
   table of lines as a plain list, the packing rule of a line's storage number and its position
@@ -36,9 +36,10 @@ By category:
   model (appending: for a table built by the table's own operations); the numbers under which lines are stored in the scratch file pack and unpack
   correctly, and the places the arithmetic gives to lines stored one after the other do not
   overlap; three fast routines equal their simple definitions.
-* **Stability (2):** bounds of the scratch-file arithmetic, and the positions of a reported
+* **Stability (3):** bounds of the scratch-file arithmetic; the positions of a reported
   search match always lie inside the buffer handed to the search routine (which can be longer
-  than the line).
+  than the line); and a search that asks for a position and reports a match also reports the
+  position of the whole match.
 * **Security (0), Privacy (0):** nothing is proved. The READMEs in
   `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is open.
 
@@ -52,10 +53,10 @@ None is about an editing command as a whole, about files, the terminal or the op
 system. Each statement names its conditions, and nothing proves that the running commands
 always meet them.
 
-In numbers: 45 specs (31 PRIMARY, fifteen of them stating several facts about one subject, and
-14 SECONDARY helpers), each with a proof of its own, which rest on 284 other theorems (329
-theorems in all; the repository's proof gate reports 327 because it leaves out the two
-theorems of the unit test); the axioms used are Lean's three standard ones only.
+In numbers: 46 specs (32 PRIMARY, fifteen of them stating several facts about one subject, and
+14 SECONDARY helpers), each with a proof of its own; the repository holds 289 other theorems
+besides (335 theorems in all; the repository's proof gate reports 333 because it leaves out
+the two theorems of the unit test); the axioms used are Lean's three standard ones only.
 
 ## What is only tested
 

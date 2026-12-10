@@ -56,8 +56,9 @@ insertion is at line 1 or later and at most one behind the last line, and the to
 entry the insertion drops, lies behind the last line and inside the list. The model keeps whole
 numbers; the editor's compact table keeps only the low four bytes of a storage number. To carry this
 over to that table, the new line's number must differ from the marked one after it is cut to four
-bytes; this spec states nothing about the compact table. That the running commands perform exactly
-these rearrangements is not proved.
+bytes; this spec states nothing about the compact table (for the insertion, the proofs contain the
+compact-table case, with that condition, as a theorem of its own, which is not one of the listed
+specs). That the running commands perform exactly these rearrangements is not proved.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -67,7 +68,8 @@ The statement is the conjunction of 2 parts, in this order:
 2. For `1 ≤ rdot ≤ dol + 1`, `dol < top < t.size`, if line `p` in `1 ..= dol` has value `v`, no
    other line of `1 ..= dol` has it, and the new line's address `w` differs from `v` (ignoring the mark
    bit), then after `append` opens a slot at `rdot` and stores `w` there, a mark with value `v`
-   resolves to `p`, or `p + 1` when `p ≥ rdot`.
+   resolves to `p`, or `p + 1` when `p ≥ rdot`.  (For the packed table, with the condition on
+   `w % 2^32`: `Vi.LineTab.mark_follows_append_packed` in `PROOF/ViProofs/Lemmas/LineTab.lean`.)
 -/
 def model_marks_follow_moved_and_inserted_lines : Prop :=
   (∀ (a : Array Nat) {lo mid hi dol v p : Nat} (_h0 : 1 ≤ lo) (_h1 : lo ≤ mid)
