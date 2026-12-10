@@ -1,9 +1,22 @@
 # Correctness
 
 **Proved here:** 29 specs in 8 groups. Most of them state several facts about one subject (a
-spec's docstring lists its parts). All of them are about pure functions of the editor's
-core: byte buffers, the table of lines and its plain-list model, the arithmetic and the file
-format of the scratch (temp) file, the wrapper around the pattern engine.
+spec's docstring lists its parts). All of them are about pure functions, and they are of two
+kinds:
+
+- 23 are about routines of the editor's core that the editor or its recovery programs run:
+  byte buffers, the compact table of lines, the arithmetic and the file format of the scratch
+  (temp) file, the wrapper around the pattern engine. Five of these are stated partly with
+  definitions that exist only to state specs and that no program runs:
+  `recovery_header_roundtrip` (the reader that takes the whole information block apart),
+  `line_table_image_read_back` (the layout of the table as a plain list),
+  `line_address_roundtrip` (the packing rule of a storage number),
+  `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
+  position of a storage number). One part of `cut_and_split_keep_text` is a general fact about
+  runs of bytes, not a routine of the editor.
+- 6 are only about the plain-list model of the table of lines, which no program runs: the
+  groups "Line list editing" and "Marks". The group "Line table storage" connects the model
+  with the compact table the editor runs, one operation at a time.
 
 | Group | Specs | What they say |
 |---|---|---|
@@ -20,6 +33,7 @@ format of the scratch (temp) file, the wrapper around the pattern engine.
 
 - Tested: **that lean-vi behaves like the original Heirloom ex/vi.** This is the purpose of the
   program. No theorem states it. The differential test campaign of the evidence repository
+  (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)
   compares the editor with the original on recorded cases (screen, output, files, exit status,
   terminal state) and on generated command sequences. This file reports no test result: which
   build the tests cover, and where their results are, is said in the README at the repository
@@ -83,6 +97,13 @@ of a zero-terminated text is, and the check the search routine applies to a resu
 - **The compiler.** The theorems are about Lean definitions. That the Lean compiler, the C
   compiler and the Lean runtime turn them into a program that computes the same thing is
   trusted.
+- **The runtime's start-up is altered.** `native/lvplat.c` defines three symbols of the Lean
+  runtime itself (`initialize_libuv`, as a function that does nothing, `lean_setup_args` and
+  `lean_libuv_version`), so the linker takes these instead of the runtime's own and the
+  runtime's event loop (timers, sockets, its own signal handling) is never started. The reason
+  is in the C file: the loop keeps eight file descriptors open that the original editor does
+  not have. The editor's code imports nothing that uses the loop; this is read in the code and
+  exercised by the tests, not proved.
 - **`@[csimp]` replacements: proved, not trusted.** Four definitions are replaced in compiled
   code by faster ones (`cstrlenFrom`, `ccopyN`, `Header.encode`, `TempFile.ptrBytes`); each
   replacement is a proved equation in `CODE` (three of them are the three parts of the spec

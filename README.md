@@ -8,20 +8,24 @@ two helpers that recover your text after a crash (`exrecover`, `expreserve`).
 
 Linux x86-64 only.
 
-## Status
-
-This repository is shared before its test evidence is complete (state of 2026-12-08). The
-evidence is being produced again for the executables named below. The corpus has been recorded
-again from the original editor, and these executables have passed a complete run of it (44,679
-cases) and of the second corpus (2,357 cases). The generated command sequences, the mutation
-measure, the benchmark and the trial on a fresh machine have not yet been repeated for these
-executables. The final report in the evidence repository still describes an earlier build.
-Results and numbers will be added here when the evidence is complete.
-
 ## What is proved
 
-**31 statements about the editor's own code are machine-checked** (the PRIMARY specs, listed in
-plain English in [`specs.csv`](specs.csv)):
+**31 statements are machine-checked** (the PRIMARY specs, listed in plain English in
+[`specs.csv`](specs.csv)). They are of two kinds:
+
+* 25 are about routines that the editor or its recovery programs run. Five of these are stated
+  partly with definitions that were written only to state specs and that no program runs (a
+  reader that takes the whole information block of the recovery file apart, the layout of the
+  table of lines as a plain list, the packing rule of a line's storage number and its position
+  in the scratch file), and one part of one spec is a general fact about runs of bytes, not a
+  routine of the editor.
+* 6 are only about a simple list model of the table of lines (the four specs of "Line list
+  editing" and the two of "Marks"). No program runs the model. Other specs show that the
+  single operations of the compact table the editor really runs agree with the model's
+  operations; that the editing commands use these operations as the model describes is not
+  proved.
+
+By category:
 
 * **Correctness (29):** the information block at the start of the recovery file is read back
   as written, field by field as the recovery programs read it; the editor's routines for
@@ -41,22 +45,45 @@ plain English in [`specs.csv`](specs.csv)):
 The statements and their plain-English descriptions were written by an AI system and have not
 yet been reviewed by a person.
 
-The proofs are about pure functions of the editor's core. Each statement names its conditions,
-and nothing proves that the running commands always meet them. In numbers: 45 specs (31
-PRIMARY, fifteen of them stating several facts about one subject, and 14 SECONDARY helpers),
-each with a proof of its own, which rest on 284 other theorems (329 theorems in all; the
-repository's proof gate reports 327 because it leaves out the two theorems of the unit test);
-the axioms used are Lean's three standard ones only.
+Every proof is about pure functions: routines of the editor's core (byte buffers, the compact
+table of lines, the arithmetic and the file format of the scratch file, the wrapper around the
+pattern engine), or the list model and the other definitions that exist only to state specs.
+None is about an editing command as a whole, about files, the terminal or the operating
+system. Each statement names its conditions, and nothing proves that the running commands
+always meet them.
+
+In numbers: 45 specs (31 PRIMARY, fifteen of them stating several facts about one subject, and
+14 SECONDARY helpers), each with a proof of its own, which rest on 284 other theorems (329
+theorems in all; the repository's proof gate reports 327 because it leaves out the two
+theorems of the unit test); the axioms used are Lean's three standard ones only.
 
 ## What is only tested
 
-**That lean-vi behaves like the original editor is tested, not proved**, and for the current
-build the tests are not finished (see Status). A separate evidence repository (not shared
-yet) holds a comparison harness, a corpus of recorded cases (what the original does:
-screen contents, output, files, exit status, terminal state), a second corpus written without
-looking at the implementation, generated command sequences, a mutation measure of the tests
-and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) will give the results and
-the numbers for the build named below; the report for this build does not exist yet.
+**That lean-vi behaves like the original editor is tested, not proved.** A separate evidence
+repository (not shared yet) holds a comparison harness, a corpus of recorded cases (what the
+original does: screen contents, output, files, exit status, terminal state), a second corpus
+written without looking at the implementation, generated command sequences, a mutation measure
+of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) gives the
+results and the numbers for the build named below. In short:
+
+* the three executables pass all 44,679 recorded cases and all 2,357 cases of the second
+  corpus. Two earlier runs of the 44,679 cases on the same executables each missed one case.
+  Both misses were traced to a race in the test (the outcome depended on which of two processes
+  ran first, with the original as well as with lean-vi; in one of them lean-vi lost the race
+  more often than the original when the machine was busy: in 4 of 60 rounds of one stress
+  test against none of 60, and nothing more was measured). The cases were rewritten so that they no longer depend on it, recorded from the
+  original again, and the whole corpus was run again; no case was repeated until it passed;
+* 66,739 generated command sequences passed (60,000 in line mode, 6,500 on a terminal, 239 long
+  mixed sessions) and none failed; one further mixed session has no expected result, because
+  the original never finishes it (lean-vi stops at the same point);
+* in the mutation measure the recorded cases caught 2,716 of the 2,818 decisions of the editor
+  that they reach when each was inverted on purpose; the other 102 were examined one by one;
+* every item of the benchmark is inside its limit (a keystroke is answered in under 2 ms at
+  the 95th percentile on the test machine; the limit is 50 ms);
+* in a trial on a freshly installed system the original and the release archive were built
+  again with the same hashes, and both passed the whole corpus there.
+
+A test covers the cases it runs and nothing else.
 
 What the tests leave out:
 
@@ -74,7 +101,7 @@ What the tests leave out:
 No function of the editor is a stub: all 470 functions of the original's editing engine are
 implemented (`SRC/scripts/gen_stubs.py --check`).
 
-**Which build the tests cover.** The tests are run on the three executables of the release archive
+**Which build the tests cover.** The tests ran on the three executables of the release archive
 built by this repository's recipe in a Debian 12 environment:
 
 | file | sha256 |
