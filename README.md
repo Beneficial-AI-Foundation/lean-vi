@@ -43,8 +43,9 @@ By category:
 * **Security (0), Privacy (0):** nothing is proved. The READMEs in
   `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is open.
 
-The statements and their plain-English descriptions were written by an AI system and have not
-yet been reviewed by a person.
+The statements and their plain-English descriptions were written by an AI system. The
+repository's owner reviewed the plain-English descriptions of the 32 statements on
+10 December 2026.
 
 Every proof is about pure functions: routines of the editor's core (byte buffers, the compact
 table of lines, the arithmetic and the file format of the scratch file, the wrapper around the
