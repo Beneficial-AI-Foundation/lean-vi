@@ -59,7 +59,13 @@ def table_block_operations_match_model : Prop :=
 /-- PRIMARY SPEC
 The two look-ups in the editor's compact table of lines (for the next entry with the flag bit set,
 and for the line that carries a given storage number) give the same answers as the same look-ups in
-the plain-list model, for every table and every range.
+the plain-list model, for every table and every range. This is agreement between the two, not a
+statement that an answer lies inside the table: both read a missing entry as 0, so the look-up for a
+storage number, asked for the number 0 over a range that reaches past the end of the table, can
+answer with a position that has no entry (in an empty table it answers with the first position of
+any range that is not empty). The look-up for an entry with the flag bit set cannot do this, since a
+missing entry, read as 0, has no flag bit; this is read in the definitions and is not part of the
+statement.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -76,15 +82,17 @@ def table_searches_match_model : Prop :=
 
 /-- PRIMARY SPEC
 Read as a list of numbers, the editor's compact table of lines behaves like the plain list: reading
-entry number i gives the list's entry i (0 past the end); every entry fits in four bytes; a table
-made of one number is the one-entry list of that number cut to four bytes; and adding a number at
-the end adds it, cut to four bytes, at the end of the list. The last is proved for tables built from
-an empty or a one-entry table by the table's own operations; that the editor's table is always of
-this kind is not proved.
+entry number i gives the list's entry i, and 0 when i is past the end (this is about the value that
+is read; the running routine also prints an error message in that case); every entry fits in four
+bytes; a table made of one number is the one-entry list of that number cut to four bytes; and adding
+a number at the end adds it, cut to four bytes, at the end of the list. The last is proved for
+tables built from an empty or a one-entry table by the table's own operations; that the editor's
+table is always of this kind is not proved.
 
 The statement is the conjunction of 4 parts, in this order:
 
-1. For every packed table `t` and index `i`, `t.get! i` is entry `i` of the model (0 out of range).
+1. For every packed table `t` and index `i`, `t.get! i` is entry `i` of the model (0 out of range;
+   the panic message that `get!` prints then is outside the statement).
 2. For every table `t` reachable from `empty`/`single` by the table operations and every `v`,
    appending `v` to the packed table appends `v % 2^32` to the model.
 3. For every `v`, the one-entry packed table `single v` has the model `#[v % 2^32]`.

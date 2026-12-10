@@ -14,9 +14,10 @@ kinds:
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
   position of a storage number). One part of `cut_and_split_keep_text` is a general fact about
   runs of bytes, not a routine of the editor.
-- 6 are only about the plain-list model of the table of lines, which no program runs: the
-  groups "Line list editing" and "Marks". The group "Line table storage" connects the model
-  with the compact table the editor runs, one operation at a time.
+- 6 are only about the plain-list model of the table of lines, which the editor and its helper
+  programs do not run (a unit test does): the groups "Line list editing" and "Marks". The group
+  "Line table storage" connects the model with the compact table the editor runs, one operation
+  at a time.
 
 | Group | Specs | What they say |
 |---|---|---|

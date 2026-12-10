@@ -24,8 +24,11 @@ these definitions under `LineTab.toArray` (`PROOF.ViProofs.Lemmas.LineTab`):
 
 Stores use `set!` where the loop of the port used it (`append`, `squish`,
 `delete`) and `setIfInBounds` where it used that (`reverse`): logically the
-same function (`Array.set!_eq_setIfInBounds`), but `set!` reports an
-out-of-bounds index as a panic message, as before.
+same function (`Array.set!_eq_setIfInBounds`).  Where the model is run (the unit test
+`implequiv`; the editor and its helper programs do not run it), `Array.set!` also
+reports an out-of-bounds index with a panic message.  The packed table's own `set!`
+(`CODE/Vi/Core/LineTab.lean`) stores through `ByteArray.set!`, which is silent out of
+range.
 
 Laws: `PROOF.ViProofs.Lemmas.LineTable`.
 -/

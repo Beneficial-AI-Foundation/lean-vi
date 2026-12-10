@@ -20,10 +20,10 @@ Linux x86-64 only.
   in the scratch file), and one part of one spec is a general fact about runs of bytes, not a
   routine of the editor.
 * 6 are only about a simple list model of the table of lines (the four specs of "Line list
-  editing" and the two of "Marks"). No program runs the model. Other specs show that the
-  single operations of the compact table the editor really runs agree with the model's
-  operations; that the editing commands use these operations as the model describes is not
-  proved.
+  editing" and the two of "Marks"). The editor and its helper programs do not run the model (a
+  unit test does). Other specs show that the single operations of the compact table the editor
+  really runs agree with the model's operations; that the editing commands use these operations
+  as the model describes is not proved.
 
 By category:
 

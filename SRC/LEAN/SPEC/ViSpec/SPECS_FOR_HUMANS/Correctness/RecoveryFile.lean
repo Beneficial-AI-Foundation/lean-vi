@@ -137,12 +137,13 @@ def line_table_image_read_back : Prop :=
 When a line of text is copied into a block of bytes (the editor works on its scratch file in such
 blocks, 2,048 bytes each) and an end marker (a zero byte) is put behind it, looking for the end
 marker from the line's starting place finds it directly behind the line, and the bytes in front of
-it are exactly the line's text. This holds when the block has room for the line and its marker at
-that place. It covers a line that fits into one block; a line that runs on into the next block is
-not covered. This is a fact about the copying and the looking-up as such: that the editor's routines
-for storing and fetching a line perform exactly these steps is not proved; the program that recovers
-your text fetches lines with a routine of its own, which this spec is not about; and nothing here is
-about the disk or the operating system.
+it are exactly the line's text (the bytes that stand in front of the first end-of-line or zero byte
+of the buffer the line is copied from, or the whole buffer when it holds neither). This holds when
+the block has room for the line and its marker at that place. It covers a line that fits into one
+block; a line that runs on into the next block is not covered. This is a fact about the copying and
+the looking-up as such: that the editor's routines for storing and fetching a line perform exactly
+these steps is not proved; the program that recovers your text fetches lines with a routine of its
+own, which this spec is not about; and nothing here is about the disk or the operating system.
 
 Let `e = scanEol lb` be the length of the line in `lb`, let the block `d` hold at least
 `off + nl` bytes, and `e < nl`.  Copying the `e` bytes of the line to offset `off` of `d` and

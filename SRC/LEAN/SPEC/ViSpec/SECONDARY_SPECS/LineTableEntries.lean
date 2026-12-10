@@ -18,24 +18,27 @@ def table_entry_read_matches_model : Prop :=
   ∀ (t : LineTab) (i d : Nat), t.toArray.getD i d = t.getD i d
 
 /-- SECONDARY SPEC
-For every packed table `t` and all `i v`, `setIfInBounds` on the packed table stores
-`v % 2^32` at `i` of the model.
+For every packed table `t` and all `i v`, the model of `t.setIfInBounds i v` is the model of `t`
+after `setIfInBounds i (v % 2^32)`: for `i` below the model's size, entry `i` becomes `v % 2^32`;
+for any other `i`, the entries are unchanged.
 -/
 def table_set_if_in_bounds_matches_model : Prop :=
   ∀ (t : LineTab) (i v : Nat),
     (t.setIfInBounds i v).toArray = t.toArray.setIfInBounds i (v % 2 ^ 32)
 
 /-- SECONDARY SPEC
-For every packed table `t` and all `i v`, `set!` on the packed table stores `v % 2^32` at `i`
-of the model.
+For every packed table `t` and all `i v`, the model of `t.set! i v` is the model of `t` after
+`set! i (v % 2^32)`: for `i` below the model's size, entry `i` becomes `v % 2^32`; for any other
+`i`, the entries are unchanged.
 -/
 def table_set_matches_model : Prop :=
   ∀ (t : LineTab) (i v : Nat),
     (t.set! i v).toArray = t.toArray.set! i (v % 2 ^ 32)
 
 /-- SECONDARY SPEC
-For every packed table `t`, index `i` and function `f`, `modify` on the packed table applies
-`fun x => f x % 2^32` at `i` of the model.
+For every packed table `t`, index `i` and function `f`, the model of `t.modify i f` is the model of
+`t` after `modify i (fun x => f x % 2^32)`: for `i` below the model's size, entry `i` becomes `f` of
+its old value, cut to 32 bits; for any other `i`, the entries are unchanged.
 -/
 def table_modify_matches_model : Prop :=
   ∀ (t : LineTab) (i : Nat) (f : Nat → Nat),

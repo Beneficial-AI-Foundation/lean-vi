@@ -289,9 +289,13 @@ theorem mkLine_decode {b o g : Nat} (hb : b < 32768) (ho : o < 1024) (he : o % 2
   rw [lineBlock_eq, lineOff_eq]
   refine ⟨?_, ?_, ?_⟩ <;> omega
 
-/-- Every address below `33554432` (`NMBLKS` blocks; larger block numbers make
-`getblock` fail with "Tmp file too large") is the encoding of its block,
-offset and mark bit. -/
+/-- Every address below `33554432` (the 32768 block numbers that an address can hold) is
+the encoding of its block, offset and mark bit.  This is the range of the encoding, not
+the range the editor uses for line text: `getblock`, through which a line's text is
+fetched and stored, refuses a block number of `NMBLKS` (32760) or more with "Tmp file too
+large", so it accepts none of the last eight block numbers that can be encoded.
+(`synctmp` places blocks of line pointers under a check of its own, `> NMBLKS`, which
+lets block 32760 through.) -/
 theorem decompose {p : Nat} (hp : p < 33554432) :
     p = mkLine (lineBlock p) (lineOff p) (p % 2) := by
   unfold mkLine INCRMT

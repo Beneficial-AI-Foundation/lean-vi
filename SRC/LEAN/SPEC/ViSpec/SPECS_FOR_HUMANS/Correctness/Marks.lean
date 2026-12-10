@@ -41,20 +41,23 @@ def model_marks_after_delete : Prop :=
      findLine (rotate a a1 (a2 + 1) (dol + 1)) v 1 (dol - (a2 + 1 - a1)) = none)
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines, a mark keeps a line's storage number without its
-flag bit and is found again as the first line of the file that carries that number; in every
-comparison named here the flag bit is left aside. After a block of lines is moved by exchanging it
-with the neighbouring block, the mark is found on the same line (at its old line number if the line
-is outside the two blocks; at a number raised by the length of the second block if it is in the
-first block, the one nearer the start of the file; and at a number lowered by the length of the
-first block if it is in the second); and after a new line is inserted, it is found on the same line
-(at its old line number if the line is above the place of insertion, one higher if it is at or below
+In the plain-list model of the table of lines, a mark keeps a line's storage number without its flag
+bit and is found again as the first line of the file that carries that number; in every comparison
+named here the flag bit is left aside. After a block of lines is moved by exchanging it with the
+neighbouring block, the mark is found on the same line (at its old line number if the line is
+outside the two blocks; at a number raised by the length of the second block if it is in the first
+block, the one nearer the start of the file; and at a number lowered by the length of the first
+block if it is in the second); and after a new line is inserted, it is found on the same line (at
+its old line number if the line is above the place of insertion, one higher if it is at or below
 it). This holds provided no other line of the file carries the marked line's storage number and (for
 an insertion) the new line's storage number differs from it; the two blocks lie between line 1 and
 the last line and the list has an entry for every line; and (for an insertion) the place of
 insertion is at line 1 or later and at most one behind the last line, and the top position, whose
-entry the insertion drops, lies behind the last line and inside the list. That the running commands
-perform exactly these rearrangements is not proved.
+entry the insertion drops, lies behind the last line and inside the list. The model keeps whole
+numbers; the editor's compact table keeps only the low four bytes of a storage number. To carry this
+over to that table, the new line's number must differ from the marked one after it is cut to four
+bytes; this spec states nothing about the compact table. That the running commands perform exactly
+these rearrangements is not proved.
 
 The statement is the conjunction of 2 parts, in this order:
 

@@ -6,7 +6,7 @@ they say only that.
 | Group | Spec | What it says |
 |---|---|---|
 | Temp file bounds (`TempFileBounds.lean`) | `line_position_stays_in_block` | Whatever storage number a line has, the block number worked out from it is below 32,768 and the starting place inside the 2,048-byte block leaves at least 1,026 bytes before the block's end. |
-| Search result bounds (`SearchResultBounds.lean`) | `search_match_stays_inside_text` | A match position that the pattern-search routine reports lies inside the buffer handed to the routine (in the editor, the stretch of memory that holds the line, which can be longer than the line), at or after the starting point, and every reported group position lies inside the whole match. Proved for every interrupt probe, so also for the call the editor really makes. |
+| Search result bounds (`SearchResultBounds.lean`) | `search_match_stays_inside_text` | A match position that the pattern-search routine reports lies inside the buffer handed to the routine (in the editor, the stretch of memory that holds the line, which can be longer than the line, followed by zero bytes when a search begins behind the end of that memory), at or after the starting point, and every reported group position lies inside the whole match. Proved for every interrupt probe, so also for the call the editor really makes. |
 
 The search spec holds because the search routine checks each result before reporting it and
 turns a result that fails the check into an error (`Vi.Regex.regexec`, `validMatch`). The check
