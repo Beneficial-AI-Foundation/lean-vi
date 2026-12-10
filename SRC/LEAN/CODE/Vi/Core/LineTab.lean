@@ -22,8 +22,8 @@ Every operation here has a specification in `SPEC.ViSpec.Definitions.LineListMod
 decodes a table, and `PROOF.ViProofs.Lemmas.LineTab` proves that each operation
 commutes with it.  Operations take a fast path (block copies, byte scans) when
 every index is in range, and otherwise run the specification's own loop on the
-table — out-of-range indices read as 0, stores past the end are dropped (and
-`set!` reports them, as `Array.set!` did).
+table — out-of-range indices read as 0, stores past the end are dropped (by
+`set!` too, and without a message: unlike `Array.set!`, `ByteArray.set!` prints none).
 -/
 -- (the list model is SPEC.ViSpec.Definitions.LineListModel; this module does not use it)
 
@@ -68,11 +68,11 @@ written out with the module name and position it had before the module was renam
 @[inline] def setIfInBounds (t : LineTab) (i v : Nat) : LineTab :=
   if 4 * i + 3 < t.data.size then ⟨wr t.data (4 * i) v⟩ else t
 
-/-- `setIfInBounds`, but a store past the end is reported by the runtime's
-out-of-bounds panic (`Array.set!`; the table is left alone). -/
+/-- Like `setIfInBounds`: a store past the end leaves the table alone and prints nothing (the
+`else` branch was meant to keep the message of `Array.set!`; `ByteArray.set!` has none). -/
 @[inline] def set! (t : LineTab) (i v : Nat) : LineTab :=
   if 4 * i + 3 < t.data.size then ⟨wr t.data (4 * i) v⟩
-  else ⟨t.data.set! t.data.size 0⟩    -- always out of range: panic message, no change
+  else ⟨t.data.set! t.data.size 0⟩    -- always out of range: no change, no message
 
 /-- Apply `f` to entry `i` (no effect past the end; `Array.modify`). -/
 @[inline] def modify (t : LineTab) (i : Nat) (f : Nat → Nat) : LineTab :=
