@@ -28,7 +28,8 @@ Linux x86-64 only.
 By category:
 
 * **Correctness (29):** the information block at the start of the recovery file is read back
-  as written, field by field as the recovery programs read it; the editor's routines for
+  as written, field by field, by the routines the recovery programs read it with (each under
+  the condition its spec names); the editor's routines for
   storing text into the buffer of the current line and for cutting a stretch out of it do what
   their descriptions say, byte by byte; in a simple list model of the table of lines, Delete
   followed by Undo restores the list and marks follow their lines through deletes, moves and
@@ -45,7 +46,11 @@ By category:
 
 The statements and their plain-English descriptions were written by an AI system. The
 repository's owner reviewed the plain-English descriptions of the 32 statements on
-10 December 2026.
+10 December 2026. On 11 December 2026 six of the descriptions were changed after another
+review (`recovery_header_user_id_read_back`, `recovery_header_block_number_read_back`,
+`search_match_stays_inside_text`, `search_success_reports_whole_match`,
+`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`); the owner has not
+yet read the new wording of these six.
 
 Every proof is about pure functions: routines of the editor's core (byte buffers, the compact
 table of lines, the arithmetic and the file format of the scratch file, the wrapper around the
@@ -55,8 +60,8 @@ system. Each statement names its conditions, and nothing proves that the running
 always meet them.
 
 In numbers: 46 specs (32 PRIMARY, fifteen of them stating several facts about one subject, and
-14 SECONDARY helpers), each with a proof of its own; the repository holds 289 other theorems
-besides (335 theorems in all; the repository's proof gate reports 333 because it leaves out
+14 SECONDARY helpers), each with a proof of its own; the repository holds 292 other theorems
+besides (338 theorems in all; the repository's proof gate reports 336 because it leaves out
 the two theorems of the unit test); the axioms used are Lean's three standard ones only.
 
 ## What is only tested
@@ -94,11 +99,30 @@ What the tests leave out:
   cannot be reached in, the build of the original that lean-vi follows;
 * the *reference-fault domains*: inputs on which the original itself has undefined or unstable
   behaviour (it reads memory it never wrote, or crashes). They are documented one by one in the
-  evidence repository (`compat/discrepancies/`); lean-vi reproduces the original's crashes
-  where they are deterministic and makes no promise where the original's behaviour is not a
-  function of the input;
+  evidence repository (`compat/discrepancies/`). The project's rules for them: where the
+  original, as measured, dies from a signal at a fixed point, lean-vi ends itself with the
+  same signal after the same effects; where the original reads stale memory whose contents
+  the session itself has fixed, lean-vi keeps the same bytes; these cases are recorded and
+  compared like the others. Where the original's result is not stable from run to run, and
+  from the point on where the original writes over memory that it goes on using, no expected
+  result exists, and lean-vi is not claimed to do what the original did (example: `exrecover`
+  on a saved file that holds a line of 4,096 bytes or more, where the original's output
+  differs from run to run and the register records that lean-vi recovers the line);
 * everything outside one platform and one build of the original (Ubuntu 24.04, x86-64, one
   unprivileged user, the terminals of the corpus).
+
+**A fault copied from the original: one very long line can lose text without a message.**
+Because lean-vi follows the original, it has the original's faults too. The scratch file has
+room for about 33.5 million bytes of text, and going past that normally stops the editor with
+"Tmp file too large". One long line can get past that check; text stored after it is then
+written over text stored earlier. Run on 11 December 2026 with the released `bin/ex` and with
+the original: a file of three lines whose second line has 34,000,000 bytes is read without an
+error; `:w` then writes the file back with 891,026 bytes instead of 34,000,012 (the long line
+comes back as its first 891,010 bytes followed by the text of the third line), prints no
+error, and the editor exits with status 0. The original writes the same bytes. Only this one file was run. lean-vi keeps the behaviour because it
+follows the original. The proved facts about storage numbers hold for numbers below
+33,554,432, and here the editor goes past that (see the open obligations in
+`SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/Stability/README.md`).
 
 No function of the editor is a stub: all 470 functions of the original's editing engine are
 implemented (`SRC/scripts/gen_stubs.py --check`).
@@ -128,15 +152,19 @@ The installation paths are fixed and compiled into the programs:
     sudo install -d -m 1777 /var/preserve
     /opt/lean-vi/bin/vi file.txt
 
-`/var/preserve` is where the editor keeps your text when a hangup or termination signal ends
-it (`vi -r` lists and recovers it). The package brings the original's manual pages (`man -M /opt/lean-vi/share/man
+`/var/preserve` is where the editor puts a recovery copy of your text when a hangup or
+termination signal ends it while the buffer has changes that were not written (`vi -r` lists
+and recovers it). The package brings the original's manual pages (`man -M /opt/lean-vi/share/man
 vi`). At run time the editor needs glibc, `libtinfo.so.6` (ncurses) with a terminfo database,
 and `/bin/sh` for shell commands. It needs no network, no account and no Lean.
 
-Like the original, the editor runs the commands you give it (`:!command`, filters), keeps the
-text you are editing in a scratch file under `/var/tmp`, and writes a recovery copy to
-`/var/preserve` when a hangup or termination signal ends it or on `:preserve`, and then tries
-to send you a mail about it.
+Like the original, the editor runs the commands you give it (`:!command`, filters) and keeps
+the text you are editing in a scratch file in the directory named by its `directory` option
+(`/var/tmp` unless you set it). When a hangup or termination signal ends it while the buffer
+has changes that were not written, or on `:preserve`, it has its helper program write a
+recovery copy to `/var/preserve`; the helper then tries to send you a mail about it. When
+nothing is unwritten, a signal makes no copy. A buffer with no lines is not written to the
+scratch file, so `:preserve` in a new, empty buffer answers "Preserve failed!".
 
 ## Build
 

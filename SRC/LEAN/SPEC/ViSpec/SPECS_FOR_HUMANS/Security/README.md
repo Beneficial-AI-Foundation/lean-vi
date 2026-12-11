@@ -18,9 +18,12 @@ theorem.
   into the executables contains a networking library (libuv); the editor's code does not call
   it. All of this is an observation about the source, not a proof and not a checked build
   step. Programs the user starts from the editor can do anything.
-- Open: *Malformed input cannot make the editor misbehave.* Not proved. The editor reproduces the
-  original also where the original has undefined behaviour or crashes; the documented cases are
-  the reference-fault domains of the evidence repository (`compat/discrepancies/`).
+- Open: *Malformed input cannot make the editor misbehave.* Not proved. The editor follows the
+  original also where the original misbehaves: where the original, as measured, dies from a
+  signal at a fixed point, it ends itself with the same signal, and where the original's
+  behaviour is undefined and not stable from run to run, nothing is claimed about what it
+  does. The documented cases are the reference-fault domains of the evidence repository
+  (`compat/discrepancies/`).
 - Open: *A damaged recovery file is refused.* Not proved. The proved facts about the recovery
   file (Correctness, "Recovery file") say that well-formed headers are read back as written; they
   say nothing about ill-formed ones.

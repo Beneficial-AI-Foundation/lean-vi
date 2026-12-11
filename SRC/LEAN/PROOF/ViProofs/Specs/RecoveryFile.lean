@@ -9,7 +9,7 @@ theorem recovery_header_time_read_back : ViSpec.recovery_header_time_read_back :
   @Vi.Header.timeOf_encode
 
 theorem recovery_header_user_id_read_back : ViSpec.recovery_header_user_id_read_back :=
-  @Vi.Header.uidOf_encode
+  @Vi.Header.uidOf_encode_mod
 
 theorem recovery_header_line_count_read_back : ViSpec.recovery_header_line_count_read_back :=
   @Vi.Header.flinesOf_encode

@@ -43,8 +43,9 @@ apply to every later change, whoever or whatever makes it.
   (old statements, new statement, English) and do not merge without it.
 - **Proved versus tested.** That the editor behaves like the original Heirloom ex/vi is tested
   against recorded cases, not proved. Never write that the equivalence is proved, and never write
-  that the editor does not crash: it reproduces the original's crashes where the original
-  crashes.
+  that the editor does not crash: where the original, as measured, dies from a signal at a
+  fixed point, it ends itself with the same signal (and where the original's behaviour is not
+  stable from run to run, nothing is claimed).
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
   module; no native code standing in for a proved definition; the unit test `implequiv`; `#print

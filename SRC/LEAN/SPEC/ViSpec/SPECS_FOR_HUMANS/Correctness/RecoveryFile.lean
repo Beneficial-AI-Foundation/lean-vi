@@ -50,13 +50,20 @@ def recovery_header_time_read_back : Prop :=
 
 /-- PRIMARY SPEC
 The recovery programs read the user's ID number kept in the information block of the recovery
-file. Read from the block the editor builds, it is exactly the number that was put in, provided the
-number is not negative and fits in 32 bits.
+file. Read from the block the editor builds, a number from 0 to 4,294,967,295 that was put in is
+read back exactly; any other number is read back as its remainder modulo 2^32, a number in that
+range (so -1 is read back as 4,294,967,295). Read in the code, not proved: the editor puts the
+user's ID in as a 32-bit number with a sign, so an ID of 2,147,483,648 or more goes in as a negative
+number, and the recovery programs compare what they read with the caller's ID taken without a sign.
+That a number put in as a 32-bit number with a sign is read back as the same 32 bits taken without
+a sign follows from this spec; the proofs contain it as a theorem of its own, which is not one of
+the listed specs (`Vi.Header.uidOf_encode_int32`).
 
-For every header `h` with `0 ≤ h.Uid < 2^32`, `uidOf (encode h) = h.Uid`.
+For every header `h`, `uidOf (encode h) = h.Uid % 2^32` (`uidOf` is the reader the recovery
+programs run; `h.Uid` is any integer).
 -/
 def recovery_header_user_id_read_back : Prop :=
-  ∀ (h : Header) (_h1 : 0 ≤ h.Uid) (_h2 : h.Uid < 2^32), (uidOf (encode h) : Int) = h.Uid
+  ∀ (h : Header), (uidOf (encode h) : Int) = h.Uid % 2^32
 
 /-- PRIMARY SPEC
 The recovery programs read the number of lines kept in the information block of the recovery file.
@@ -81,9 +88,13 @@ def recovery_header_block_bits_read_back : Prop :=
     (blockRawOf (encode h) i : Int) = h.Blocks.getD i 0 % 65536
 
 /-- PRIMARY SPEC
-The recovery programs read the list of block numbers kept in the information block of the recovery
-file. Read from the block the editor builds, entry i of the list (i below 900) is exactly the number
-that was put in, provided that number fits in two bytes (with a sign).
+`expreserve`, one of the two recovery programs, reads the list of block numbers kept in the
+information block of the recovery file as numbers with a sign. Read that way from the block the
+editor builds, entry i of the list (i below 900) is exactly the number that was put in, provided
+that number fits in two bytes (with a sign). The other recovery program, `exrecover`, reads the same
+two bytes without a sign and keeps their low 15 bits; that reading is not part of this spec (what
+the two bytes hold, read without a sign, is the spec about the list read without a sign, in this
+group). Which program reads the list in which way is read in the code, not proved.
 
 For `i < LBLKS` and a signed 16-bit entry `h.Blocks.getD i 0`, `blockOf (encode h) i` is that entry.
 -/

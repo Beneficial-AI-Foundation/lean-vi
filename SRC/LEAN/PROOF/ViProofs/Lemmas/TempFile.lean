@@ -119,13 +119,36 @@ theorem timeOf_encode (h : Header) (h1 : -2^63 ≤ h.Time) (h2 : h.Time < 2^63) 
   simp only [Nat.reducePow, Nat.reduceSub] at *
   split <;> omega
 
-/-- `H.Uid` survives the round trip (any `uid_t` value). -/
-theorem uidOf_encode (h : Header) (h1 : 0 ≤ h.Uid) (h2 : h.Uid < 2^32) :
-    (uidOf (encode h) : Int) = h.Uid := by
+/-- `H.Uid` as the helpers read it, for every `Int`: the value modulo 2^32. -/
+theorem uidOf_encode_mod (h : Header) : (uidOf (encode h) : Int) = h.Uid % 2^32 := by
   obtain ⟨rest, hr⟩ := encodeList_drop_uid h
   unfold uidOf encode
   rw [leGet_of_drop hr]
   simp only [Nat.reducePow] at *
+  omega
+
+/-- The unsigned view of an `Int32` is its signed value modulo 2^32. -/
+theorem int32_toInt_emod (u : Int32) : u.toInt % 2^32 = (u.toUInt32.toNat : Int) := by
+  have h1 : u.toInt = u.toBitVec.toInt := rfl
+  have h2 : u.toUInt32.toNat = u.toBitVec.toNat := rfl
+  rw [h1, h2, BitVec.toInt_eq_toNat_cond]
+  have := u.toBitVec.isLt
+  split <;> omega
+
+/-- A `Uid` put in as a signed 32-bit number (as `synctmp` does: `(← Sys.getuid).toInt`) is read
+back as the same 32 bits without a sign (what the helpers compare it with:
+`(← Sys.getuid).toUInt32.toNat`). -/
+theorem uidOf_encode_int32 (h : Header) (u : Int32) (hu : h.Uid = u.toInt) :
+    uidOf (encode h) = u.toUInt32.toNat := by
+  have h1 := uidOf_encode_mod h
+  rw [hu, int32_toInt_emod] at h1
+  exact Int.ofNat.inj h1
+
+/-- `H.Uid` survives the round trip (any `uid_t` value). -/
+theorem uidOf_encode (h : Header) (h1 : 0 ≤ h.Uid) (h2 : h.Uid < 2^32) :
+    (uidOf (encode h) : Int) = h.Uid := by
+  have := uidOf_encode_mod h
+  simp only [Int.reducePow] at *
   omega
 
 /-- `H.Flines` survives the round trip (any `int` value). -/

@@ -18,18 +18,31 @@ exists and the check has looked at it.
 
 ## Open obligations (wanted, not proved)
 
-- Open: *The editor never crashes.* Not proved, and not true: lean-vi reproduces the original
-  Heirloom ex/vi also where the original crashes or has undefined behaviour (the reference-fault
-  domains documented in the evidence repository, `compat/discrepancies/`). Reading the line table
-  out of range prints a panic message and goes on with 0 (`Vi.LineTab.get!`), where the
-  original reads memory outside its table.
+- Open: *The editor never crashes.* Not proved, and not true: where the original Heirloom ex/vi,
+  as measured, dies from a signal at a fixed point, lean-vi ends itself with the same signal
+  (the reference-fault domains documented in the evidence repository, `compat/discrepancies/`;
+  where the original's behaviour is undefined and not stable from run to run, lean-vi is not
+  claimed to do what the original did). Reading the line table out of range prints a panic
+  message and goes on with 0 (`Vi.LineTab.get!`), where the original reads memory outside its
+  table.
 - Open: *The editor never asks for more memory than is available.* Not provable in Lean's
   logic, which does not see memory allocation.
 - Open: *The editor never hangs.* Not proved. 51 functions of the editor are `partial` (loops
   whose termination is not shown); the original can loop too, and the clone follows it.
 - Open: *The storage numbers the editor uses are always in the ranges the Correctness specs
-  assume.* The two bounds of `line_position_stays_in_block` hold for every number; the range
-  conditions of the "Temp file addresses" specs are not shown to hold in the running editor.
+  assume.* Not proved, and not true. The two bounds of `line_position_stays_in_block` hold for
+  every number; the range conditions of the "Temp file addresses" specs are not shown to hold
+  in the running editor, and one case is known in which they do not hold. Read in the code:
+  the editor's check of the block number (it stops with "Tmp file too large") fires only when
+  a block numbered 32,760 to 32,767 is asked for, a window of 8,192 storage numbers; after a
+  line is stored the next free storage
+  number moves on by the line's length, so a long line can carry it from below that window to
+  past 33,554,432 without a block in the window ever being asked for. The block number is
+  worked out from the low bits of a storage number, so for a number that large it starts
+  again from 0, and the next line is written over text stored earlier. Seen in a run (root
+  README, "A fault copied from the original": the long second line came back cut after
+  891,010 bytes and followed by the third line's text, which is where this arithmetic puts the
+  third line: block 439, offset 136); the original does the same.
 - Tested: how the editor ends on the recorded cases, including the cases where the original is
   killed by a signal or stopped by a resource limit, is compared with how the original ends (the
   differential test campaign of the evidence repository). This file reports no test result; see

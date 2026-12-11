@@ -1,4 +1,5 @@
 import CODE.Vi.Core.TempFile
+import CODE.Vi.G.Tune
 import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.LineAddress
 /-!
@@ -62,31 +63,41 @@ block of the table of lines), is the start of a block that lies in the file at o
 that text and end marker, and the place one block further on is exactly 2,048 bytes further on in
 the file. This holds for even storage numbers and lines shorter than 2,147,483,646 bytes; the fact
 about the second line needs that line's storage number to be below 33,554,432, and the facts about
-the block boundary need the place one block past it to be below 33,554,432. These are facts about
+the block boundary need the place one block past it to be below 33,554,432. The block size of 2,048
+bytes and the step of 1,024 storage numbers from one block to the next, with which these places are
+worked out, are the editor's own block size and step. These are facts about
 the arithmetic; that the editor always places lines and blocks of the table of lines this way is
 not proved.
 
-The statement is the conjunction of 3 parts, in this order:
+The statement is the conjunction of 4 parts, in this order.  In parts 2 and 3, `BUFSIZ` (2048)
+and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.lean`, with which
+`fileOff` is defined.
 
-1. For even addresses `p` and `q` with `q < 33554432`, a line length `len` with `len + 2 <
+1. The editor's own constants `Vi.BUFSIZ` (its block size) and `Vi.INCRMT` (the step by which it
+   moves a storage number on by one block; both in `CODE/Vi/G/Tune.lean`) are that `BUFSIZ` and
+   that `INCRMT`.
+2. For even addresses `p` and `q` with `q < 33554432`, a line length `len` with `len + 2 <
    2147483648`, and `tlineNext p len ≤ q`, the `len + 1` bytes stored at `p` end at or before the file
    position of `q`.
-2. For even `p` and `tl`, `len + 2 < 2147483648`, `tlineNext p len ≤ tl` and `alignBlock tl + INCRMT
+3. For even `p` and `tl`, `len + 2 < 2147483648`, `tlineNext p len ≤ tl` and `alignBlock tl + INCRMT
    < 33554432`: the aligned block `alignBlock tl` starts at offset 0, the `len + 1` bytes stored at `p`
    end at or before that block's file position, and the next allocation `alignBlock tl + INCRMT` starts
    right behind the block.
-3. For an even address `tl` and a line length `len` with `len + 2 < 2147483648`, the next allocation
+4. For an even address `tl` and a line length `len` with `len + 2 < 2147483648`, the next allocation
    address `tlineNext tl len` is even.
 -/
 def line_address_ranges_do_not_overlap : Prop :=
+  (Vi.BUFSIZ = Vi.TempFile.BUFSIZ ∧ Vi.INCRMT = Vi.TempFile.INCRMT) ∧
   (∀ {p q len : Nat} (_hp2 : p % 2 = 0) (_hq2 : q % 2 = 0)
      (_hl : len + 2 < 2147483648) (_hq : tlineNext p len ≤ q) (_hqb : q < 33554432),
      fileOff p + (len + 1) ≤ fileOff q) ∧
   (∀ {p tl len : Nat} (_hp2 : p % 2 = 0) (_ht2 : tl % 2 = 0)
-     (_hl : len + 2 < 2147483648) (_hpt : tlineNext p len ≤ tl) (_hb : alignBlock tl + INCRMT < 33554432),
+     (_hl : len + 2 < 2147483648) (_hpt : tlineNext p len ≤ tl)
+     (_hb : alignBlock tl + Vi.TempFile.INCRMT < 33554432),
      lineOff (alignBlock tl) = 0 ∧
-     fileOff p + (len + 1) ≤ lineBlock (alignBlock tl) * BUFSIZ ∧
-     fileOff (alignBlock tl + INCRMT) = lineBlock (alignBlock tl) * BUFSIZ + BUFSIZ) ∧
+     fileOff p + (len + 1) ≤ lineBlock (alignBlock tl) * Vi.TempFile.BUFSIZ ∧
+     fileOff (alignBlock tl + Vi.TempFile.INCRMT) =
+       lineBlock (alignBlock tl) * Vi.TempFile.BUFSIZ + Vi.TempFile.BUFSIZ) ∧
   (∀ {tl len : Nat} (_ht : tl % 2 = 0) (_hl : len + 2 < 2147483648),
      tlineNext tl len % 2 = 0)
 
@@ -96,24 +107,33 @@ worked out for the continuation (the start of the line's block, moved on by one 
 of the block with the next number, and its place in the file (block number times 2,048, plus the
 starting place) comes directly after the last byte of the line's block; moving on by k blocks in the
 same way gives the start of the block whose number is k higher. This holds as long as the block
-numbers stay below 32,768. It is a fact about the arithmetic; that the editor stores a long line
+numbers stay below 32,768. The block size of 2,048 bytes and the step of 1,024 storage numbers from
+one block to the next that are used here are the editor's own block size and step. It is a fact
+about the arithmetic; that the editor stores a long line
 this way and reads it back as written is not proved.
 
-The statement is the conjunction of 2 parts, in this order:
+The statement is the conjunction of 3 parts, in this order.  In parts 2 and 3, `BUFSIZ` (2048)
+and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.lean`, with which
+`fileOff` is defined.
 
-1. For an address `p` with `lineBlock p + 1 < 32768`, the continuation address `blockStart p +
+1. The editor's own constants `Vi.BUFSIZ` (its block size) and `Vi.INCRMT` (the step by which its
+   `getline` and `putline` move a storage number on by one block; both in `CODE/Vi/G/Tune.lean`)
+   are that `BUFSIZ` and that `INCRMT`.
+2. For an address `p` with `lineBlock p + 1 < 32768`, the continuation address `blockStart p +
    INCRMT` has offset 0, is in block `lineBlock p + 1`, and its file position by `fileOff` is
    `fileOff p + (BUFSIZ - lineOff p)`, the position where the block of `p` ends.
-2. For an address `p` and `k` with `lineBlock p + k < 32768`, the address `blockStart p + k *
+3. For an address `p` and `k` with `lineBlock p + k < 32768`, the address `blockStart p + k *
    INCRMT` has offset 0 and is in block `lineBlock p + k`.
 -/
 def long_line_continues_in_next_block : Prop :=
+  (Vi.BUFSIZ = Vi.TempFile.BUFSIZ ∧ Vi.INCRMT = Vi.TempFile.INCRMT) ∧
   (∀ {p : Nat} (_hp : lineBlock p + 1 < 32768),
-     lineOff (blockStart p + INCRMT) = 0 ∧
-     lineBlock (blockStart p + INCRMT) = lineBlock p + 1 ∧
-     fileOff (blockStart p + INCRMT) = fileOff p + (BUFSIZ - lineOff p)) ∧
+     lineOff (blockStart p + Vi.TempFile.INCRMT) = 0 ∧
+     lineBlock (blockStart p + Vi.TempFile.INCRMT) = lineBlock p + 1 ∧
+     fileOff (blockStart p + Vi.TempFile.INCRMT) =
+       fileOff p + (Vi.TempFile.BUFSIZ - lineOff p)) ∧
   (∀ {p k : Nat} (_hp : lineBlock p + k < 32768),
-     lineOff (blockStart p + k * INCRMT) = 0 ∧
-     lineBlock (blockStart p + k * INCRMT) = lineBlock p + k)
+     lineOff (blockStart p + k * Vi.TempFile.INCRMT) = 0 ∧
+     lineBlock (blockStart p + k * Vi.TempFile.INCRMT) = lineBlock p + k)
 
 end ViSpec

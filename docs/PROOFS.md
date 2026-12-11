@@ -15,10 +15,10 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run: `333 theorems checked (0 with forbidden axioms) / 58 functions
+Last run: `336 theorems checked (0 with forbidden axioms) / 58 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (333 = 235 lemmas + 7
+(equivalence-tested) / 0 native`, `PROOFS OK` (336 = 238 lemmas + 7
 theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 46 spec
 proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
@@ -80,7 +80,12 @@ compiled code is that definition or a proved `csimp` replacement.
   `uidOf`, …); `mkLine` in `mkLine_decode` and `decompose`; `fileOff` in
   `span_next`, `fileOff_mono`, `text_disjoint` and `ptrblock_disjoint` (the
   engine seeks to block `lineBlock p` and indexes it with `lineOff p`, in
-  code that is not proved); and the constants `BUFSIZ` and `INCRMT`.  The
+  code that is not proved); and the constants `BUFSIZ` and `INCRMT` of
+  `Definitions/TempFileModel.lean`.  These two are definitions of their own,
+  not the editor's `Vi.BUFSIZ` and `Vi.INCRMT` (`CODE/Vi/G/Tune.lean`): the
+  specs `line_address_ranges_do_not_overlap` and
+  `long_line_continues_in_next_block` state as their first part that they are
+  equal, and `line_position_stays_in_block` is stated with `Vi.BUFSIZ`.  The
   functions these theorems are about (`Header.encode`, `lineBlock`,
   `lineOff`, `blockStart`, `tlineNext`, `alignBlock`) are run.
 * **`TempFile.ptrBytes`** (`ptrAt_ptrBytes`, `size_ptrBytes`) is a definition
@@ -118,7 +123,9 @@ Helper lemmas (list/array/bit arithmetic) are not listed individually.
 | --- | --- | --- | --- |
 | `Header.encode_size` | the header image has `sizeof(struct header)` = 2072 bytes | — | `synctmp` (ExTemp) writes `Header.encode` |
 | `Header.timeOf_encode` | `H.Time` read back by the helpers equals the value written | `-2^63 ≤ Time < 2^63` | `synctmp`; `Exrecover.H_Time`, `Expreserve.H_Time` |
-| `Header.uidOf_encode` | `H.Uid` round trip | `0 ≤ Uid < 2^32` | `synctmp`; `H_Uid` (helpers' uid check) |
+| `Header.uidOf_encode_mod` | `H.Uid` as the helpers read it is the value written modulo 2^32 | — (every integer) | `synctmp`; `H_Uid` (helpers' uid check); spec `recovery_header_user_id_read_back` |
+| `Header.uidOf_encode` | `H.Uid` round trip | `0 ≤ Uid < 2^32` | same; used by `Header.decode_encode` |
+| `Header.int32_toInt_emod`, `Header.uidOf_encode_int32` | a `Uid` written as a signed 32-bit number is read back as the same 32 bits without a sign | `Uid = u.toInt` for an `Int32` `u` | `synctmp` stores `(← Sys.getuid).toInt`; the helpers compare `H_Uid` with `(← Sys.getuid).toUInt32.toNat` (read in the code) |
 | `Header.flinesOf_encode` | `H.Flines` round trip | `int` range | `synctmp`; `H_Flines` (listing, pointer count) |
 | `Header.blockRawOf_encode`, `Header.blockOf_encode` | `H.Blocks[i]` round trip (bits / signed) | `i < 900`; `short` range for the signed form | `synctmp`; `Exrecover.blocksMasked`, `Expreserve.H_Blocks` |
 | `Header.savedfileOf_encode` | `H.Savedfile` as the helpers read it (`strcmp`, `%s`) is the C string the editor stored | the 256-byte field contains a NUL (editor: names < `FNSIZE`) | `synctmp` (`savedfile_image`); `Exrecover.savedfile`, `Expreserve.H_Savedfile` |
@@ -190,7 +197,7 @@ the last column.
 | `cget_set!` | a byte store changes exactly that byte | — | all `set!` stores |
 | `size_copySlice`, `cget_copySlice` | splice law of `copySlice`: inside the target range bytes come from the source, outside unchanged | ranges inside both buffers | `putline`, `blkio`, `readInto`, `YANKline`, `overlayCStr` … |
 | `cget_extract`, `cget_append` | bytes of `extract` and `++` | `j ≤ size` for `extract` | everywhere |
-| `size_overlayCStr`, `cget_overlayCStr` | a store into `linebuf` writes the string and its NUL from offset 0 and leaves every byte behind the terminator unchanged | — | `LineBuf.set/modify/swap` (G/Ex): every `linebuf` store, maintaining `linebuf.mem` |
+| `size_overlayCStr`, `cget_overlayCStr` | a store into `linebuf` writes the string and its NUL from offset 0 and leaves every byte behind the terminator unchanged | — | `LineBuf.set/modify/swap` (G/Ex): the `linebuf` stores made through these three, maintaining `linebuf.mem`; the ragged put (`ExCmdsub.linebufSetMem`, in `pragged`) replaces the image itself and does not go through `overlayCStr` |
 | `cstr_overlayCStr` | the C string of `linebuf.mem` after a store is the stored value | value without NUL | same |
 | `size_padZero`, `cget_padZero` | growing the image adds only NUL bytes | — | `overlayCStr` |
 | `size_cutOut`, `cget_cutOut` | `CP(linebuf+dst, linebuf+src)` keeps the first `dst` bytes and appends `src ..< e` | `dst ≤ size`, `src ≤ e ≤ size` | `ExVops.lbCP` |

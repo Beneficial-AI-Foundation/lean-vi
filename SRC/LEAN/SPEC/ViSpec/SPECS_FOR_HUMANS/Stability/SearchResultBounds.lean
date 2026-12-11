@@ -25,8 +25,9 @@ group of the pattern (a part enclosed in backslash-parentheses) lies inside the 
 not end before it starts. In the editor the buffer handed over is the stretch of memory that holds
 the line, which can be longer than the line; when a search begins behind the end of that memory, the
 editor hands over that memory followed by zero bytes up to the starting place. This holds for every
-search the routine can be asked to make, including the editor's own searches, which look out for the
-interrupt key while they run. It says where a reported match lies, not that it is the right match or
+search the routine can be asked to make, including the editor's own searches, which give the routine
+a check for the interrupt key (the routine uses that check in one of its two ways of matching and
+not in the other). It says where a reported match lies, not that it is the right match or
 that it ends inside the line. The caller says how many positions it wants; when it asks for none, a
 match that the routine reports carries none, and this spec then says nothing. That a search which
 asks for at least one position and reports a match gets the position of the whole match is the other
@@ -59,7 +60,8 @@ also reports the position of the whole match: its answer has a first entry, that
 a position, and the position starts at or after the place where the search was told to begin, does
 not end before it starts (it may have length zero), and ends at or before the end of the buffer that
 was handed to the routine. This holds for every search the routine can be asked to make, including
-the editor's own searches, which look out for the interrupt key while they run. Read in the code,
+the editor's own searches, which give the routine a check for the interrupt key (the routine uses
+that check in one of its two ways of matching and not in the other). Read in the code,
 not proved: the editor always asks for at least one position, so a search of the editor that reports
 a match also says where the match is. It says that a position is reported and where it lies, not
 that it is the right match.

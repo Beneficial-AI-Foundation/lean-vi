@@ -12,7 +12,8 @@ kinds:
   `line_table_image_read_back` (the layout of the table as a plain list),
   `line_address_roundtrip` (the packing rule of a storage number),
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
-  position of a storage number). One part of `cut_and_split_keep_text` is a general fact about
+  position of a storage number; the first part of each says that the block size and the step
+  with which that position is worked out are the editor's own constants). One part of `cut_and_split_keep_text` is a general fact about
   runs of bytes, not a routine of the editor.
 - 6 are only about the plain-list model of the table of lines, which the editor and its helper
   programs do not run (a unit test does): the groups "Line list editing" and "Marks". The group
@@ -21,7 +22,7 @@ kinds:
 
 | Group | Specs | What they say |
 |---|---|---|
-| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `recovery_header_size`, `line_table_image_read_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file is 2,072 bytes and loses nothing (for well-formed contents); each field that the recovery programs read from it is read as written; a stretch of the table of lines as the plain-list model lays it out, and the text of a line stored in one block, are read back as written. |
+| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `recovery_header_size`, `line_table_image_read_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file is 2,072 bytes and loses nothing (for well-formed contents); each field is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a stretch of the table of lines as the plain-list model lays it out, and the text of a line stored in one block, are read back as written. |
 | Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte; and a run of bytes split in two and joined again is the same run (a general fact, not a routine of the editor). |
 | Line list editing (`LineListEditing.lean`) | `model_undo_of_delete_restores_lines_and_marks`, `model_insert_then_delete_restores`, `model_block_swap`, `model_open_slot` | In the plain-list model of the table of lines: Delete followed by Undo restores the list and the marks; opening a place and closing it again restores the entries in front of it; what the block swap and the opening of a place do. |
 | Marks (`Marks.lean`) | `model_marks_after_delete`, `model_marks_follow_moved_and_inserted_lines` | In the plain-list model: where the look-up of a mark lands after a delete, a move or an insertion. |
@@ -67,8 +68,8 @@ spec. They stay PRIMARY, for these reasons:
 
 | Promoted spec | Used by | Why it stays PRIMARY |
 |---|---|---|
-| `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit). |
-| `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign); the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
+| `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block; the reader of the block numbers with a sign is run by `expreserve` only). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit; the spec about the user's ID has no condition and says what is read back for every number). |
+| `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign) and then keeps the low 15 bits; the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
 | `recovery_header_size` | `recovery_header_file_name_read_back` | The file-name spec is about one field and does not say how long the block is. This is the only spec that states the size. |
 
 Fifteen of the PRIMARY specs are conjunctions: each puts statements about one subject
@@ -77,7 +78,13 @@ a buffer is after a text was stored, and reading the text back; and others). The
 conjunction are listed in the spec's docstring, and each is proved by a theorem of its own
 (column "Wraps" of `../../../DEPENDENCIES.md`). The owner approved these conjunctions
 (`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording.
-The owner reviewed the English of the 32 PRIMARY specs later, on 10 December 2026.
+The owner reviewed the English of the 32 PRIMARY specs later, on 10 December 2026. On
+11 December 2026 the English of six of them was changed after another review
+(`recovery_header_user_id_read_back`, `recovery_header_block_number_read_back`,
+`search_match_stays_inside_text`, `search_success_reports_whole_match`,
+`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`), and the last two
+got one more part each (the equality of the constants); the owner has not yet read the new
+wording of these six.
 
 The definitions that exist only to state specs are in `../../Definitions/`: the plain-list
 model of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the

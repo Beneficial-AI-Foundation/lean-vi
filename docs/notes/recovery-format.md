@@ -80,9 +80,18 @@ offset      size   content
   9184..9244; the next line has address 5150 (block 5, offset 30).
 * Text is append-only: every stored or modified line gets a fresh address; old text stays.
   Bytes not referenced by any pointer are unspecified (zero or stale buffer content).
-* Sizes: a small buffer gives a 10240-byte file (5 blocks) **[probe]**.  Limits: block
-  number ≥ 32760 → `" Tmp file too large"` (33,546,240 address units; file up to
-  67,092,480 bytes); more than 900 pointer blocks (460,799 lines) → same message at sync.
+* Sizes: a small buffer gives a 10240-byte file (5 blocks) **[probe]**.  Limits: a request
+  for block number 32760..32767 → `" Tmp file too large"` (33,546,240 address units; file up
+  to 67,092,480 bytes); more than 900 pointer blocks (460,799 lines) → same message at sync.
+  The check of the block number does not catch every overflow: `tline` advances by the length of the stored
+  line, so one long line can carry it from below 33,546,240 to past 33,554,432 (2^25) without
+  a block in 32760..32767 being requested; the block number of the next address is taken
+  from its low bits, starts again from 0, and that line is written over earlier text.
+  **[run 2026-12-11]** a file of three lines (`first`, 34,000,000 × `x`, `last`): read
+  without error; `:w` writes 891,026 bytes (the long line comes back as 891,010 × `x`
+  followed by `last`), exit 0, in the reference and in the port alike.  The arithmetic
+  agrees: `last` gets address 4102 + 34,000,002 = 34,004,104, i.e. block 439, offset 136,
+  which is byte 891,010 of the long line.
 
 Example header **[probe]** (`od -t x1`): `1a f5 02 6b 00 00 00 00 | e9 03 00 00 |
 02 00 00 00 | 66 2e 74 78 74 00 …` and at 272: `02 00 03 00 ff ff 00 00 …`; at 4096:

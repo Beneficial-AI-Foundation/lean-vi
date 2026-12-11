@@ -36,7 +36,7 @@ category README says why). SECONDARY: used by another spec.
 | `recovery_header_roundtrip` | PRIMARY | `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back`, `recovery_header_line_count_read_back`, `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `string_length_within_buffer` | — | `Vi.Header.decode_encode` |
 | `recovery_header_size` | PRIMARY (promoted) | — | `recovery_header_file_name_read_back` | `Vi.Header.encode_size` |
 | `recovery_header_time_read_back` | PRIMARY (promoted) | — | `recovery_header_roundtrip` | `Vi.Header.timeOf_encode` |
-| `recovery_header_user_id_read_back` | PRIMARY (promoted) | — | `recovery_header_roundtrip` | `Vi.Header.uidOf_encode` |
+| `recovery_header_user_id_read_back` | PRIMARY (promoted) | — | `recovery_header_roundtrip` | `Vi.Header.uidOf_encode_mod` |
 | `search_check_group` | SECONDARY | — | `search_match_stays_inside_text` | `Vi.Regex.validMatch_group` |
 | `search_check_whole_match` | SECONDARY | — | `search_match_stays_inside_text`, `search_success_reports_whole_match` | `Vi.Regex.validMatch_whole` |
 | `search_match_stays_inside_text` | PRIMARY | `search_check_group`, `search_check_whole_match`, `search_result_passes_check` | — | `Vi.Regex.regexec_whole_probe`, `Vi.Regex.regexec_group_probe` |

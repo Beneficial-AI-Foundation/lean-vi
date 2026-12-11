@@ -28,8 +28,8 @@ Undo commands perform exactly them is not proved.
 
 The statement is the conjunction of 2 parts, in this order:
 
-1. For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, the block swap of `delete` (lines `a1 ..= a2` moved behind
-   `dol`) followed by the restoring block swap of `undo` gives the line table `a` back.
+1. For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, the block swap of `delete` (lines `a1 ..= a2` moved to the
+   places `dol - (a2 - a1) ..= dol`) followed by the restoring block swap of `undo` gives the line table `a` back.
 2. For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, if a mark with value `v` resolves to line `p` in `a`, then
    after `delete` of `a1 ..= a2` and the restoring step of `undo` it resolves to `p` again.
 -/
