@@ -3,9 +3,9 @@
 (`PROOF.ViProofs.Lemmas.Bytes`).
 
 * `overlayCStr` — the store of a C string into a memory image
-  (`memcpy(img, s, |s|); img[|s|] = 0`).  Every store into `linebuf`
-  (`LineBuf.set/modify/swap`, `Vi.G.Ex`) goes through it to keep the raw
-  image `linebuf.mem`, so it runs on every line the editor touches.
+  (`memcpy(img, s, |s|); img[|s|] = 0`).  The stores into `linebuf` made with
+  `LineBuf.set/modify/swap` (`Vi.G.Ex`) go through it to keep the raw image
+  `linebuf.mem`; `pragged` (`ExCmdsub.linebufSetMem`) replaces the image itself.
 * `cutOut` — `CP(linebuf + dst, linebuf + src)` of the visual operators
   (`ExVops.lbCP`): keep the first `dst` bytes, then the bytes `src ..< e`.
 -/

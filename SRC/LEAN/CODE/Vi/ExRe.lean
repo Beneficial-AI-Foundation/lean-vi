@@ -209,8 +209,8 @@ private def re_regfree (key : ByteArray) : ViM Unit :=
 /-! ### ex_re.c -/
 
 /-- First line-table index in `[a, hi]` whose global-mark bit is set (the scan
-`for (…; a1 <= dol; a1++) if (*a1 & 01)` of ex_re.c:284-285; `LineTable.findMarked`,
-which has a native implementation: this scan is the inner loop of `:g`). -/
+`for (…; a1 <= dol; a1++) if (*a1 & 01)` of ex_re.c:284-285; `LineTab.findMarked`,
+a Lean loop over the table's bytes, no native code: the inner loop of `:g`). -/
 private def global_scan (t : LineTab) (a hi : Nat) : Option Nat :=
   LineTab.findMarked t a hi
 
