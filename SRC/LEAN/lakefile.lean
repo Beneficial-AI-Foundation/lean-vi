@@ -18,7 +18,7 @@ no library.
 -/
 
 package «leanvi» where
-  version := v!"1.0.0"
+  version := v!"1.0.1"
 
 /-- Native OS adapter (termios, signals, processes, terminfo access, locale). -/
 target lvplat.o pkg : FilePath := do

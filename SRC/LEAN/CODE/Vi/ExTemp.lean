@@ -58,6 +58,16 @@ private def READ : Int := 0
 /-- ex_temp.c:94 `WRITE`. -/
 private def WRITE : Int := 1
 
+/-- lean-vi 1.0.1, a deliberate difference from the reference (D-075; README section "A
+deliberate difference from the original"): a storage number `p` is past the end of the temp
+file when its block number `p >>> OFFBTS` is above `BLKMSK`, that is when `p ≥ 33,554,432`.
+`lineBlock` keeps only the low 15 bits of the block number and the check in `getblock` sees only
+those, so for such a `p` the reference stores a line (`putline`) or places a block of the line
+table (`synctmp`) in a block with a lower number, which can hold earlier text, part of the line
+table or the header at the start of the file, and prints no message.  Here both stop instead,
+with the message of that check.  Below 33,554,432 this is never true. -/
+private def pastTempEnd (p : Nat) : Bool := (p >>> TempFile.OFFBTS) > TempFile.BLKMSK
+
 /-- ex_temp.c:99 `ATTEMPTS` — maximum number of attempts to create temporary
 file. -/
 private def ATTEMPTS : Int := 20
@@ -330,6 +340,9 @@ forward_impl putline := do
   change
   let lb ← linebuf.get
   let tl0 ← tline.get
+  -- D-075 (lean-vi 1.0.1): the reference stores this line in a lower block (see `pastTempEnd`)
+  if pastTempEnd tl0 then
+    error (b!" Tmp file too large")
   let (sel0, off0) ← getblock tl0 WRITE
   let mut sel := sel0
   let mut off := off0
@@ -501,6 +514,10 @@ forward_impl synctmp := do
     if (← blocks.get).getD bi 0 < 0 then
       let tl := TempFile.alignBlock (← tline.get)
       tline.set tl
+      -- D-075 (lean-vi 1.0.1): the reference places this block in a lower block (see
+      -- `pastTempEnd`); checked before `blocks` records it, so the next sync checks again
+      if pastTempEnd tl then
+        error (b!" Tmp file too large")
       let nb : Int := (TempFile.lineBlock tl : Int)
       blocks.modify (·.setIfInBounds bi nb)
       if nb > (NMBLKS : Nat) then
