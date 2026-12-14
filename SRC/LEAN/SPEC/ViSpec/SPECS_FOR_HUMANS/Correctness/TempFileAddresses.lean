@@ -22,13 +22,14 @@ namespace ViSpec
 open Vi Vi.TempFile
 
 /-- PRIMARY SPEC
-The editor keeps the text of your lines in a scratch file, a temporary file made of blocks of 2,048
-bytes, and finds each line's text from a number it keeps for the line, its storage number. The
-editor's arithmetic takes a storage number apart into a block number, a starting place inside the
-block and the flag the `:g` command sets on lines, and a rule written for the proofs puts them
-together again. A block number below 32,768, an even starting place below 1,024 and a flag of 0 or
-1, put together and taken apart, come back the same, and every storage number below 33,554,432,
-taken apart and put together, comes back the same.
+The editor's arithmetic that takes a storage number (a number it keeps for each line, from which it
+finds the line's text) apart into a block number, a starting place inside the block and the flag the
+`:g` command sets on lines, and a rule written for the proofs (which the editor does not run) that
+puts them together again, undo each other within these bounds: a block number below 32,768, an even
+starting place below 1,024 and a flag of 0 or 1, put together and taken apart, come back the same,
+and every storage number below 33,554,432, taken apart and put together, comes back the same. The
+blocks are the 2,048-byte pieces of the editor's scratch file (the temporary file holding your text
+while you edit).
 
 This is about the arithmetic the editor uses to take a line's storage number apart into a block
 number, a starting place inside the block and the `:g` flag. The rule that puts them together, block
@@ -50,11 +51,11 @@ def line_address_roundtrip : Prop :=
      p = mkLine (lineBlock p) (lineOff p) (p % 2))
 
 /-- PRIMARY SPEC
-The editor finds each line's text in its scratch file (the temporary file holding your text while
-you edit) from a number it keeps for the line, its storage number, which also holds the flag the
-`:g` command sets on lines. In the editor's arithmetic, setting that flag to 0 or to 1 changes
-neither the block (the 2,048-byte piece of the file) nor the starting place inside it that the
-number gives, for every storage number.
+In the editor's arithmetic, the flag the `:g` command sets on lines, which is held in every storage
+number (a number it keeps for each line, from which it finds the line's text), has no effect on
+where that number points in its scratch file (the temporary file holding your text while you edit):
+for every storage number, setting the flag to 0 or to 1 changes neither the block (the 2,048-byte
+piece of the file) nor the starting place inside it that the number gives.
 
 This is about the arithmetic the editor uses to find a line's text in its scratch file. It does not
 show that the text found there is right. From a line's storage number the editor works out a block
@@ -70,15 +71,16 @@ def line_address_mark_bit_irrelevant : Prop :=
     lineBlock (v - v % 2 + g) = lineBlock v ∧ lineOff (v - v % 2 + g) = lineOff v
 
 /-- PRIMARY SPEC
-The editor keeps the text of your lines in a scratch file, a temporary file of blocks of 2,048
-bytes, and finds each line's text from a number it keeps for the line, its storage number, with
-1,024 numbers per block (the sizes used in this arithmetic are the editor's own). In its arithmetic,
-a line shorter than 2,147,483,646 bytes at an even storage number leaves the next free number even,
-and another line at an even number from that next free number on, below 33,554,432, starts in the
-file after the first line's text and its end marker (a byte of value zero). If an even number from
-that next free number on, rounded up to a multiple of 1,024, plus 1,024 is below 33,554,432, that
-multiple starts a block after the same text and end marker, and the sum lies 2,048 bytes after the
-block's start.
+In the editor's arithmetic for its scratch file (the temporary file holding your text while you
+edit), one line's text is not placed over an earlier line's: if the earlier line is shorter than
+2,147,483,646 bytes and at an even storage number (a number it keeps for each line, from which it
+finds the line's text), its next free number (its storage number plus its length plus one, rounded
+up to an even number) is even, and another line at an even number from that next free number on and
+below 33,554,432 starts in the file after the earlier line's text and its end marker (a byte of
+value zero). If an even number from that next free number on, rounded up to a multiple of 1,024,
+plus 1,024 is below 33,554,432, that multiple starts a block after the same text and end marker, and
+the sum lies 2,048 bytes after the block's start. The 2,048 bytes and 1,024 storage numbers per
+block used in this arithmetic are the editor's own.
 
 This is about the arithmetic the editor uses to place text in its scratch file. It is not proved
 that the editor always places text this way. For a line shorter than 2,147,483,646 bytes at an even
@@ -145,13 +147,13 @@ def line_address_ranges_do_not_overlap : Prop :=
      tlineNext tl len % 2 = 0)
 
 /-- PRIMARY SPEC
-The editor keeps the text of your lines in a scratch file, a temporary file made of blocks of 2,048
-bytes, and finds each line's text from a number it keeps for the line, its storage number. In the
-arithmetic the editor uses for a line too long for the rest of its block, adding 1,024 to the
-storage number of the block's start gives the start of the next block, which lies in the file right
-where the line's block ends, if the line's block number plus 1 is below 32,768. Adding 1,024 any
-number of times gives the start of the block that many numbers higher, if that block's number is
-below 32,768. The 2,048-byte block and the step of 1,024 used here are the editor's own.
+In the arithmetic the editor uses for a line too long for the rest of its block, adding 1,024 to the
+storage number (a number it keeps for each line, from which it finds the line's text) of the block's
+start gives the start of the next block, which lies in its scratch file (the temporary file holding
+your text while you edit) right where the line's block ends, if the line's block number plus 1 is
+below 32,768. Adding 1,024 any number of times gives the start of the block that many numbers
+higher, if that block's number is below 32,768; the 2,048-byte block and the step of 1,024 used here
+are the editor's own.
 
 This is about the arithmetic the editor uses for a line too long for the rest of its block. It is
 not proved that the editor stores and reads back such a line this way. To go on, the editor adds

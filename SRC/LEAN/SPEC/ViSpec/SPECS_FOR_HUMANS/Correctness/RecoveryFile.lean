@@ -18,10 +18,10 @@ namespace ViSpec
 open Vi Vi.TempFile Vi.Header
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit), and a reading written only for the proofs takes it
-apart again and gives back exactly what was put in, if five conditions hold. The time is from
--9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, the user's ID number from 0 to
+Everything put in by the editor's routine that builds the information block at the start of its
+scratch file (the temporary file holding your text while you edit) is given back exactly by a
+reading written only for the proofs that takes the whole block apart, if five conditions hold: the
+time is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, the user's ID number from 0 to
 4,294,967,295, the number of lines from -2,147,483,648 to 2,147,483,647, the file's name is shorter
 than 256 bytes with no byte of value zero, and the list of block numbers has exactly 900 entries,
 each from -32,768 to 32,767 (the block the running editor builds gives the name 256 bytes, so it is
@@ -60,11 +60,11 @@ def recovery_header_roundtrip : Prop :=
   ∀ (h : Header) (_wf : WellFormed h), decode (encode h) = h
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). The routine that both recovery programs (which
-save that file and bring your text back) use to read the time from that block gives back exactly the
-time put in, if it is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, whatever else
-the block holds.
+The time put in by the editor's routine that builds the information block at the start of its
+scratch file (the temporary file holding your text while you edit) is given back exactly by the
+routine that both recovery programs (which save that file and bring your text back) use to read it,
+if that time is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, whatever else the
+block holds.
 
 This is about one routine of the editor: the one that builds the information block of its scratch
 file. It says nothing about the file on disk. When the time put in is from
@@ -79,11 +79,12 @@ def recovery_header_time_read_back : Prop :=
   ∀ (h : Header) (_h1 : -2^63 ≤ h.Time) (_h2 : h.Time < 2^63), timeOf (encode h) = h.Time
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). The routine that both recovery programs (which
-save that file and bring your text back) use to read the user's ID number from that block gives back
-the number put in if it is from 0 to 4,294,967,295, and any other number moved into that range by
-adding or subtracting a multiple of 4,294,967,296 (so -1 becomes 4,294,967,295).
+The user's ID number put in by the editor's routine that builds the information block at the start
+of its scratch file (the temporary file holding your text while you edit) is given back exactly by
+the routine that both recovery programs (which save that file and bring your text back) use to read
+it, if that number is from 0 to 4,294,967,295, and any other number is given back moved into that
+range by adding or subtracting a multiple of 4,294,967,296 (so -1 becomes 4,294,967,295), whatever
+else the block holds.
 
 This is about one routine of the editor: the one that builds the information block of its scratch
 file. It says nothing about the file on disk. Read back with the routine both recovery programs use,
@@ -109,11 +110,10 @@ def recovery_header_user_id_read_back : Prop :=
   ∀ (h : Header), (uidOf (encode h) : Int) = h.Uid % 2^32
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). The routine that both recovery programs (which
-save that file and bring your text back) use to read the number of lines from that block gives back
-exactly the number put in, if it is from -2,147,483,648 to 2,147,483,647, whatever else the block
-holds.
+The number of lines put in by the editor's routine that builds the information block at the start of
+its scratch file (the temporary file holding your text while you edit) is given back exactly by the
+routine that both recovery programs (which save that file and bring your text back) use to read it,
+if that number is from -2,147,483,648 to 2,147,483,647, whatever else the block holds.
 
 This is about one routine of the editor: the one that builds the information block of its scratch
 file. It says nothing about the file on disk, or about whether the number of lines put in is the
@@ -127,12 +127,12 @@ def recovery_header_line_count_read_back : Prop :=
     flinesOf (encode h) = h.Flines
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). Each entry of its list of block numbers (which
-tell where in that file the editor's table of lines is kept), at any place from 0 to 899, read from
-that block as a number from 0 to 65,535, is the number put in moved into that range by adding or
-subtracting a multiple of 65,536 (so -1 becomes 65,535), and a place missing from a shorter list
-reads as 0.
+The entry at any place from 0 to 899 of the list of block numbers put in by the editor's routine
+that builds the information block at the start of its scratch file (the temporary file holding your
+text while you edit), read from that block as a number from 0 to 65,535, is the number put in moved
+into that range by adding or subtracting a multiple of 65,536 (so -1 becomes 65,535), and a place
+missing from a shorter list reads as 0, whatever else the block holds (the block numbers tell where
+in that file the editor's table of lines is kept).
 
 This is about one routine of the editor: the one that builds the information block of its scratch
 file. It says nothing about the file on disk. Read without a sign, as the recovery program
@@ -147,11 +147,11 @@ def recovery_header_block_bits_read_back : Prop :=
     (blockRawOf (encode h) i : Int) = h.Blocks.getD i 0 % 65536
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). Each entry of its list of block numbers (which
-tell where in that file the editor's table of lines is kept), at any place from 0 to 899, read from
-that block as a number from -32,768 to 32,767, comes back exactly as put in if it is in that range,
-and a place missing from a shorter list reads as 0.
+The entry at any place from 0 to 899 of the list of block numbers put in by the editor's routine
+that builds the information block at the start of its scratch file (the temporary file holding your
+text while you edit), read from that block as a number from -32,768 to 32,767, comes back exactly as
+put in if it is in that range, and a place missing from a shorter list reads as 0, whatever else the
+block holds (the block numbers tell where in that file the editor's table of lines is kept).
 
 This is about one routine of the editor: the one that builds the information block of its scratch
 file. It says nothing about the file on disk. Read with a sign, the entry at any place from 0 to 899
@@ -168,9 +168,9 @@ def recovery_header_block_number_read_back : Prop :=
     blockOf (encode h) i = h.Blocks.getD i 0
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit). The routine that both recovery programs (which
-save that file and bring your text back) use to read the file's name from that block gives back the
+The file's name put in by the editor's routine that builds the information block at the start of its
+scratch file (the temporary file holding your text while you edit) is given back, by the routine
+that both recovery programs (which save that file and bring your text back) use to read it, as the
 part of the name before its first byte of value zero (the whole name if there is none), provided
 that part has fewer than 256 bytes, whatever else the block holds.
 
@@ -189,9 +189,9 @@ def recovery_header_file_name_read_back : Prop :=
     savedfileOf (encode h) = cstr h.Savedfile
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit), and whatever is put in, it builds exactly 2,072
-bytes, a little more than one block of 2,048 bytes.
+The editor's routine that builds the information block at the start of its scratch file (the
+temporary file holding your text while you edit) makes it exactly 2,072 bytes long whatever is put
+in, a little more than one block of 2,048 bytes.
 
 This is about one routine of the editor: the one that builds the information block at the start of
 its scratch file. It says only how long the result is, not that everything put in fits or can be
@@ -205,9 +205,9 @@ def recovery_header_size : Prop :=
   ∀ (h : Header), (encode h).size = SIZE
 
 /-- PRIMARY SPEC
-When a run of entries of the simplified list of lines (a plain list written for the proofs, which
-the editor does not run) is laid out as bytes, four per entry, reading any one of them back as a
-number from 0 to 4,294,967,295 gives the list's entry at the same place (0 past the list's end),
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), laying a run of entries out as bytes, four per entry, and reading any one of them back as a
+number from 0 to 4,294,967,295 gives the list entry it was laid out from (0 past the list's end),
 moved into that range by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0).
 
 This is about the simplified list of lines used in the proofs, not the editor's own table; that the
@@ -227,11 +227,11 @@ def line_table_image_read_back : Prop :=
     ptrAt (ptrBytes ft a n) k = ft.getD (a + k) 0 % 2 ^ 32
 
 /-- PRIMARY SPEC
-Suppose a line's text (what comes before its first newline or byte of value zero, or all of it if
-there is neither) is copied into a stretch of memory with a byte of value zero behind it as an end
-marker. Then a search for that marker in a part of the memory that starts where the text goes, ends
-no later than the memory's end and is longer than the text finds it directly behind the text, with
-exactly the text before it.
+When a line's text (what comes before its first newline or byte of value zero, or all of it if there
+is neither) is copied into a stretch of memory with a byte of value zero behind it as an end marker,
+a search for that marker in a part of the memory that starts where the text goes, ends no later than
+the memory's end and is longer than the text finds it directly behind the text, with exactly the
+text before it.
 
 This is about two steps: copying a line's text into memory with a zero byte (the end marker) behind
 it, then searching for that marker. It is not shown that the editor or the recovery program

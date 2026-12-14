@@ -11,9 +11,9 @@ namespace ViSpec
 open Vi Vi.Regex
 
 /-- PRIMARY SPEC
-The editor's routine that turns a search pattern into an internal form, given a set of switches that
-say how to treat the pattern, answers with an error whenever the set holds any switch other than the
-four it supports, whatever the pattern and the rest of its input.
+The editor's routine that turns a search pattern into an internal form answers with an error
+whenever the set of switches it is given (which say how to treat the pattern) holds any switch other
+than the four it supports, whatever the pattern and the rest of its input.
 
 This is about the editor's routine that turns a search pattern into an internal form, given a set of
 switches that say how to treat the pattern. It does not cover the routine's other errors. If the set

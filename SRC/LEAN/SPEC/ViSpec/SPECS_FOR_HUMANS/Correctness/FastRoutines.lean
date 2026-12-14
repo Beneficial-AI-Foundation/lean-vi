@@ -12,12 +12,11 @@ namespace ViSpec
 open Vi Vi.Header
 
 /-- PRIMARY SPEC
-For three jobs the editor has two routines each, a simple definition and a second routine written to
-run faster, and for every input the two give the same result. This does not show that either is
-right, or anything about speed. The jobs are counting the bytes from a given place that come before
-the first byte of value zero or the end of the memory, copying a given number of bytes, and
-producing the information block at the start of the scratch file (the temporary file holding your
-text while you edit).
+For each of three jobs, the editor's two routines, a simple definition and a second routine written
+to run faster, give the same result for every input: counting the bytes from a given place that come
+before the first byte of value zero or the end of the memory, copying a given number of bytes, and
+producing the information block at the start of its scratch file (the temporary file holding your
+text while you edit). This does not show that either is right, or anything about speed.
 
 This is about three jobs for which the editor has two routines each: a simple definition and a
 second routine written to run faster (nothing about speed is proved). It shows only that the two

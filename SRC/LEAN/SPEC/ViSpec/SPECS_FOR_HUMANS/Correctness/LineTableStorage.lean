@@ -18,11 +18,11 @@ open Vi Vi.LineTab
 
 /-- PRIMARY SPEC
 Seven routines of the editor that change its compact table of lines (its list of where each line's
-text is kept) give, for every table and all positions and counts (even past the table's end), the
-same entries as the same steps on the simplified list of lines (a plain list written for the proofs,
-which the editor does not run). This shows only that the two agree, not that either is right. The
-routines are written to exchange two neighbouring runs of entries, reverse a run, open a place
-holding 0, copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
+text is kept) give the same entries as the same steps on the simplified list of lines (a plain list
+written for the proofs, which the editor does not run), for every table and all positions and counts
+(even past the table's end), which shows that the two agree, not that either is right. The routines
+are written to exchange two neighbouring runs of entries, reverse a run, open a place holding 0,
+copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
 
 This compares seven routines of the editor that change its compact table of lines with the same
 steps on the simplified list of lines used in the proofs. It shows only that the two agree; it does
@@ -64,12 +64,13 @@ def table_block_operations_match_model : Prop :=
      (clearMarks t lo hi).toArray = LineTable.clearMarks t.toArray lo hi)
 
 /-- PRIMARY SPEC
-The editor's compact table of lines (its list of where each line's text is kept) has two look-up
-routines, one for the first entry carrying the flag the `:g` command sets on lines and one for the
-first entry equal to a given number ignoring that flag. For every table, range of positions (both
-ends included, even past the table's end) and number, they give the same answer, a position or none,
-as the same look-ups on the simplified list of lines (a plain list written for the proofs, which the
-editor does not run). This shows only that the two agree, not that either is right.
+Two look-up routines of the editor for its compact table of lines (its list of where each line's
+text is kept) give the same answers as the same look-ups on the simplified list of lines (a plain
+list written for the proofs, which the editor does not run), which shows that the two agree, not
+that either is right. One finds the first entry carrying the flag the `:g` command sets on lines,
+the other the first position whose entry, ignoring that flag, equals a given number (a missing entry
+counts as 0), and each gives the same answer as its counterpart on the list, a position or none, for
+every table, range of positions (both ends included, even past the table's end) and number.
 
 This compares two look-up routines of the editor's compact table of lines, for the first entry with
 the `:g` flag set and for the first equal to a given number ignoring that flag, with those on the
@@ -103,13 +104,13 @@ def table_searches_match_model : Prop :=
      ft.findLine v addr d = LineTable.findLine ft.toArray v addr d)
 
 /-- PRIMARY SPEC
-The editor keeps a compact table of lines (its list of where each line's text is kept), and a view
-written for the proofs shows it as a plain list of numbers. Reading an entry of the table gives the
-list's entry at that place, or 0 if there is none, and every entry of the table is below
-4,294,967,296. Making a table of one number gives a table holding just that number, and adding a
-number at the end keeps the other entries and puts the number after them, in both cases moved into
+The editor's routine that reads an entry of its compact table of lines (its list of where each
+line's text is kept) gives the entry at that place in the table seen as a plain list of numbers
+(through a view written for the proofs), or 0 if there is none, and every entry of that list is
+below 4,294,967,296. Making a table of one number gives a table holding just that number, and adding
+a number at the end keeps the other entries and puts the number after them, in both cases moved into
 the range 0 to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes
-0). Adding at the end is covered only for tables built from an empty table or a table of one number
+0); adding at the end is covered only for tables built from an empty table or a table of one number
 by the table's own changing routines and by adding entries that hold 0.
 
 This compares three routines of the editor's compact table of lines with the simplified list of
@@ -138,12 +139,12 @@ def table_reads_and_appends_match_model : Prop :=
   (∀ (t : LineTab), ∀ x ∈ t.toArray, x < 2 ^ 32)
 
 /-- PRIMARY SPEC
-The editor has two routines that store a number in four consecutive bytes of memory and read four
-bytes back as a number, and its compact table of lines (its list of where each line's text is kept)
-keeps each entry this way. When the four stored bytes lie inside the memory after the store, reading
-them gives the number moved into the range 0 to 4,294,967,295 by subtracting a multiple of
-4,294,967,296 (so 4,294,967,296 becomes 0). Reading four other bytes, inside the memory before and
-after the store and sharing no position with the stored ones, gives the same as before.
+Two routines of the editor, one storing a number in four consecutive bytes of memory and one reading
+four bytes back as a number, used for the entries of its compact table of lines (its list of where
+each line's text is kept), give back the stored number moved into the range 0 to 4,294,967,295 by
+subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0), when the four stored bytes lie
+inside the memory after the store; reading four other bytes, inside the memory before and after the
+store and sharing no position with the stored ones, gives the same as before.
 
 This is about two editor routines that store a number in four consecutive bytes of memory and read
 four bytes as a number; the compact table of lines uses them for its entries. When the four stored
@@ -171,8 +172,8 @@ The editor's routine that lays out a run of entries of its compact table of line
 each line's text is kept) as bytes, for writing into its scratch file (the temporary file holding
 your text while you edit), gives exactly the bytes that the layout written for the simplified list
 of lines (a plain list written for the proofs, which the editor does not run) gives for the same
-entries, for every table and every run. This shows only that the two agree, not that either is
-right.
+entries, for every table and every run (even one reaching past the table's end), which shows that
+the two agree, not that either is right.
 
 This is about one routine of the editor: the one that lays out a run of entries of its compact table
 as bytes, which the editor then writes into its scratch file. It says nothing about that writing or

@@ -13,11 +13,11 @@ namespace ViSpec
 open Vi
 
 /-- PRIMARY SPEC
-The editor's routine stores a text into the memory that holds the line it is working on. Afterwards,
-whatever the memory held before and however long it was, it reads as the text, then a byte of value
-zero as an end marker, then at each later place what it held there before (a byte of value zero at
-or past the old memory's end). If the text contains no byte of value zero, reading the memory up to
-its first byte of value zero gives exactly the text.
+The editor's routine that stores a text into the memory holding the line it is working on leaves
+that memory, whatever it held before and however long it was, reading as the text, then a byte of
+value zero as an end marker, then at each later place what it held there before (a byte of value
+zero at or past the old memory's end). If the text contains no byte of value zero, reading the
+memory up to its first byte of value zero then gives exactly the text.
 
 This is about the routine with which the editor stores a text into the memory that holds the line it
 is working on. Some changes to that memory do not go through this routine. After it has run,
@@ -41,12 +41,12 @@ def stored_text_reads_back : Prop :=
        if j < s.size then cget s j else if j = s.size then 0 else cget img j)
 
 /-- PRIMARY SPEC
-The editor's routine that cuts a piece out of a line's bytes is given where the cut begins, where
-kept bytes begin again and where they end. If the first and third places are within the bytes or at
-their end and the second is not after the third, it returns exactly the bytes before the first place
-followed by those from the second place up to, not including, the third. Separately, and not about
-the editor, a stretch of memory split at a place within it or at its end and joined again is
-unchanged.
+The editor's routine that cuts a piece out of a line's bytes, given where the cut begins, where kept
+bytes begin again and where they end, returns exactly the bytes before the first place followed by
+those from the second place up to, not including, the third (reading at or past its end gives a byte
+of value zero), if the first and third places are within the bytes or at their end and the second is
+not after the third. Separately, and not about the editor, a stretch of memory split at a place
+within it or at its end and joined again is unchanged.
 
 This is about the editor's routine that cuts a piece out of a line's bytes, given three places:
 where the cut begins, where kept bytes begin again, and where they end. Whether the editor's places

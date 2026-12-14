@@ -18,7 +18,7 @@ open Vi Vi.LineTable
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
 run), with an entry for every line, moving a run of one or more lines anywhere from line 1 to the
 last line behind the other lines and then back gives back exactly the list as it was. A mark set
-with the `m` command (a bookmark), found as the first line whose number equals the number the mark
+with the `m` command (a bookmark), found as the first line whose entry equals the number the mark
 keeps, ignoring the flag the `:g` command sets on lines, is found on the same line afterwards.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
@@ -46,10 +46,10 @@ def model_undo_of_delete_restores_lines_and_marks : Prop :=
 
 /-- PRIMARY SPEC
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), take a chosen place at or before a top position at which the list has an entry. Moving the
-entries from the chosen place up to just before the top position one place along, putting any number
-in the freed place and moving those entries back keeps the list's length and every entry before the
-top position as it was.
+run), opening a free place at a chosen position (moving the entries from there up to just before a
+top position one place along), putting any number in it and closing it again (moving those entries
+back) keeps the list's length and every entry before the top position as it was, if the chosen
+position is at or before the top position and the list has an entry at the top position.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. It says
 nothing about the entries from a chosen top position on, nor whether these are spare entries behind
@@ -70,10 +70,11 @@ def model_insert_then_delete_restores : Prop :=
 
 /-- PRIMARY SPEC
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), take three positions counted from 0, a start, a middle at or after it and an end at or after
-the middle and at most the number of entries. Exchanging the two runs between them gives the entries
-before the start, then those from the middle to just before the end, then those from the start to
-just before the middle, then those from the end on.
+run), exchanging two neighbouring runs of entries puts them in exactly the expected order: for a
+start, a middle at or after it and an end at or after the middle and at most the number of entries
+(positions counted from 0), the result is the entries before the start, then those from the middle
+to just before the end, then those from the start to just before the middle, then those from the end
+on.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. Take
 three positions, counted from 0: a start, a middle at or after it, and an end at or after the middle
@@ -90,10 +91,10 @@ def model_block_swap : Prop :=
 
 /-- PRIMARY SPEC
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), take a chosen position and a top position at or after it at which the list has an entry.
-Opening a free place at the chosen position puts 0 there, moves the entries from there to just
-before the top position one place along, drops the entry at the top position and keeps all other
-entries.
+run), opening a free place at a chosen position puts 0 there, moves the entries from there to just
+before a top position one place along, drops the entry at the top position and keeps all other
+entries, if the top position is at or after the chosen position and the list has an entry at the top
+position.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. Opening a
 free place at a chosen position puts 0 there, moves the entries from there to just before a top

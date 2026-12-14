@@ -18,11 +18,12 @@ namespace ViSpec
 open Vi Vi.Regex
 
 /-- PRIMARY SPEC
-When the editor's search routine reports a match and its answer has at least one entry, the first
-entry holds the whole match, which starts at or after the place where the search began, does not end
-before it starts, and ends at or before the end of the stretch of memory handed to the routine
-(which can reach past the end of the line). Every entry with a start and an end lies within the
-whole match, and none ends before it starts. It does not show that the match is the right one.
+When the editor's search routine reports a match and its answer has at least one entry, the match
+never lies outside the stretch of memory handed to the routine, from the place where the search
+began: the first entry holds the whole match, which starts at or after the place where the search
+began, does not end before it starts, and ends at or before the end of that memory (which can reach
+past the end of the line). Every entry with a start and an end lies within the whole match, and none
+ends before it starts; this does not show that the match is the right one.
 
 This is about the editor's search routine: where a match it reports lies. It does not show that the
 match is the right one or ends inside the line, since the stretch of memory handed over can be
@@ -69,11 +70,11 @@ def search_match_stays_inside_text : Prop :=
      start ≤ so ∧ so ≤ eo ∧ eo ≤ subject.size ∧ so0 ≤ so ∧ eo ≤ eo0)
 
 /-- PRIMARY SPEC
-When the editor's search routine is asked for at least one entry and reports a match, the first
-entry of its answer holds the whole match, which starts at or after the place where the search
-began, does not end before it starts, and ends at or before the end of the stretch of memory handed
-to the routine (which can reach past the end of the line). It does not show that the match is the
-right one.
+When the editor's search routine is asked for at least one entry and reports a match, it always says
+where the whole match lies: the first entry of its answer holds the whole match, which starts at or
+after the place where the search began, does not end before it starts, and ends at or before the end
+of the stretch of memory handed to the routine (which can reach past the end of the line); this does
+not show that the match is the right one.
 
 This is about the editor's search routine: the whole match it reports. It does not show that the
 match is the right one or ends inside the line. If the routine is asked for at least one entry and

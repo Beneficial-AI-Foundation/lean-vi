@@ -14,12 +14,12 @@ open Vi Vi.LineTable
 
 /-- PRIMARY SPEC
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), with an entry for every line, a run of one or more lines anywhere from line 1 to the last line
-is moved behind the other lines. Only the other lines are then searched for a mark set with the `m`
-command (a bookmark), by the number it keeps, ignoring the flag the `:g` command sets on lines. A
-mark whose first line with that number comes before the run keeps its line number, one whose first
-such line comes after the run gets its line number minus the run's length, and one whose number
-belongs to a line of the run and to no other line is not found.
+run), with an entry for every line, a mark set with the `m` command (a bookmark) stays on its line
+when a run of one or more other lines anywhere from line 1 to the last line is moved behind the
+rest, which alone are then searched: if the mark is found as the first line whose entry equals the
+number it keeps, ignoring the flag the `:g` command sets on lines, its line number is unchanged if
+that line came before the run and goes down by the run's length if it came after. A mark whose
+number, ignoring that flag, belongs to a line of the run and to no other line is then not found.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
 proved that the editor's Delete command does this. A mark set with the `m` command is found as the
@@ -50,15 +50,15 @@ def model_marks_after_delete : Prop :=
 
 /-- PRIMARY SPEC
 In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), with an entry for every line, a mark set with the `m` command (a bookmark) is found by the
-number it keeps, ignoring the flag the `:g` command sets on lines, provided exactly one line holds
-that number. Exchanging two neighbouring runs of lines (either may be empty) anywhere from line 1 to
-the last line raises the mark's line number by the second run's length if its line was in the first
-run, lowers it by the first run's length if in the second, and leaves it unchanged otherwise.
-Putting in a line whose number, ignoring that flag, differs from the mark's, anywhere from line 1 to
-one after the last line, raises the mark's line number by one if its line was at or after that
-place, and leaves it unchanged otherwise. Putting in a line also needs an entry behind the last
-line, which is dropped.
+run), with an entry for every line, a mark set with the `m` command (a bookmark) stays on its line
+when two neighbouring runs of lines (either may be empty) anywhere from line 1 to the last line are
+exchanged, if exactly one line holds the number the mark keeps and is found by, ignoring the flag
+the `:g` command sets on lines: its line number goes up by the second run's length if its line was
+in the first run, down by the first run's length if in the second, and is unchanged otherwise. For
+such a mark, putting in a line whose entry, ignoring that flag, differs from the number the mark
+keeps, anywhere from line 1 to one after the last line, which needs an entry behind the last line
+and drops it, raises the mark's line number by one if its line was at or after that place, and
+leaves it unchanged otherwise.
 
 This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
 proved that the editor's commands make these changes. A mark set with the `m` command is found by

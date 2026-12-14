@@ -86,8 +86,9 @@ of the 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 four of 
 `recovery_header_user_id_read_back` and `line_position_stays_in_block`, and
 `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`, which got one more
 part each (the equality of the constants); on 13 December 2026 the description of every spec was
-rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a shorter first
-paragraph (the text `specs.csv` and the store show); the owner has not yet read the new wording.
+rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a new first paragraph
+that gives the guarantee first (the text `specs.csv` and the store show); the owner has not yet
+read the new wording.
 
 In numbers (a statistic, not a measure of what is proved): 46 specs (32 PRIMARY and 14
 SECONDARY) and 338 theorems in all; the repository's proof gate checks 336 of them (all but the
