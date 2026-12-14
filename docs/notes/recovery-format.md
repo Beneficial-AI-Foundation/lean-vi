@@ -92,6 +92,9 @@ offset      size   content
   followed by `last`), exit 0, in the reference and in the port alike.  The arithmetic
   agrees: `last` gets address 4102 + 34,000,002 = 34,004,104, i.e. block 439, offset 136,
   which is byte 891,010 of the long line.
+  **[port 1.0.1]** The port no longer follows the reference here: `putline` and `synctmp`
+  check the address against 33,554,432 (2^25) before they store, and give
+  `" Tmp file too large"` (root README, "A deliberate difference from the original").
 
 Example header **[probe]** (`od -t x1`): `1a f5 02 6b 00 00 00 00 | e9 03 00 00 |
 02 00 00 00 | 66 2e 74 78 74 00 …` and at 272: `02 00 03 00 ff ff 00 00 …`; at 4096:

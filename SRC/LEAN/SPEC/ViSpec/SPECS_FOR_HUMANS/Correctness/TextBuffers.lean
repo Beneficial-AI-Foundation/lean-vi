@@ -13,12 +13,18 @@ namespace ViSpec
 open Vi
 
 /-- PRIMARY SPEC
-The editor keeps the bytes of the line it is working on in a buffer (a stretch of memory; not one of
-vi's named buffers), with a zero byte marking the end of the text. After the editor's routine for
-storing a piece of text into this buffer has run, the buffer holds the bytes of the text at the
-front, then one zero byte as the end marker, and behind that its old contents unchanged (a position
-past the end of a buffer counts as a zero byte); and reading the text back, up to the first zero
-byte, gives exactly the text that was stored, provided the text itself contains no zero byte.
+The editor's routine stores a text into the memory that holds the line it is working on. Afterwards,
+whatever the memory held before and however long it was, it reads as the text, then a byte of value
+zero as an end marker, then at each later place what it held there before (a byte of value zero at
+or past the old memory's end). If the text contains no byte of value zero, reading the memory up to
+its first byte of value zero gives exactly the text.
+
+This is about the routine with which the editor stores a text into the memory that holds the line it
+is working on. Some changes to that memory do not go through this routine. After it has run,
+whatever the memory held before and however long it was, the memory reads as the text, then a zero
+byte (the end marker), then at each later place what it read there before (a zero byte at every
+place at or past the old memory's end). If the text contains no zero byte, reading the memory up to
+its first zero byte gives exactly the text.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -35,15 +41,19 @@ def stored_text_reads_back : Prop :=
        if j < s.size then cget s j else if j = s.size then 0 else cget img j)
 
 /-- PRIMARY SPEC
-The editor's routine for cutting a stretch out of the bytes of the current line is given a buffer (a
-stretch of memory; not one of vi's named buffers) and three positions: where the cut begins, where
-the text to keep begins again, and where that text ends. Its result holds the bytes in front of the
-first position, directly behind them the bytes from the second position up to, but not including,
-the third, and nothing after that; it is exactly as long as these two parts together. This holds
-when the first and third positions lie in the buffer or at its end and the second is not after the
-third. Separately, as a general fact about runs of bytes and not about a routine of the editor:
-splitting a run at any position in it, or at its end, and joining the two pieces again gives exactly
-the original run.
+The editor's routine that cuts a piece out of a line's bytes is given where the cut begins, where
+kept bytes begin again and where they end. If the first and third places are within the bytes or at
+their end and the second is not after the third, it returns exactly the bytes before the first place
+followed by those from the second place up to, not including, the third. Separately, and not about
+the editor, a stretch of memory split at a place within it or at its end and joined again is
+unchanged.
+
+This is about the editor's routine that cuts a piece out of a line's bytes, given three places:
+where the cut begins, where kept bytes begin again, and where they end. Whether the editor's places
+meet the conditions below is not shown. If the first and third places are within the bytes or at
+their end, and the second is not after the third, the result is exactly the bytes before the first
+place, then those from the second place up to the third, not included. Separately, not about the
+editor: a stretch of memory split at a place within it or at its end and joined again is unchanged.
 
 The statement is the conjunction of 3 parts, in this order:
 

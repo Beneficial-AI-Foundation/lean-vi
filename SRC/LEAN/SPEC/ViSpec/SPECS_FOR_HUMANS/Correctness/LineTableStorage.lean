@@ -17,11 +17,18 @@ namespace ViSpec
 open Vi Vi.LineTab
 
 /-- PRIMARY SPEC
-The editor stores its table of lines compactly, four bytes per line. Seven operations on the compact
-table (exchanging two neighbouring runs of entries, reversing a run, opening a free place, closing a
-gap, copying a run forwards, copying a run backwards, clearing the flag bit on a run) each give the
-same table, read as a list of numbers, as the same operation in the plain-list model. This holds for
-every table and every choice of positions.
+Seven routines of the editor that change its compact table of lines (its list of where each line's
+text is kept) give, for every table and all positions and counts (even past the table's end), the
+same entries as the same steps on the simplified list of lines (a plain list written for the proofs,
+which the editor does not run). This shows only that the two agree, not that either is right. The
+routines are written to exchange two neighbouring runs of entries, reverse a run, open a place
+holding 0, copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
+
+This compares seven routines of the editor that change its compact table of lines with the same
+steps on the simplified list of lines used in the proofs. It shows only that the two agree; it does
+not show that either is right. For every table and all positions, even past the table's end, both
+give the same entries. The routines are written to exchange two neighbouring runs of entries,
+reverse a run, open a place holding 0, copy a run (three ways) and clear the `:g` flag on a run.
 
 The statement is the conjunction of 7 parts, in this order:
 
@@ -57,15 +64,30 @@ def table_block_operations_match_model : Prop :=
      (clearMarks t lo hi).toArray = LineTable.clearMarks t.toArray lo hi)
 
 /-- PRIMARY SPEC
-The two look-ups in the editor's compact table of lines (for the next entry with the flag bit set,
-and for the line that carries a given storage number) give the same answers as the same look-ups in
-the plain-list model, for every table and every range. This is agreement between the two, not a
-statement that an answer lies inside the table: both read a missing entry as 0, so the look-up for a
-storage number, asked for the number 0 over a range that reaches past the end of the table, can
-answer with a position that has no entry (in an empty table it answers with the first position of
-any range that is not empty). The look-up for an entry with the flag bit set cannot do this, since a
-missing entry, read as 0, has no flag bit; this is read in the definitions and is not part of the
-statement.
+The editor's compact table of lines (its list of where each line's text is kept) has two look-up
+routines, one for the first entry carrying the flag the `:g` command sets on lines and one for the
+first entry equal to a given number ignoring that flag. For every table, range of positions (both
+ends included, even past the table's end) and number, they give the same answer, a position or none,
+as the same look-ups on the simplified list of lines (a plain list written for the proofs, which the
+editor does not run). This shows only that the two agree, not that either is right.
+
+This compares two look-up routines of the editor's compact table of lines, for the first entry with
+the `:g` flag set and for the first equal to a given number ignoring that flag, with those on the
+simplified list of lines used in the proofs. It shows only that the two agree; it does not show that
+either is right. For every table, number and range of positions (both ends included), they give the
+same answer, a position or none. Both read a missing entry as 0, so a look-up for 0 reaching past
+the table's end can give a position with no entry; whether the editor asks this is not covered.
+
+In more detail: The two look-ups in the editor's compact table of lines (for the next entry with the
+`:g` flag set, and for the first line whose storage number, the `:g` flag set aside, is a given
+number) give the same answers as the same look-ups in the simplified list of lines used in the
+proofs, for every table and every range. This is agreement between the two, not a statement that an
+answer lies inside the table: both read a missing entry as 0, so the look-up for a storage number,
+asked for the number 0 over a range that reaches past the end of the table, can answer with a
+position that has no entry (in an empty table it answers with the first position of any range that
+is not empty). The look-up for an entry with the `:g` flag set cannot do this, since a missing
+entry, read as 0, does not have the `:g` flag set; this is read in the definitions and is not part
+of the statement.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -81,13 +103,23 @@ def table_searches_match_model : Prop :=
      ft.findLine v addr d = LineTable.findLine ft.toArray v addr d)
 
 /-- PRIMARY SPEC
-Read as a list of numbers, the editor's compact table of lines behaves like the plain list: reading
-entry number i gives the list's entry i, and 0 when i is past the end (this is about the value that
-is read; the running routine also prints an error message in that case); every entry fits in four
-bytes; a table made of one number is the one-entry list of that number cut to four bytes; and adding
-a number at the end adds it, cut to four bytes, at the end of the list. The last is proved for
-tables built from an empty or a one-entry table by the table's own operations; that the editor's
-table is always of this kind is not proved.
+The editor keeps a compact table of lines (its list of where each line's text is kept), and a view
+written for the proofs shows it as a plain list of numbers. Reading an entry of the table gives the
+list's entry at that place, or 0 if there is none, and every entry of the table is below
+4,294,967,296. Making a table of one number gives a table holding just that number, and adding a
+number at the end keeps the other entries and puts the number after them, in both cases moved into
+the range 0 to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes
+0). Adding at the end is covered only for tables built from an empty table or a table of one number
+by the table's own changing routines and by adding entries that hold 0.
+
+This compares three routines of the editor's compact table of lines with the simplified list of
+lines used in the proofs: four facts only. `get!` gives the list's entry, or 0 if none (then also
+printing "index out of bounds"; whether the editor ever asks for a missing entry is not covered).
+Every entry of the table is below 4,294,967,296. `single` makes a table of one number and `push`
+adds a number at the end, the number in both moved into the range 0 to 4,294,967,295 by subtracting
+a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). The `push` fact is shown only for tables
+built from an empty table or a table of one number by the table's own changing routines and by
+adding entries that hold 0; that the editor's table is always so built is not proved.
 
 The statement is the conjunction of 4 parts, in this order:
 
@@ -106,9 +138,19 @@ def table_reads_and_appends_match_model : Prop :=
   (∀ (t : LineTab), ∀ x ∈ t.toArray, x < 2 ^ 32)
 
 /-- PRIMARY SPEC
-Storing a number in a four-byte entry of the editor's compact table and reading that entry again
-gives the number back, cut to what fits in four bytes, and does not change what is read from any
-other entry that does not overlap it, provided the entries lie inside the table's bytes.
+The editor has two routines that store a number in four consecutive bytes of memory and read four
+bytes back as a number, and its compact table of lines (its list of where each line's text is kept)
+keeps each entry this way. When the four stored bytes lie inside the memory after the store, reading
+them gives the number moved into the range 0 to 4,294,967,295 by subtracting a multiple of
+4,294,967,296 (so 4,294,967,296 becomes 0). Reading four other bytes, inside the memory before and
+after the store and sharing no position with the stored ones, gives the same as before.
+
+This is about two editor routines that store a number in four consecutive bytes of memory and read
+four bytes as a number; the compact table of lines uses them for its entries. When the four stored
+bytes lie inside the memory after the store, reading them gives the number, moved into the range 0
+to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). Reading
+four bytes inside the memory before and after the store, sharing no position with the stored ones,
+gives the same as before, wherever the store was.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -125,10 +167,18 @@ def table_entry_store_and_read : Prop :=
      rd (wr d o v) o' h = rd d o' h')
 
 /-- PRIMARY SPEC
-The routine with which the editor lays out a stretch of its compact table of lines as bytes, to be
-written into the scratch file, gives exactly the bytes that the plain-list model of the table gives
-for the same stretch, for every table and every stretch. This is a fact about the two layouts;
-nothing here is about the writing itself (the disk or the operating system).
+The editor's routine that lays out a run of entries of its compact table of lines (its list of where
+each line's text is kept) as bytes, for writing into its scratch file (the temporary file holding
+your text while you edit), gives exactly the bytes that the layout written for the simplified list
+of lines (a plain list written for the proofs, which the editor does not run) gives for the same
+entries, for every table and every run. This shows only that the two agree, not that either is
+right.
+
+This is about one routine of the editor: the one that lays out a run of entries of its compact table
+as bytes, which the editor then writes into its scratch file. It says nothing about that writing or
+the file on disk. For every table and every run, the routine gives exactly the bytes that the layout
+written for the simplified list of lines used in the proofs gives for a list holding the same
+entries. It shows only that the two agree; it does not show that either is right.
 
 For every packed table `t` and all `a n`, the pointer-block image of the packed table is the
 pointer-block image of its model: `ptrBytes t a n = TempFile.ptrBytes t.toArray a n`.

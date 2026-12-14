@@ -6,19 +6,21 @@ kinds:
 
 - 23 are about routines of the editor's core that the editor or its recovery programs run:
   byte buffers, the compact table of lines, the arithmetic and the file format of the scratch
-  (temp) file, the wrapper around the pattern engine. Five of these are stated partly with
-  definitions that exist only to state specs and that no program runs:
-  `recovery_header_roundtrip` (the reader that takes the whole information block apart),
-  `line_table_image_read_back` (the layout of the table as a plain list),
-  `line_address_roundtrip` (the packing rule of a storage number),
+  (temp) file, the wrapper around the pattern engine. Nine of these are stated partly with
+  definitions that exist only to state specs and that neither the editor nor its recovery
+  programs run: four specs of the group "Line table storage" (through the view `toArray` and the
+  plain-list model, see below), `recovery_header_roundtrip` (the reader that takes the whole
+  information block apart), `line_table_image_read_back` (the layout of the plain-list model as
+  bytes), `line_address_roundtrip` (the packing rule of a storage number),
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
   position of a storage number; the first part of each says that the block size and the step
-  with which that position is worked out are the editor's own constants). One part of `cut_and_split_keep_text` is a general fact about
-  runs of bytes, not a routine of the editor.
+  with which that position is worked out are the editor's own constants). One part of
+  `cut_and_split_keep_text` is a general fact about runs of bytes, not a routine of the editor.
 - 6 are only about the plain-list model of the table of lines, which the editor and its helper
   programs do not run (a unit test does): the groups "Line list editing" and "Marks". The group
   "Line table storage" connects the model with the compact table the editor runs, one operation
-  at a time.
+  at a time; four of its five specs do so through `toArray`, a view written for the specs that
+  shows the compact table as a plain list (`SPEC/ViSpec/Definitions/LineTabView.lean`).
 
 | Group | Specs | What they say |
 |---|---|---|
@@ -33,9 +35,10 @@ kinds:
 
 ## What is not proved (open obligations)
 
-- Tested: **that lean-vi behaves like the original Heirloom ex/vi.** This is the purpose of the
-  program. No theorem states it. The differential test campaign of the evidence repository
-  (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)
+- Tested: **that lean-vi behaves like the original Heirloom ex/vi** (since 1.0.1 with a
+  deliberate difference: root README, "A deliberate difference from the original"). This is the
+  purpose of the program. No theorem states it. The differential test campaign of the evidence
+  repository (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)
   compares the editor with the original on recorded cases (screen, output, files, exit status,
   terminal state) and on generated command sequences. This file reports no test result: which
   build the tests cover, and where their results are, is said in the README at the repository
@@ -72,26 +75,31 @@ spec. They stay PRIMARY, for these reasons:
 | `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign) and then keeps the low 15 bits; the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
 | `recovery_header_size` | `recovery_header_file_name_read_back` | The file-name spec is about one field and does not say how long the block is. This is the only spec that states the size. |
 
-Fifteen of the PRIMARY specs are conjunctions: each puts statements about one subject
-together, including pairs where the proof of one statement uses the other (what every byte of
-a buffer is after a text was stored, and reading the text back; and others). The parts of a
-conjunction are listed in the spec's docstring, and each is proved by a theorem of its own
-(column "Wraps" of `../../../DEPENDENCIES.md`). The owner approved these conjunctions
-(`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording.
-The owner reviewed the English of the 32 PRIMARY specs later, on 10 December 2026. On
-11 December 2026 the English of six of them was changed after another review
-(`recovery_header_user_id_read_back`, `recovery_header_block_number_read_back`,
-`search_match_stays_inside_text`, `search_success_reports_whole_match`,
-`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`), and the last two
-got one more part each (the equality of the constants); the owner has not yet read the new
-wording of these six.
+Fifteen of the PRIMARY specs are conjunctions: each puts statements about one subject together,
+including pairs where the proof of one statement uses the other (what every byte of a buffer is
+after a text was stored, and reading the text back; and others). The parts of a conjunction are
+listed in the spec's docstring, and each is proved by a theorem of its own (column "Wraps" of
+`../../../DEPENDENCIES.md`). The owner approved these conjunctions
+(`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording. The
+statements and their descriptions were written by an AI system. The owner reviewed the English
+of the 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 two of them
+(`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`) got one more part
+each (the equality of the constants), and on 13 December 2026 the description of every spec was
+rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a shorter first
+paragraph (the text `specs.csv` and the store show); the owner has not yet read the new wording.
 
-The definitions that exist only to state specs are in `../../Definitions/`: the plain-list
-model of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the
-reader that takes the whole recovery header apart (`Header.decode`), the packing rule of a
-storage number (`mkLine`), the file position of a storage number (`fileOff`) and a few constants
-and predicates. The editor and its helper programs do not run them (the unit test `implequiv`
-runs the list model and the view).
+In numbers (a statistic, not a measure of what is proved): 46 specs (32 PRIMARY and 14
+SECONDARY) and 338 theorems in all; the repository's proof gate checks 336 of them (all but the
+two of the unit test) and finds no axiom beyond Lean's three standard ones.
+
+The definitions that exist only to state specs are in `../../Definitions/`: the plain-list model
+of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the reader
+that takes the whole recovery header apart (`Header.decode`), the packing rule of a storage
+number (`mkLine`), the file position of a storage number (`fileOff`) and a few constants and
+predicates. One more stays in `CODE/Vi/Core/TempFile.lean`: the layout of the plain-list model
+as bytes (`TempFile.ptrBytes`; the editor writes with `LineTab.ptrBytes`). The editor and its
+helper programs do not run them (the unit test `implequiv` runs the list model, the view and
+this layout).
 
 The 14 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
 table and of the model are read and stored, how a number is stored in bytes, what the length
@@ -120,8 +128,10 @@ of a zero-terminated text is, and the check the search routine applies to a resu
 - **`@[implemented_by]`:** none in the project.
 - **`@[extern]`, `opaque`: the operating-system layer, not covered by any theorem.** 101
   declarations in `CODE/Vi/Sys.lean` (files, processes, signals, the terminal, terminfo, the
-  locale) are implemented in C in `native/lvplat.c`; five declarations in `CODE/Vi/Basic.lean`
-  implement the editor's global variables in C. The 470 functions of the editing engine are
+  locale) are implemented in C in `native/lvplat.c`; five declarations in `CODE/Vi/Basic.lean` implement the editor's global variables in C. The C
+  adapter in turn calls the terminfo library `libtinfo.so.6` (ncurses), which every executable
+  is linked with (`moreLinkArgs` in `SRC/LEAN/lakefile.lean`), to read the terminal's
+  description (`tgetent`, `tgetstr` and others). The 470 functions of the editing engine are
   declared `opaque` and linked to their Lean implementations at build time (`forward_decl` /
   `forward_impl` in `CODE/Vi/Basic.lean`), which keeps the engine's modules independent of each
   other; to the logic they are opaque. No spec mentions any of these, so no spec depends on an

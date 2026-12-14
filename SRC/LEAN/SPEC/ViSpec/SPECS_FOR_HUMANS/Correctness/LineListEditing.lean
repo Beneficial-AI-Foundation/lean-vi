@@ -15,16 +15,18 @@ namespace ViSpec
 open Vi Vi.LineTable
 
 /-- PRIMARY SPEC
-In the plain-list model of the editor's table of lines (the table holds one storage number per line
-of the file, in order; the model writes it as an ordinary list of numbers, whereas the editor itself
-stores it more compactly): moving a run of lines out of the way behind the last line, as Delete
-does, and then moving it back, as Undo does, gives exactly the original list, and a mark (a bookmark
-set on a line) that was found on a line beforehand is found on the same line afterwards. A mark is
-found on the first line, counting from line 1 to the last line, whose storage number (leaving aside
-one bit of it, the flag bit) is the number kept for the mark. This holds for every run of lines
-inside the file (the run starts at line 1 or later and does not reach past the last line; the list
-has an entry for every line). It is a fact about the two rearrangements; that the running Delete and
-Undo commands perform exactly them is not proved.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), with an entry for every line, moving a run of one or more lines anywhere from line 1 to the
+last line behind the other lines and then back gives back exactly the list as it was. A mark set
+with the `m` command (a bookmark), found as the first line whose number equals the number the mark
+keeps, ignoring the flag the `:g` command sets on lines, is found on the same line afterwards.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
+proved that the editor's Delete and Undo commands make these changes. This needs a run of one or
+more lines anywhere from line 1 to the last line and an entry in the list for every line. Moving the
+run behind the other lines and then back gives back exactly the simplified list as it was, and a
+mark set with the `m` command, found as the first line with the storage number it keeps (the `:g`
+flag set aside), is found on the same line afterwards.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -43,11 +45,18 @@ def model_undo_of_delete_restores_lines_and_marks : Prop :=
        some p)
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines: opening a free place for a new line, putting the line
-there, and then closing the place again by moving the following entries back leaves the list the
-same length, with every entry in front of the old top position as it was before. (The entry at the
-top position itself is not covered.) This holds when the place is at or before the top position and
-the top position is inside the list.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), take a chosen place at or before a top position at which the list has an entry. Moving the
+entries from the chosen place up to just before the top position one place along, putting any number
+in the freed place and moving those entries back keeps the list's length and every entry before the
+top position as it was.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. It says
+nothing about the entries from a chosen top position on, nor whether these are spare entries behind
+the last line. This needs a place at or before the top position and an entry of the list at the top
+position. Moving the entries from that place to just before the top position one place along,
+putting any number in the freed place, and moving those entries back keeps the list's length and
+every entry before the top position as it was.
 
 For `rdot ≤ top < t.size`: opening a slot at `rdot`, storing `v` there, and then copying the
 entries `rdot + 1 ..= top` down by one (delete without undo saving) gives a table of the same
@@ -60,9 +69,17 @@ def model_insert_then_delete_restores : Prop :=
     t''.size = t.size ∧ ∀ i < top, t''.getD i 0 = t.getD i 0
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines: the block swap, given three positions in rising order
-inside the list, exchanges the two neighbouring runs of entries between them and leaves everything
-before and after them unchanged.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), take three positions counted from 0, a start, a middle at or after it and an end at or after
+the middle and at most the number of entries. Exchanging the two runs between them gives the entries
+before the start, then those from the middle to just before the end, then those from the start to
+just before the middle, then those from the end on.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. Take
+three positions, counted from 0: a start, a middle at or after it, and an end at or after the middle
+and at most the number of entries. Exchanging the two runs between them gives, in order: the entries
+before the start, those from the middle to just before the end, those from the start to just before
+the middle, and those from the end on.
 
 For `lo ≤ mid ≤ hi ≤ a.size`, `rotate a lo mid hi` is `a` with the blocks `lo ..< mid` and
 `mid ..< hi` exchanged.
@@ -72,10 +89,17 @@ def model_block_swap : Prop :=
     rotate a lo mid hi = a.extract 0 lo ++ a.extract mid hi ++ a.extract lo mid ++ a.extract hi a.size
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines: opening a free place at a position puts a zero entry
-there, shifts the entries from that position up to a top position along by one, drops the entry that
-was at the top position, and leaves the rest unchanged. This holds when the position is at or before
-the top position and the top position is inside the list.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), take a chosen position and a top position at or after it at which the list has an entry.
+Opening a free place at the chosen position puts 0 there, moves the entries from there to just
+before the top position one place along, drops the entry at the top position and keeps all other
+entries.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. Opening a
+free place at a chosen position puts 0 there, moves the entries from there to just before a top
+position one place along, drops the entry at the top position (the statement does not say whether it
+is a spare one behind the last line), and keeps all other entries. This needs the top position at or
+after the chosen position and an entry of the list at the top position.
 
 For `rdot ≤ top < t.size`, `openSlot t rdot top` is `t` with a zero entry inserted at `rdot`
 and the entry at `top` dropped.

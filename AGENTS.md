@@ -46,6 +46,11 @@ apply to every later change, whoever or whatever makes it.
   that the editor does not crash: where the original, as measured, dies from a signal at a
   fixed point, it ends itself with the same signal (and where the original's behaviour is not
   stable from run to run, nothing is claimed).
+- **A deliberate difference (since 1.0.1).** Before it stores a line, or places a block of the
+  line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
+  large", where the original stores over other data in its temp file without a message (README,
+  "A deliberate difference from the original"). Keep it: do not make the editor follow the
+  original there, and do not add other differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
   module; no native code standing in for a proved definition; the unit test `implequiv`; `#print

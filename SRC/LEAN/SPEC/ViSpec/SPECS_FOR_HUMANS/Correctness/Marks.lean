@@ -13,13 +13,21 @@ namespace ViSpec
 open Vi Vi.LineTable
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines, after a run of lines is deleted (in the model: moved
-out of the way behind the last line): a mark (a bookmark set on a line) found on a line outside the
-deleted run is found on the same line (at the same line number when the line is above the run, at a
-number lowered by the count of deleted lines when it is below); and a mark on a deleted line is
-found on no line, provided no other line of the file carries the same storage number, flag bits
-aside. This holds for every run of lines inside the file, when the list has an entry for every
-line. That the running Delete command performs exactly this rearrangement is not proved.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), with an entry for every line, a run of one or more lines anywhere from line 1 to the last line
+is moved behind the other lines. Only the other lines are then searched for a mark set with the `m`
+command (a bookmark), by the number it keeps, ignoring the flag the `:g` command sets on lines. A
+mark whose first line with that number comes before the run keeps its line number, one whose first
+such line comes after the run gets its line number minus the run's length, and one whose number
+belongs to a line of the run and to no other line is not found.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
+proved that the editor's Delete command does this. A mark set with the `m` command is found as the
+first line with the storage number it keeps, the `:g` flag set aside in every comparison here. A run
+of one or more lines anywhere from line 1 to the last line, in a list with an entry for every line,
+is moved behind the other lines, which alone are searched. A mark found above the run keeps its line
+number, one found below it gets its line number minus the run's length, and one whose number belongs
+to a line of the run and to no other line is not found.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -41,24 +49,27 @@ def model_marks_after_delete : Prop :=
      findLine (rotate a a1 (a2 + 1) (dol + 1)) v 1 (dol - (a2 + 1 - a1)) = none)
 
 /-- PRIMARY SPEC
-In the plain-list model of the table of lines, a mark keeps a line's storage number without its flag
-bit and is found again as the first line of the file that carries that number; in every comparison
-named here the flag bit is left aside. After a block of lines is moved by exchanging it with the
-neighbouring block, the mark is found on the same line (at its old line number if the line is
-outside the two blocks; at a number raised by the length of the second block if it is in the first
-block, the one nearer the start of the file; and at a number lowered by the length of the first
-block if it is in the second); and after a new line is inserted, it is found on the same line (at
-its old line number if the line is above the place of insertion, one higher if it is at or below
-it). This holds provided no other line of the file carries the marked line's storage number and (for
-an insertion) the new line's storage number differs from it; the two blocks lie between line 1 and
-the last line and the list has an entry for every line; and (for an insertion) the place of
-insertion is at line 1 or later and at most one behind the last line, and the top position, whose
-entry the insertion drops, lies behind the last line and inside the list. The model keeps whole
-numbers; the editor's compact table keeps only the low four bytes of a storage number. To carry this
-over to that table, the new line's number must differ from the marked one after it is cut to four
-bytes; this spec states nothing about the compact table (for the insertion, the proofs contain the
-compact-table case, with that condition, as a theorem of its own, which is not one of the listed
-specs). That the running commands perform exactly these rearrangements is not proved.
+In the simplified list of lines (a plain list written for the proofs, which the editor does not
+run), with an entry for every line, a mark set with the `m` command (a bookmark) is found by the
+number it keeps, ignoring the flag the `:g` command sets on lines, provided exactly one line holds
+that number. Exchanging two neighbouring runs of lines (either may be empty) anywhere from line 1 to
+the last line raises the mark's line number by the second run's length if its line was in the first
+run, lowers it by the first run's length if in the second, and leaves it unchanged otherwise.
+Putting in a line whose number, ignoring that flag, differs from the mark's, anywhere from line 1 to
+one after the last line, raises the mark's line number by one if its line was at or after that
+place, and leaves it unchanged otherwise. Putting in a line also needs an entry behind the last
+line, which is dropped.
+
+This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
+proved that the editor's commands make these changes. A mark set with the `m` command is found by
+the storage number it keeps, the `:g` flag set aside in every comparison here. This needs exactly
+one line with the mark's number, an entry in the list for every line and, for putting in a line, an
+entry behind the last line, which is dropped. Exchanging two neighbouring runs of lines (either may
+be empty) anywhere from line 1 to the last line raises the mark's line number by the second run's
+length if its line was in the first run, lowers it by the first run's length if in the second, and
+leaves it unchanged otherwise. Putting in a line without the mark's number anywhere from line 1 to
+one after the last line raises the mark's line number by one if its line was at or below that place,
+and leaves it unchanged otherwise.
 
 The statement is the conjunction of 2 parts, in this order:
 

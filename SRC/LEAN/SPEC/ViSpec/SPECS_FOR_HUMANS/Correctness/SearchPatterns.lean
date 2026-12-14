@@ -11,13 +11,15 @@ namespace ViSpec
 open Vi Vi.Regex
 
 /-- PRIMARY SPEC
-Before the editor searches for a pattern, one of its routines turns the pattern into an internal
-form (programmers call this compiling the pattern); with the pattern, the editor's code hands that
-routine a set of internal switches that say how the pattern is to be treated. If the set contains a
-switch the routine does not support, the routine answers with an error instead of a compiled
-pattern, whatever the pattern is. Read in the code, not proved: the editor chooses these switches
-itself (your ignorecase setting only turns one supported switch on or off) and hands over supported
-switches only, so this error should not appear while you edit.
+The editor's routine that turns a search pattern into an internal form, given a set of switches that
+say how to treat the pattern, answers with an error whenever the set holds any switch other than the
+four it supports, whatever the pattern and the rest of its input.
+
+This is about the editor's routine that turns a search pattern into an internal form, given a set of
+switches that say how to treat the pattern. It does not cover the routine's other errors. If the set
+holds any switch other than the four the routine supports, the routine answers with an error,
+whatever the pattern and the rest of its input. Read in the code, not proved: the editor passes
+supported switches only (the `ignorecase` setting turns one of them on or off).
 
 For every environment, pattern and compile flags `cflags` with a flag outside
 `supportedCflags`, `compile` returns an error.

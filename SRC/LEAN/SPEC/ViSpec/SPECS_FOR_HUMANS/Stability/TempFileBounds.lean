@@ -14,11 +14,19 @@ namespace ViSpec
 open Vi Vi.TempFile
 
 /-- PRIMARY SPEC
-While you edit, the editor keeps your text in a scratch file divided into blocks of 2,048 bytes, and
-remembers where each line is stored by a single number. Whatever that number is, the editor's
-arithmetic turns it into a block number below 32,768 and a starting place inside the block that
-leaves at least 1,026 bytes before the block's end. This is a fact about the editor's position
-arithmetic; it does not by itself show that the editor never fails.
+The editor keeps the text of your lines in a scratch file, a temporary file made of blocks of 2,048
+bytes, and finds each line's text from a number it keeps for the line, its storage number. In the
+arithmetic it uses for this, every storage number gives a block number below 32,768 and a starting
+place from which at least 1,026 of the block's 2,048 bytes remain to its end. From 33,554,432 on,
+the block number stays below 32,768 only because it is moved into the range 0 to 32,767 by
+subtracting a multiple of 32,768 (33,554,432 gives block 0).
+
+This is about arithmetic the editor uses to find a line's text in its scratch file. It is not about
+whether the editor's storing and reading of lines succeed. For every storage number, the arithmetic
+gives a block number below 32,768 and a starting place from which at least 1,026 of the block's
+2,048 bytes remain to its end. From 33,554,432 on, the block number is below 32,768 only because the
+number divided by 1,024, rounded down, is moved into the range 0 to 32,767 by subtracting a multiple
+of 32,768 (33,554,432 gives block 0).
 
 The statement is the conjunction of 2 parts, in this order:
 
