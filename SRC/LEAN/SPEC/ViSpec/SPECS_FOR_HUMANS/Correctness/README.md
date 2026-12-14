@@ -82,9 +82,10 @@ listed in the spec's docstring, and each is proved by a theorem of its own (colu
 `../../../DEPENDENCIES.md`). The owner approved these conjunctions
 (`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording. The
 statements and their descriptions were written by an AI system. The owner reviewed the English
-of the 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 two of them
-(`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`) got one more part
-each (the equality of the constants), and on 13 December 2026 the description of every spec was
+of the 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 four of them changed:
+`recovery_header_user_id_read_back` and `line_position_stays_in_block`, and
+`line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`, which got one more
+part each (the equality of the constants); on 13 December 2026 the description of every spec was
 rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a shorter first
 paragraph (the text `specs.csv` and the store show); the owner has not yet read the new wording.
 

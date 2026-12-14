@@ -36,6 +36,25 @@ on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.j
   the 1.0.0 release archive were built
   again with the same hashes, and both passed the whole corpus there.
 
+**A hangup or termination signal while the cursor is still on a changed line.** The recorded
+cases include it, recorded from the original, and 1.0.1 passes them. Because they record what
+the original does, this shows that 1.0.1 has the same gap, not that the gap is absent. Among
+them: `REC.SIG.TERM_VI_OPEN_LINE` (a new line still being typed at a termination signal comes
+back empty), `REC.SIG.HUP_UNNAMED` (a new line ended with Esc, the cursor still on it, comes
+back empty), `REC.SIG.HUP_VI_INSERT` and `REC.SIG.HUP_VI_INSERT_ONLY` (text being typed into an
+existing line is left out, and with no other change no copy is made),
+`CAL.VI.SIGHUP.UNCOMMITTED_LINE` (`x`, then a hangup: no copy), `CAL.MUT.PRESERVE.KILL` (`x`,
+then `:preserve`: the change is kept) and `CAL.REC.SIGHUP_RECOVER` (the line left with `j`
+before the hangup: kept). Separate runs on 14 December 2026 (a hangup only; one run of each
+case, on a file of two lines, each editor run as user 0 inside a private namespace, recovery
+with `ex -r`) found the same on the original and on 1.0.1: after `o` and a new line still being
+typed, or typed and ended with Esc without leaving it, the new line came back empty; after
+leaving it with `j`, in full; with text still being typed at the end of an existing line as the
+only change, no copy was made, and `ex -r` answered "File not found". Two outside tests of 1.0.0
+(13 December 2026, and GitHub issue 1 of this repository on 14 December 2026) found the same,
+also for a termination signal, and found that `:preserve` keeps the change; the second also for
+changes made with `cw`, `x` and `A`.
+
 A test covers the cases it runs and nothing else.
 
 What the tests leave out:
@@ -61,15 +80,6 @@ What the tests leave out:
   the original had given no answer after 2 minutes when it was stopped, and lean-vi 1.0.1 gave
   the message at once and left the line as it was. On others, the register records, lean-vi
   gives the result that the original gives when it has enough time and memory;
-* a hangup or termination signal while the cursor is still on a changed line: the recorded case
-  `REC.SIGHUP_RECOVER` leaves the line (`j`) before the hangup. Run separately on 14 December
-  2026 (one run of each case, on a file of two lines, each editor run as user 0 inside a private
-  namespace), the original and 1.0.1 behaved the same: after `o` and a new line still being
-  typed, or typed and ended with Esc without leaving it, `vi -r` gave the new line back empty;
-  after leaving it with `j`, in full; with text still being typed at the end of an existing line
-  as the only change, no copy was made, and `ex -r` answered "File not found". Two outside tests
-  of 1.0.0 (13 and 14 December 2026) found the same, also for a termination signal and for
-  changes made with `cw`, `x` and `A`, and found that `:preserve` keeps the change;
 * everything outside one platform and one build of the original (Ubuntu 24.04, x86-64, one
   unprivileged user, the terminals of the corpus).
 

@@ -104,13 +104,13 @@ What is not proved:
   crashes is not proved and not true: where the original, as measured, dies from a signal at a
   fixed point, lean-vi ends itself with the same signal.
 
-The statements and their descriptions were written by an AI system and checked against the
-statements by AI reviewers. The owner reviewed the descriptions of the 32 statements above on 10
-December 2026, but not yet the changes since (two statements got one more part each on 11
-December; all descriptions were reworded on 13 and 14 December). The category READMEs in
-`SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what is open; the Correctness
-README also lists what the proofs trust and leave out (among it the C adapter to the operating
-system), and `docs/PROOFS.md` gives the proofs in detail.
+The statements and their descriptions were written by an AI system; AI reviewers checked each
+description against its statement. The owner reviewed the descriptions of the 32 statements
+above on 10 December 2026, but not yet the changes since (four statements changed on 11
+December, two of them by one more part; all descriptions were reworded on 13 and 14 December).
+The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what is
+open; the Correctness README also lists what the proofs trust and leave out (among it the C
+adapter to the operating system), and `docs/PROOFS.md` gives the proofs in detail.
 
 ## A deliberate difference from the original
 
@@ -143,11 +143,12 @@ in the code: two checks in `SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the m
   still wrote every line correctly; 1.0.1 writes an empty line in place of the refused one.
 
 24 boundary cases were run, with `ex` reading its commands from a pipe (not `vi` on a terminal).
-In the seven where nothing is stored at 33,554,432 or more, the three editors behaved the same,
-except in `ex -r`: in the six tests that tried it, none got the whole text back, and the text
-lean-vi recovered held lines or bytes that were not in the file.
-[`docs/TESTING.md`](docs/TESTING.md) gives every case, the build it ran on and how the fault was
-found.
+In the seven where nothing is stored at 33,554,432 or more, the three editors (the original,
+1.0.0 and 1.0.1) behaved the same, except in the one of them that recovers with `ex -r`. In the
+six tests that tried `ex -r` (that one and five that store past the limit), none of the three
+got the whole text back, and where lean-vi recovered text, it held lines or bytes that were not
+in the file. [`docs/TESTING.md`](docs/TESTING.md) gives these results in more detail, the builds
+they ran on and how the fault was found.
 
 ## What is only tested
 
@@ -223,16 +224,17 @@ text you are editing in a scratch file in the directory named by its `directory`
 (`/var/tmp` unless you set it). When a hangup or termination signal ends it while the buffer has
 changes that were not written, or on `:preserve`, it has its helper program write a recovery
 copy to `/var/preserve`; the helper then tries to send you a mail about it with `/bin/mail`, as
-the original's does. On a system without that program, the shell's message "sh: 1: /bin/mail:
-not found" appears on the screen; the copy is still made. When nothing is unwritten, a signal
-makes no copy. As in the original, the copy leaves out a change to the line the cursor is still
-on: after a hangup while you type a new line, or after Esc without leaving it, `vi -r` gives
-that line back empty, and if the only unwritten change is to an existing line the cursor is
-still on, no copy is made at all. Leave the line first (for example with `j`), or use
-`:preserve`, to keep the change. This was measured on the original and on 1.0.1 alike (14
-December 2026) and by two outside tests of 1.0.0; the recorded test cases did not cover it
-(`docs/TESTING.md`). A buffer with no lines is not written to the scratch file, so `:preserve`
-in a new, empty buffer answers "Preserve failed!".
+the original's does. On a system without that program, the shell prints an error on the screen
+(on Debian and Ubuntu: "sh: 1: /bin/mail: not found"); the copy is still made. When nothing is
+unwritten, a signal makes no copy. As in the original, the copy made at a hangup or termination
+signal leaves out a change to the line the cursor is still on: after a hangup while you type a
+new line, or after Esc without leaving it, `vi -r` gives that line back empty, and if the only
+unwritten change is to an existing line the cursor is still on, no copy is made at all. Leave
+the line first (for example with `j`), or use `:preserve`, to keep the change. The recorded test
+cases, which record what the original does, include this for a hangup and for a termination
+signal, and 1.0.1 passes them; separate runs on 14 December 2026 and two outside tests of 1.0.0
+found the same (`docs/TESTING.md`). A buffer with no lines is not written to the scratch file,
+so `:preserve` in a new, empty buffer answers "Preserve failed!".
 
 ## Build
 
