@@ -643,6 +643,12 @@ theorem ptrBytes_eq (t : LineTab) (a n : Nat) : ptrBytes t a n = TempFile.ptrByt
     simp only [ByteArray.getElem_eq_getElem_data, Array.getElem_ofFn]
     rw [toUInt8_shr _ _ (by omega)]
 
+/-- The bytes `LineTab.ptrBytes` lays out (the routine `synctmp` calls), read back with `ptrAt`
+(the reader of `Exrecover.lineAt`), are the entries of the table. -/
+theorem ptrAt_ptrBytes_getD (t : LineTab) (a n k : Nat) (hk : k < n) :
+    ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0 := by
+  rw [ptrBytes_eq, TempFile.ptrAt_ptrBytes _ _ _ _ hk, getD_toArray, Nat.mod_eq_of_lt (getD_lt _ _)]
+
 /-! ### Mark-bit scans -/
 
 theorem usize_add4 {o lim : USize} (h : o.toNat + 4 ≤ lim.toNat) : (o + 4).toNat = o.toNat + 4 := by

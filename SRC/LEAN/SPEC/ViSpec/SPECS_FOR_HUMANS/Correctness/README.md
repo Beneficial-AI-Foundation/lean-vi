@@ -1,37 +1,34 @@
 # Correctness
 
-**Proved here:** 29 specs in 8 groups. Most of them state several facts about one subject (a
+**Proved here:** 26 specs in 7 groups. Half of them state several facts about one subject (a
 spec's docstring lists its parts). All of them are about pure functions, and they are of two
 kinds:
 
-- 23 are about routines of the editor's core that the editor or its recovery programs run:
+- 20 are about routines of the editor's core that the editor or its recovery programs run:
   byte buffers, the compact table of lines, the arithmetic and the file format of the scratch
-  (temp) file, the wrapper around the pattern engine. Nine of these are stated partly with
+  (temp) file. Seven of these are stated partly with
   definitions that exist only to state specs and that neither the editor nor its recovery
-  programs run: four specs of the group "Line table storage" (through the view `toArray` and the
-  plain-list model, see below), `recovery_header_roundtrip` (the reader that takes the whole
-  information block apart), `line_table_image_read_back` (the layout of the plain-list model as
-  bytes), `line_address_roundtrip` (the packing rule of a storage number),
+  programs run: three specs of the group "Line table storage" (through the view `toArray` and
+  the plain-list model, see below), `recovery_header_roundtrip` (the reader that takes the whole
+  information block apart), `line_address_roundtrip` (the packing rule of a storage number),
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
   position of a storage number; the first part of each says that the block size and the step
-  with which that position is worked out are the editor's own constants). One part of
-  `cut_and_split_keep_text` is a general fact about runs of bytes, not a routine of the editor.
+  with which that position is worked out are the editor's own constants).
 - 6 are only about the plain-list model of the table of lines, which the editor and its helper
   programs do not run (a unit test does): the groups "Line list editing" and "Marks". The group
   "Line table storage" connects the model with the compact table the editor runs, one operation
-  at a time; four of its five specs do so through `toArray`, a view written for the specs that
+  at a time; three of its four specs do so through `toArray`, a view written for the specs that
   shows the compact table as a plain list (`SPEC/ViSpec/Definitions/LineTabView.lean`).
 
 | Group | Specs | What they say |
 |---|---|---|
-| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `recovery_header_size`, `line_table_image_read_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file is 2,072 bytes and loses nothing (for well-formed contents); each field is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a stretch of the table of lines as the plain-list model lays it out, and the text of a line stored in one block, are read back as written. |
-| Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte; and a run of bytes split in two and joined again is the same run (a general fact, not a routine of the editor). |
+| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `saved_line_table_reads_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file loses nothing (for well-formed contents); each field is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a run of entries of the compact table, laid out as bytes by the editor's own routine, is read back entry by entry by the reader `exrecover` runs; and the text of a line stored in one block is read back as written. |
+| Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte. |
 | Line list editing (`LineListEditing.lean`) | `model_undo_of_delete_restores_lines_and_marks`, `model_insert_then_delete_restores`, `model_block_swap`, `model_open_slot` | In the plain-list model of the table of lines: Delete followed by Undo restores the list and the marks; opening a place and closing it again restores the entries in front of it; what the block swap and the opening of a place do. |
 | Marks (`Marks.lean`) | `model_marks_after_delete`, `model_marks_follow_moved_and_inserted_lines` | In the plain-list model: where the look-up of a mark lands after a delete, a move or an insertion. |
-| Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read`, `table_saved_image_matches_model` | Each operation of the compact table the editor runs gives the same result as the operation of the plain-list model. |
+| Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read` | Each operation of the compact table the editor runs gives the same result as the operation of the plain-list model. |
 | Temp file addresses (`TempFileAddresses.lean`) | `line_address_roundtrip`, `line_address_mark_bit_irrelevant`, `line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block` | Packing and unpacking of a line's storage number; in the arithmetic, the places worked out for lines stored one after the other do not overlap, and the place worked out for the continuation of a long line is the start of the next block. Arithmetic only: that the editor stores lines this way is not proved. |
 | Fast routines (`FastRoutines.lean`) | `fast_routines_equal_simple_definitions` | Three fast routines the compiled editor runs are equal to their simple definitions. |
-| Search patterns (`SearchPatterns.lean`) | `unsupported_pattern_options_rejected` | The routine that turns a pattern into its internal form (compiles it) answers with an error when the set of internal switches it is handed contains one it does not support. Read in the code, not proved: the editor chooses these switches itself (the `ignorecase` option only turns one supported switch on or off) and hands over supported switches only. |
 
 ## What is not proved (open obligations)
 
@@ -66,30 +63,47 @@ kinds:
 
 ## Promoted specs
 
-SpecGraph reports seven specs of the group "Recovery file" as used by the proof of another
+SpecGraph reports six specs of the group "Recovery file" as used by the proof of another
 spec. They stay PRIMARY, for these reasons:
 
 | Promoted spec | Used by | Why it stays PRIMARY |
 |---|---|---|
 | `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block; the reader of the block numbers with a sign is run by `expreserve` only). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit; the spec about the user's ID has no condition and says what is read back for every number). |
 | `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign) and then keeps the low 15 bits; the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
-| `recovery_header_size` | `recovery_header_file_name_read_back` | The file-name spec is about one field and does not say how long the block is. This is the only spec that states the size. |
 
-Fifteen of the PRIMARY specs are conjunctions: each puts statements about one subject together,
+Fourteen of the PRIMARY specs are conjunctions: each puts statements about one subject together,
 including pairs where the proof of one statement uses the other (what every byte of a buffer is
 after a text was stored, and reading the text back; and others). The parts of a conjunction are
 listed in the spec's docstring, and each is proved by a theorem of its own (column "Wraps" of
 `../../../DEPENDENCIES.md`). The owner approved these conjunctions
 (`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording. The
 statements and their descriptions were written by an AI system. The owner reviewed the English
-of the 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 two of them
+of the then 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 two of them
 (`line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`) got one more part
 each (the equality of the constants), and on 13 December 2026 the description of every spec was
 rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a shorter first
-paragraph (the text `specs.csv` and the store show); the owner has not yet read the new wording.
+paragraph (the text `specs.csv` and the store show).
 
-In numbers (a statistic, not a measure of what is proved): 46 specs (32 PRIMARY and 14
-SECONDARY) and 338 theorems in all; the repository's proof gate checks 336 of them (all but the
+A review on 14 December 2026 went through the 32 reworded specs one by one
+(`docs/notes/spec-review-decisions.md` at the repository root says what was decided for each).
+It kept 24 as they were and changed the rest:
+
+- `search_success_reports_whole_match` became the third part of `search_match_stays_inside_text`
+  (Stability); nothing was dropped.
+- `saved_line_table_reads_back` is new. It is proved from `line_table_image_read_back` and
+  `table_saved_image_matches_model`, which were PRIMARY and are SECONDARY now, with their
+  statements unchanged.
+- `recovery_header_size` is SECONDARY now (the proof of `recovery_header_file_name_read_back`
+  uses it); its statement is unchanged.
+- `cut_and_split_keep_text` lost its third part, a general fact about runs of bytes (splitting a
+  run in two and joining the pieces gives the run back). The theorem is still proved
+  (`Vi.extract_split`).
+- `line_position_stays_in_block` (Stability) and `unsupported_pattern_options_rejected` are no
+  longer specs. Their theorems are still proved (`Vi.TempFile.lineBlock_lt`,
+  `Vi.TempFile.nleft_bounds`, `Vi.Regex.compile_unsupported`), but nothing is listed for them.
+
+In numbers (a statistic, not a measure of what is proved): 44 specs (27 PRIMARY and 17
+SECONDARY) and 337 theorems in all; the repository's proof gate checks 335 of them (all but the
 two of the unit test) and finds no axiom beyond Lean's three standard ones.
 
 The definitions that exist only to state specs are in `../../Definitions/`: the plain-list model
@@ -101,9 +115,12 @@ as bytes (`TempFile.ptrBytes`; the editor writes with `LineTab.ptrBytes`). The e
 helper programs do not run them (the unit test `implequiv` runs the list model, the view and
 this layout).
 
-The 14 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
+The 17 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
 table and of the model are read and stored, how a number is stored in bytes, what the length
-of a zero-terminated text is, and the check the search routine applies to a result.
+of a zero-terminated text is, the check the search routine applies to a result, the length of
+the information block of the scratch file (2,072 bytes), and the two steps from which
+`saved_line_table_reads_back` is proved (the layout of the plain-list model as bytes is read
+back as the list's entries; the editor's own layout routine gives the same bytes).
 
 ## What the proofs trust
 
@@ -136,18 +153,16 @@ of a zero-terminated text is, and the check the search routine applies to a resu
   `forward_impl` in `CODE/Vi/Basic.lean`), which keeps the engine's modules independent of each
   other; to the logic they are opaque. No spec mentions any of these, so no spec depends on an
   assumption about them, and no spec says anything about them either. (The English of
-  `search_match_stays_inside_text` and of `search_success_reports_whole_match` names the
-  editor's own searches, which hand the search routine an interrupt probe implemented in C.
-  Both specs hold for every probe, that one included, and say nothing about what the probe
-  does.)
+  `search_match_stays_inside_text` speaks of the editor's search routine; the editor's own
+  searches hand that routine an interrupt probe implemented in C. The spec holds for every
+  probe, that one included, and says nothing about what the probe does.)
 - **`unsafe`:** none. **`partial`:** 51 functions of the engine and of the pattern engine. No
-  spec states anything about a `partial` function itself. Four specs are about routines whose
-  definitions call `partial` functions (the pattern compiler and the matcher):
-  `search_match_stays_inside_text` and `search_success_reports_whole_match` (Stability),
-  `unsupported_pattern_options_rejected` and the SECONDARY `search_result_passes_check`. To the
-  logic the result of a `partial` function is an unknown value of its type: these four specs
+  spec states anything about a `partial` function itself. Two specs are about a routine whose
+  definition calls `partial` functions (the matcher): `search_match_stays_inside_text`
+  (Stability) and the SECONDARY `search_result_passes_check`. To the
+  logic the result of a `partial` function is an unknown value of its type: these two specs
   hold whatever it is, so they say nothing about
-  what the compiler or the matcher computes, and nothing about whether the call returns.
+  what the matcher computes, and nothing about whether the call returns.
 - **The unit test `implequiv`** (`Tests/ImplEquiv.lean`, run by `SRC/scripts/proofs-check.sh`)
   compares the compiled table and string routines with their specifications on generated
   inputs. It is a test beside the proofs, not a premise of them.

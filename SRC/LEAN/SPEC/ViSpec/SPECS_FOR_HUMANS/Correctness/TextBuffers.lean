@@ -5,9 +5,8 @@ import CODE.Vi.Core.Bytes
 
 The editor works on the current line in a buffer of bytes (a stretch of memory; not one of vi's
 named buffers), in which a piece of text ends with a zero byte.  The specs of this group describe
-two small routines of the editor (storing a piece of text into a buffer, and cutting a stretch
-out of a buffer) and one general fact about runs of bytes (splitting a run in two and joining the
-pieces gives the run back), which is not about a routine of the editor.
+two small routines of the editor: storing a piece of text into a buffer, and cutting a stretch
+out of a buffer.
 -/
 namespace ViSpec
 open Vi
@@ -44,23 +43,19 @@ def stored_text_reads_back : Prop :=
 The editor's routine that cuts a piece out of a line's bytes is given where the cut begins, where
 kept bytes begin again and where they end. If the first and third places are within the bytes or at
 their end and the second is not after the third, it returns exactly the bytes before the first place
-followed by those from the second place up to, not including, the third. Separately, and not about
-the editor, a stretch of memory split at a place within it or at its end and joined again is
-unchanged.
+followed by those from the second place up to, not including, the third.
 
 This is about the editor's routine that cuts a piece out of a line's bytes, given three places:
 where the cut begins, where kept bytes begin again, and where they end. Whether the editor's places
 meet the conditions below is not shown. If the first and third places are within the bytes or at
 their end, and the second is not after the third, the result is exactly the bytes before the first
-place, then those from the second place up to the third, not included. Separately, not about the
-editor: a stretch of memory split at a place within it or at its end and joined again is unchanged.
+place, then those from the second place up to the third, not included.
 
-The statement is the conjunction of 3 parts, in this order:
+The statement is the conjunction of 2 parts, in this order:
 
 1. For `d ≤ b.size` and `src ≤ e ≤ b.size`, byte `j` of `cutOut b d src e` is byte `j` of `b` for `j
    < d`, byte `src + (j - d)` of `b` for `d ≤ j < d + (e - src)`, and NUL behind that.
 2. For `d ≤ b.size` and `src ≤ e ≤ b.size`, `cutOut b d src e` has `d + (e - src)` bytes.
-3. For `i ≤ b.size`, the bytes of `b` before `i` followed by the bytes from `i` on are `b`.
 -/
 def cut_and_split_keep_text : Prop :=
   (∀ (b : ByteArray) {d src e : Nat} (_hd : d ≤ b.size) (_hs : src ≤ e) (_he : e ≤ b.size)
@@ -68,8 +63,6 @@ def cut_and_split_keep_text : Prop :=
      cget (cutOut b d src e) j =
        if j < d then cget b j else if j < d + (e - src) then cget b (src + (j - d)) else 0) ∧
   (∀ (b : ByteArray) {d src e : Nat} (_hd : d ≤ b.size) (_hs : src ≤ e) (_he : e ≤ b.size),
-     (cutOut b d src e).size = d + (e - src)) ∧
-  (∀ (b : ByteArray) {i : Nat} (_hi : i ≤ b.size),
-     b.extract 0 i ++ b.extract i b.size = b)
+     (cutOut b d src e).size = d + (e - src))
 
 end ViSpec

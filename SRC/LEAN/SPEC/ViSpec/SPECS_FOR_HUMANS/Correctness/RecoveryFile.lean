@@ -1,5 +1,6 @@
 import CODE.Vi.CStr
 import CODE.Vi.Core.TempFile
+import CODE.Vi.Core.LineTab
 import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.HeaderWellFormed
 /-!
@@ -10,9 +11,10 @@ recovered later (`vi -r`).  The file begins with an information block (the heade
 the editor's table of line positions and the text of the lines.  The specs of this group say
 that the routines which write these pieces and the routines which read them back agree.  They
 are about the conversion routines only: not about the disk, the operating system or a damaged
-file.  For the table of line positions the layout routine of this group is the plain-list
-model's, which the editor does not run; `table_saved_image_matches_model` (Line table storage)
-says that the editor's own routine gives the same bytes.
+file.  For the table of line positions, `saved_line_table_reads_back` is about the editor's own
+layout routine and the reader of `exrecover`; it is proved from two SECONDARY specs
+(`SECONDARY_SPECS/SavedLineTable.lean`).  The length of the information block is the SECONDARY
+spec `recovery_header_size`.
 -/
 namespace ViSpec
 open Vi Vi.TempFile Vi.Header
@@ -189,42 +191,21 @@ def recovery_header_file_name_read_back : Prop :=
     savedfileOf (encode h) = cstr h.Savedfile
 
 /-- PRIMARY SPEC
-One of the editor's routines builds the information block at the start of its scratch file (the
-temporary file holding your text while you edit), and whatever is put in, it builds exactly 2,072
-bytes, a little more than one block of 2,048 bytes.
+The editor's routine lays out a run of entries of its compact table of lines (its list of where
+each line's text is kept) as bytes, four per entry, for writing into its scratch file (the
+temporary file holding your text while you edit). Reading any entry of that layout with the
+routine the recovery program `exrecover` uses gives the table's entry at the same place, or 0
+past the table's end.
 
-This is about one routine of the editor: the one that builds the information block at the start of
-its scratch file. It says only how long the result is, not that everything put in fits or can be
-read back, and nothing about the file on disk. Whatever is put in, the routine builds exactly 2,072
-bytes, more than one block (2,048 bytes). Read in the code, not proved: a file name longer than 256
-bytes is cut off at 256 bytes.
+Not covered: the writing itself and the file on disk. Read in the code, not proved: `synctmp`
+calls this layout routine and `exrecover` this reader.
 
-For every header `h`, `(encode h).size = SIZE` (2072, `sizeof (struct header)`).
+For `k < n`, `ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0`. Proved from
+`table_saved_image_matches_model` and `line_table_image_read_back`.
 -/
-def recovery_header_size : Prop :=
-  ∀ (h : Header), (encode h).size = SIZE
-
-/-- PRIMARY SPEC
-When a run of entries of the simplified list of lines (a plain list written for the proofs, which
-the editor does not run) is laid out as bytes, four per entry, reading any one of them back as a
-number from 0 to 4,294,967,295 gives the list's entry at the same place (0 past the list's end),
-moved into that range by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0).
-
-This is about the simplified list of lines used in the proofs, not the editor's own table; that the
-editor's compact table gives the same bytes is `table_saved_image_matches_model`. It says nothing
-about the file on disk. When a run of places of the list is laid out as four-byte numbers, reading
-any one of them without a sign, as the recovery program `exrecover` first does, gives the list's
-entry at that place (0 where the list has ended), moved into the range 0 to 4,294,967,295 by
-subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0), as only four bytes are kept.
-
-For `k < n`, entry `k` of the pointer-block image `TempFile.ptrBytes ft a n` of the list `ft` (its
-entries `a ..< a + n`) reads back with `ptrAt` (the reader of `Exrecover.lineAt`) as the low 32 bits
-of list entry `a + k`, 0 past the end.  `synctmp` calls `LineTab.ptrBytes`, not this function;
-`table_saved_image_matches_model` says that the two give the same bytes.
--/
-def line_table_image_read_back : Prop :=
-  ∀ (ft : Array Nat) (a n k : Nat) (_hk : k < n),
-    ptrAt (ptrBytes ft a n) k = ft.getD (a + k) 0 % 2 ^ 32
+def saved_line_table_reads_back : Prop :=
+  ∀ (t : LineTab) (a n k : Nat) (_hk : k < n),
+    ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0
 
 /-- PRIMARY SPEC
 Suppose a line's text (what comes before its first newline or byte of value zero, or all of it if

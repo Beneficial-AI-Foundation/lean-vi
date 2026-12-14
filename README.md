@@ -16,21 +16,20 @@ Linux x86-64 only.
 
 ## What is proved
 
-**Lean checks 32 statements: about some of lean-vi's internal routines (pieces of the program)
+**Lean checks 27 statements: about some of lean-vi's internal routines (pieces of the program)
 and arithmetic, and about a simplified model of its list of lines written for the proofs.**
 [`specs.csv`](specs.csv) gives each in plain words, and the files under
 `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` give the exact statements. All are about computations
 that use no files, no terminal and no operating system, and none is about an editing command as
 a whole:
 
-* 26 are about routines that the editor or its recovery programs run, including the arithmetic
-  the editor uses to find each line's text in its scratch file. Nine of these are stated partly
+* 21 are about routines that the editor or its recovery programs run, including the arithmetic
+  the editor uses to find each line's text in its scratch file. Seven of these are stated partly
   with definitions written only for the proofs, which neither the editor nor its recovery
-  programs run: five with a reading that takes the whole information block of the scratch file
-  apart, a layout of the simplified list of lines as bytes, or the rules that pack a line's
-  storage number and give its place in the file; four by comparing the editor's table of lines
-  with the simplified list through a view of the table written for the proofs. One part of
-  another of the 26 is a general fact about runs of bytes.
+  programs run: four with a reading that takes the whole information block of the scratch file
+  apart, or the rules that pack a line's storage number and give its place in the file; three
+  by comparing the editor's table of lines with the simplified list through a view of the table
+  written for the proofs.
 * 6 are only about the simplified list of lines, which the editor does not run.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
@@ -38,30 +37,27 @@ that the running editor always meets them. Stability and Correctness below are t
 category names: a count says how many statements are filed there, not how much of the editor
 they cover.
 
-**Stability (3)**
+**Stability (1)**
 
-* *Temp file bounds (1):* in the arithmetic the editor uses to find a line's text, every
-  storage number (the number it keeps for each line) gives a block number below 32,768 and a
-  starting place with at least 1,026 bytes left in its 2,048-byte block. From 33,554,432 on,
-  the block number stays below 32,768 only because it starts again from 0, so this does not
-  keep text from being stored over other text (see "A deliberate difference from the
-  original").
-* *Search result bounds (2):* when the editor's search routine reports a match and its answer
-  has at least one entry, the first entry (the place it reports for the whole match) lies
-  between the place where the search began and the end of the memory handed to the routine,
-  which can reach past the end of the line. Not proved: that the match is the right one.
+* *Search result bounds (1):* when the editor's search routine reports a match, the first entry
+  of its answer (the place it reports for the whole match) lies between the place where the
+  search began and the end of the memory handed to the routine, which can reach past the end
+  of the line. That entry is always there when the routine was asked for at least one, and
+  every group of the pattern that is reported lies inside the whole match. Not proved: that
+  the match is the right one.
 
-**Correctness (29, of them 6 only about the simplified list of lines)**
+**Correctness (26, of them 6 only about the simplified list of lines)**
 
-* *Recovery file (10):* the information block that the editor builds at the start of its
-  scratch file is always 2,072 bytes long. The time, the user's ID number, the number of lines,
-  the file's name and the list of block numbers read back from it as they were put in, each
+* *Recovery file (9):* from the information block that the editor builds at the start of its
+  scratch file, the time, the user's ID number, the number of lines, the file's name and the
+  list of block numbers read back as they were put in, each
   within the range its description names (for example, a user's ID from 0 to 4,294,967,295,
   and a name shorter than 256 bytes, read up to its first byte of value zero). One of these
   statements uses a reading written only for the proofs and does not cover the block the
-  running editor builds. Two more are about laying out the simplified list of lines as bytes,
-  and about finding the end marker (a byte of value zero) behind a line's text. Not proved:
-  that recovering your text with `ex -r` works.
+  running editor builds. Two more: a run of entries of the editor's table of lines, laid out
+  as bytes for the scratch file, reads back entry by entry with the routine the recovery
+  program uses; and finding the end marker (a byte of value zero) behind a line's text. Not
+  proved: the writing of the file, and that recovering your text with `ex -r` works.
 * *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
   the memory holding the line being edited, and cutting a piece out of a line's bytes, give
   exactly the bytes their descriptions name.
@@ -70,7 +66,7 @@ they cover.
   list, three basic steps rearrange the entries as described, and the descriptions say where a
   mark set with `m` (a bookmark) is found, or that it is not found, after lines are moved or
   put in. Not proved: that the editor's commands take these steps.
-* *Line table storage (5):* the editor's compact table of lines (its list of where each line's
+* *Line table storage (4):* the editor's compact table of lines (its list of where each line's
   text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
   give the same results as the same steps on the simplified list (adding at the end: only for
   tables built by the table's own routines, and a larger number added is moved into that
@@ -85,10 +81,6 @@ they cover.
   is below 32,768. Not proved: that the editor stores lines this way.
 * *Fast routines (1):* for three jobs, a routine written to run faster gives the same result as
   the simple definition, for every input. This does not show that either is right.
-* *Search patterns (1):* the routine that turns a search pattern into the form the search uses
-  refuses any switch (a setting that says how to read the pattern) other than the four it
-  supports. The editor itself hands it supported switches only (read in the code, not proved;
-  Correctness README).
 
 **Security (0) and Privacy (0):** nothing is proved.
 
@@ -105,9 +97,13 @@ What is not proved:
   fixed point, lean-vi ends itself with the same signal.
 
 The statements and their descriptions were written by an AI system and checked against the
-statements by AI reviewers. The owner reviewed the descriptions of the 32 statements above on 10
-December 2026, but not yet the changes since (two statements got one more part each on 11
-December; all descriptions were reworded on 13 and 14 December). The category READMEs in
+statements by AI reviewers. The owner reviewed the descriptions of the then 32 statements on 10
+December 2026; two statements got one more part each on 11 December, and all descriptions were
+reworded on 13 and 14 December. A review on 14 December 2026 went through the 32 reworded
+statements one by one and left the 27 above: 24 stayed as they were, five were taken off this
+list (two are no longer listed at all, three are helper statements now), two were merged into
+one, one lost a part, and one was added (`docs/notes/spec-review-decisions.md`). The category
+READMEs in
 `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what is open; the Correctness
 README also lists what the proofs trust and leave out (among it the C adapter to the operating
 system), and `docs/PROOFS.md` gives the proofs in detail.

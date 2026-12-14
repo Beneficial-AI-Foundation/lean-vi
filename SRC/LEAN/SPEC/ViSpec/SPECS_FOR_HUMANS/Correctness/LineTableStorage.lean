@@ -1,8 +1,6 @@
 import CODE.Vi.Core.LineTab
 import SPEC.ViSpec.Definitions.LineListModel
 import SPEC.ViSpec.Definitions.LineTabView
-import CODE.Vi.Core.TempFile
-import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.ReachableTable
 /-!
 # Line table storage
@@ -165,25 +163,5 @@ def table_entry_store_and_read : Prop :=
   (∀ (d : ByteArray) (o o' v : Nat) (_ho : o' + 4 ≤ o ∨ o + 4 ≤ o')
      (h : o' + 3 < (wr d o v).size) (h' : o' + 3 < d.size),
      rd (wr d o v) o' h = rd d o' h')
-
-/-- PRIMARY SPEC
-The editor's routine that lays out a run of entries of its compact table of lines (its list of where
-each line's text is kept) as bytes, for writing into its scratch file (the temporary file holding
-your text while you edit), gives exactly the bytes that the layout written for the simplified list
-of lines (a plain list written for the proofs, which the editor does not run) gives for the same
-entries, for every table and every run. This shows only that the two agree, not that either is
-right.
-
-This is about one routine of the editor: the one that lays out a run of entries of its compact table
-as bytes, which the editor then writes into its scratch file. It says nothing about that writing or
-the file on disk. For every table and every run, the routine gives exactly the bytes that the layout
-written for the simplified list of lines used in the proofs gives for a list holding the same
-entries. It shows only that the two agree; it does not show that either is right.
-
-For every packed table `t` and all `a n`, the pointer-block image of the packed table is the
-pointer-block image of its model: `ptrBytes t a n = TempFile.ptrBytes t.toArray a n`.
--/
-def table_saved_image_matches_model : Prop :=
-  ∀ (t : LineTab) (a n : Nat), ptrBytes t a n = TempFile.ptrBytes t.toArray a n
 
 end ViSpec

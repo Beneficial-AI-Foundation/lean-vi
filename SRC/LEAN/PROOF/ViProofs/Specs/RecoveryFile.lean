@@ -1,5 +1,6 @@
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.RecoveryFile
 import PROOF.ViProofs.Lemmas.TempFile
+import PROOF.ViProofs.Lemmas.LineTab
 namespace ViProofs
 
 theorem recovery_header_roundtrip : ViSpec.recovery_header_roundtrip :=
@@ -23,11 +24,8 @@ theorem recovery_header_block_number_read_back : ViSpec.recovery_header_block_nu
 theorem recovery_header_file_name_read_back : ViSpec.recovery_header_file_name_read_back :=
   @Vi.Header.savedfileOf_encode
 
-theorem recovery_header_size : ViSpec.recovery_header_size :=
-  @Vi.Header.encode_size
-
-theorem line_table_image_read_back : ViSpec.line_table_image_read_back :=
-  @Vi.TempFile.ptrAt_ptrBytes
+theorem saved_line_table_reads_back : ViSpec.saved_line_table_reads_back :=
+  @Vi.LineTab.ptrAt_ptrBytes_getD
 
 theorem line_text_block_roundtrip : ViSpec.line_text_block_roundtrip :=
   @Vi.TempFile.block_roundtrip
