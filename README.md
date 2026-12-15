@@ -297,8 +297,8 @@ code and, where its text differs, in the machine code).
 ## Install and run
 
 As of this commit there is no download: `lean-vi-linux-x86_64.tar.gz` below is the archive
-you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.tar.gz`, installed with
-the same commands; `install -d -m 1777` works there too).
+you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.zip`, installed with
+the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
 
 The installation paths are fixed and compiled into the programs:
 

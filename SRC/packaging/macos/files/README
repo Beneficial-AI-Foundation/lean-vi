@@ -14,12 +14,12 @@ source repository.
 Installation (the paths are compiled into the programs; install exactly here):
 
     sudo mkdir -p /opt/lean-vi
-    sudo tar -xzf lean-vi-macos-arm64.tar.gz --strip-components=1 -C /opt/lean-vi
+    sudo tar -xf lean-vi-macos-arm64.zip --strip-components=1 -C /opt/lean-vi
     sudo install -d -m 1777 /var/preserve   # preserved buffers (:preserve, hangup)
     PATH=/opt/lean-vi/bin:$PATH
 
 Contents:
-    bin/ex                     the editor (mode 1755, as the reference installs it)
+    bin/ex                     the editor
     bin/vi bin/view bin/edit bin/vedit -> ex   personalities selected by argv[0]
     bin/wvi                    xterm launcher script (runs /opt/lean-vi/bin/vi)
     libexec/exrecover          recovery helper   (ex -r, :recover)
@@ -31,7 +31,8 @@ Contents:
                                uses /opt/lean-vi/libexec/... and /var/preserve
     share/doc/lean-vi/         licences and notices (see NOTICE)
     LICENSE                    the conditions lean-vi is distributed under
-    MANIFEST.sha256            sha256 of every regular file in this package
+    MANIFEST.sha256            sha256 of every regular file in this package except the
+                               three programs, which change when they are signed
 
 Compiled-in paths:
     recovery helper     /opt/lean-vi/libexec/exrecover

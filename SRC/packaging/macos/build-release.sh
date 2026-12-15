@@ -4,18 +4,20 @@
 #
 #   bash SRC/packaging/macos/build-release.sh OUT_DIR
 #
-# Writes OUT_DIR/lean-vi-macos-arm64.tar.gz.  Needs the Lean toolchain named in
+# Writes OUT_DIR/lean-vi-macos-arm64.zip (a zip, because VeriLib signs the programs in it with
+# its Apple Developer ID and has Apple notarize them, which needs one).  Needs the Lean toolchain named in
 # SRC/LEAN/lean-toolchain (elan's, or LEAN_TOOLCHAIN=<its directory>) and Apple's Command Line
 # Tools; the rest (python3, ncurses) comes with them or with macOS.  SOURCE_DATE_EPOCH must be
 # set outside a git checkout.
 #
 # The archive has the layout of the Linux release (SRC/packaging/linux/stage.sh) and the same
-# fixed prefix /opt/lean-vi.  Differences: the executables are Mach-O files, signed ad hoc;
-# README and NOTICE come from SRC/packaging/macos/files.
+# fixed prefix /opt/lean-vi.  Differences: the executables are Mach-O files, signed ad hoc, and
+# are not in MANIFEST.sha256, because VeriLib's signature changes them; README and NOTICE come
+# from SRC/packaging/macos/files.
 set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: $0 OUT_DIR" >&2; exit 2; }
 root=$(cd "$(dirname "$0")/../../.." && pwd -P)
-mkdir -p "$1"; out=$(cd "$1" && pwd -P)/lean-vi-macos-arm64.tar.gz
+mkdir -p "$1"; out=$(cd "$1" && pwd -P)/lean-vi-macos-arm64.zip
 fail() { echo "build-release.sh: $*" >&2; exit 1; }
 [ "$(uname -s)/$(uname -m)" = Darwin/arm64 ] || fail "macOS on Apple silicon required"
 version=$(sed 's/.*:v//' "$root/SRC/LEAN/lean-toolchain")
@@ -60,29 +62,38 @@ dest="$work/dist/lean-vi"
 sh "$root/SRC/packaging/linux/stage.sh" "$work/bin" "$dest"
 cp "$root/SRC/packaging/macos/files/README" "$dest/README"
 cp "$root/SRC/packaging/macos/files/NOTICE" "$dest/share/doc/lean-vi/NOTICE"
-(cd "$dest" && find . -type f ! -name MANIFEST.sha256 | sed 's|^\./||' | sort | xargs shasum -a 256) > "$work/manifest"
+(cd "$dest" && find . -type f ! -name MANIFEST.sha256 ! -path ./bin/ex ! -path ./libexec/exrecover \
+	! -path ./libexec/expreserve | sed 's|^\./||' | sort | xargs shasum -a 256) > "$work/manifest"
 cat "$work/manifest" > "$dest/MANIFEST.sha256"
 python3 "$root/SRC/packaging/macos/sessions.py" "$dest/bin"
 
 # 5. Pack deterministically.
 python3 - "$dest" "$out" <<'PY'
-import gzip, os, sys, tarfile
+import os, stat, sys, time, zipfile
 src, out = sys.argv[1:]
-epoch = int(os.environ["SOURCE_DATE_EPOCH"])
-def fixed(m):
-    m.uid = m.gid = 0
-    m.uname = m.gname = ""
-    m.mtime = epoch
-    if m.issym():
-        m.mode = 0o777
-    return m
+when = time.gmtime(int(os.environ["SOURCE_DATE_EPOCH"]))[:6]
 names = ["lean-vi"]
 for d, dirs, files in os.walk(src):
     names += [os.path.join("lean-vi", os.path.relpath(os.path.join(d, n), src)) for n in dirs + files]
-with open(out, "wb") as f, gzip.GzipFile("", "wb", 9, f, mtime=0) as z, \
-        tarfile.open(fileobj=z, mode="w", format=tarfile.GNU_FORMAT) as t:
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for n in sorted(names):
-        t.add(os.path.join(os.path.dirname(src), n), n, recursive=False, filter=fixed)
+        path = os.path.join(os.path.dirname(src), n)
+        mode = os.lstat(path).st_mode
+        link, folder = stat.S_ISLNK(mode), stat.S_ISDIR(mode)
+        if link:
+            mode = stat.S_IFLNK | 0o777
+        m = zipfile.ZipInfo(n + "/" if folder else n, when)
+        m.create_system = 3
+        m.external_attr = mode << 16 | (0x10 if folder else 0)
+        m.compress_type = zipfile.ZIP_STORED if link or folder else zipfile.ZIP_DEFLATED
+        if folder:
+            data = b""
+        elif link:
+            data = os.readlink(path).encode()
+        else:
+            with open(path, "rb") as f:
+                data = f.read()
+        z.writestr(m, data)
 PY
 shasum -a 256 "$out"
 (cd "$dest" && shasum -a 256 bin/ex libexec/exrecover libexec/expreserve)
