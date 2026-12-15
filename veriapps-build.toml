@@ -6,7 +6,6 @@
 
 [app]
 slug = "lean-vi"
-version = "1.0.2"                                  # also in SRC/LEAN/lakefile.lean
 lean_toolchain = "leanprover/lean4:v4.36.0"        # must equal SRC/LEAN/lean-toolchain
 platform = "linux/amd64"
 output = "lean-vi-linux-x86_64.tar.gz"

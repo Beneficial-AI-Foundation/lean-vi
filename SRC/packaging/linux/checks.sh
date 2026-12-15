@@ -6,9 +6,9 @@
 #
 # 1. The committed generated modules equal their generators' output, and no function of
 #    the editor is still a stub.
-# 2. One version everywhere: SRC/LEAN/lakefile.lean, veriapps-build.toml and the package's
-#    README and NOTICE name the same app version; veriapps-build.toml names the toolchain
-#    of SRC/LEAN/lean-toolchain.
+# 2. One version everywhere: SRC/LEAN/lakefile.lean and the package's README and NOTICE
+#    name the same app version; veriapps-build.toml names the toolchain of
+#    SRC/LEAN/lean-toolchain.
 # 3. The repository's own proof gate (SRC/scripts/proofs-check.sh): no sorry, admit, axiom,
 #    native_decide in the proof modules, no native code standing in for a proved definition,
 #    the offline unit test `implequiv` (compiled line-table and string code against their
@@ -51,10 +51,7 @@ except FileNotFoundError:
     toml = None
     problems.append("veriapps-build.toml is missing")
 if toml is not None:
-    v = re.search(r'^version\s*=\s*"([^"]+)"', toml, re.M)
     t = re.search(r'^lean_toolchain\s*=\s*"([^"]+)"', toml, re.M)
-    if not v or v.group(1) != lake:
-        problems.append(f"veriapps-build.toml version {v.group(1) if v else None} != lakefile {lake}")
     if not t or t.group(1) != toolchain:
         problems.append(f"veriapps-build.toml lean_toolchain {t.group(1) if t else None} != {toolchain}")
 for p in ("SRC/packaging/files/README", "SRC/packaging/files/NOTICE"):
