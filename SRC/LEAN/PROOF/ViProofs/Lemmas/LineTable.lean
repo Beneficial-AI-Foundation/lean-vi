@@ -1,6 +1,11 @@
 import SPEC.ViSpec.Definitions.LineListModel
 import SPEC.ViSpec.Definitions.Marks
 
+/-!
+These lemmas describe the plain-list model. The editing and mark specs concern routines on
+the packed table, proved in `PROOF.ViProofs.Lemmas.LineTab`. Command names here identify
+the source of a model operation. No lemma establishes the behaviour of a whole command.
+-/
 
 set_option linter.deprecated false
 set_option linter.unusedSimpArgs false
@@ -114,9 +119,7 @@ theorem rotate_eq (a : Array Nat) {lo mid hi : Nat} (h1 : lo ≤ mid) (h2 : mid 
     | (exfalso; omega)
     | (congr 1; omega)
 
-/-- The block swap is undone by the block swap of the exchanged sizes: this
-is what makes `undo` of `delete`/`move` (and `undo` of `undo`) restore the
-line table. -/
+/-- Swapping the two runs back at their new boundary restores the list. -/
 theorem rotate_rotate (a : Array Nat) {lo mid hi : Nat} (h1 : lo ≤ mid) (h2 : mid ≤ hi) (h3 : hi ≤ a.size) :
     rotate (rotate a lo mid hi) lo (lo + (hi - mid)) hi = a := by
   apply ext_getD (by simp)
@@ -130,21 +133,15 @@ theorem rotate_rotate (a : Array Nat) {lo mid hi : Nat} (h1 : lo ≤ mid) (h2 : 
     | (exfalso; omega)
     | (congr 1; omega)
 
-/-- `delete` followed by the restoring step of `undo` gives back the line
-table.  `delete` (with undo saving, ex_cmdsub.c:197-205) moves the lines
-`a1 ..= a2` behind `dol` (`rotate a a1 (a2+1) (dol+1)`, then
-`dol -= a2 - a1 + 1`); `undo` puts the saved lines `dol'+1 ..= unddol` back
-before `unddel + 1 = a1` (`rotate _ a1 (dol'+1) (unddol+1)`, ex_cmdsub.c:
-1123-1127), with `unddol = dol` (`squish` at the start of `delete`). -/
+/-- Moving `a1 ..= a2` to the end of `1 ..= dol` and back restores the list.
+The second swap splits the runs at the first position after the remaining lines. -/
 theorem undo_delete_table (a : Array Nat) {a1 a2 dol : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2) (h2 : a2 ≤ dol)
     (h3 : dol < a.size) :
     rotate (rotate a a1 (a2 + 1) (dol + 1)) a1 (dol - (a2 + 1 - a1) + 1) (dol + 1) = a := by
   have := rotate_rotate a (lo := a1) (mid := a2 + 1) (hi := dol + 1) (by omega) (by omega) (by omega)
   rwa [show a1 + (dol + 1 - (a2 + 1)) = dol - (a2 + 1 - a1) + 1 by omega] at this
 
-/-- `undo` is its own inverse on the line table: each `undo` step is a block
-swap and the next `undo` swaps the blocks back (`u` `u` after a `delete`, a
-`move` or an `undo`). -/
+/-- Repeating the first swap after the restoring swap gives the first result again. -/
 theorem rotate_involutive_step (a : Array Nat) {lo mid hi : Nat} (h1 : lo ≤ mid) (h2 : mid ≤ hi)
     (h3 : hi ≤ a.size) :
     rotate (rotate (rotate a lo mid hi) lo (lo + (hi - mid)) hi) lo mid hi = rotate a lo mid hi := by
@@ -175,8 +172,8 @@ theorem getD_shiftUp (t : Array Nat) (lo p : Nat) (hp : p < t.size) (i : Nat) :
 @[simp] theorem size_openSlot (t : Array Nat) (rdot top : Nat) : (openSlot t rdot top).size = t.size := by
   simp [openSlot]
 
-/-- `append` opens a zero entry at `rdot`; the entries `rdot ..< top` move up
-by one into the free slot `top`; everything else is unchanged. -/
+/-- Opening a place sets `rdot` to zero and shifts `rdot ..< top` along by one,
+dropping the old entry at `top`. -/
 theorem getD_openSlot (t : Array Nat) {rdot top : Nat} (h1 : rdot ≤ top) (h2 : top < t.size) (i : Nat) :
     (openSlot t rdot top).getD i 0 =
       if i = rdot then 0 else if rdot < i ∧ i ≤ top then t.getD (i - 1) 0 else t.getD i 0 := by
@@ -243,10 +240,8 @@ theorem getD_copyDown (t : Array Nat) {p q stop : Nat} (hpq : p ≤ q) (hq : q <
       | (exfalso; omega)
       | (congr 1; omega)
 
-/-- Inserting a line and deleting it again without undo saving (`append`,
-then `delete` with `FIXUNDO` off: `do *a1++ = *a2++; while (a2 <= a3)` with
-`a3 = truedol`) restores every entry below the slot that `append` consumed;
-that slot keeps a stale copy of the last entry. -/
+/-- Opening a place, storing there and copying back restores the size and the
+entries strictly before `top`. When `rdot = top`, the copy still writes once at `top`. -/
 theorem delete_after_insert (t : Array Nat) {rdot top : Nat} (h1 : rdot ≤ top) (h2 : top < t.size) (v : Nat) :
     let t' := (openSlot t rdot top).setIfInBounds rdot v
     let t'' := copyDown t' rdot (rdot + 1) (top + 1)
@@ -264,7 +259,7 @@ theorem delete_after_insert (t : Array Nat) {rdot top : Nat} (h1 : rdot ≤ top)
       | rfl
       | (exfalso; omega)
       | (congr 1; omega)
-  · -- rdot = top: the slot is the last entry, only it is rewritten
+  · -- rdot = top: the copy writes only at top
     have hrt' : rdot = top := by omega
     subst hrt'
     simp only [t'', t']
@@ -279,7 +274,7 @@ theorem delete_after_insert (t : Array Nat) {rdot top : Nat} (h1 : rdot ≤ top)
 
 /-! ### The global-command mark bit -/
 
-/-- `move1` clears the mark bit of `lo ..= hi` and nothing else. -/
+/-- `clearMarks` clears the mark bit of `lo ..= hi` and nothing else. -/
 theorem getD_clearMarks (t : Array Nat) (lo hi i : Nat) :
     (clearMarks t lo hi).getD i 0 =
       if lo ≤ i ∧ i ≤ hi then t.getD i 0 - t.getD i 0 % 2 else t.getD i 0 := by
@@ -353,10 +348,9 @@ theorem findLine_of_resolves {ft : Array Nat} {v dol p : Nat} (h : Resolves ft v
     findLine ft v 1 dol = some p :=
   findLine_eq_some h.1 h.2.1 h.2.2.1 h.2.2.2
 
-/-- Mark relocation by `delete` (with undo saving, `rotate a a1 (a2+1)
-(dol+1)` and `dol' = dol - (a2 - a1 + 1)`): a mark on a line outside the
-deleted range still resolves to that same line — same index before the
-range, shifted down by the number of deleted lines behind it. -/
+/-- If the first match was outside the run moved to the end, a search of the
+remaining lines finds it at the same position before the run or shifted by the run's
+length after it. -/
 theorem mark_survives_delete (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
     (h2 : a2 ≤ dol) (h3 : dol < a.size) (hr : Resolves a v dol p) (hp : p < a1 ∨ a2 < p) :
     findLine (rotate a a1 (a2 + 1) (dol + 1)) v 1 (dol - (a2 + 1 - a1)) =
@@ -384,9 +378,8 @@ theorem mark_survives_delete (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a
     · apply hfirst j hj1
       split at hj2 <;> omega
 
-/-- A mark on a deleted line does not resolve after the `delete` (`getmark`
-fails: "Undefined mark referenced"), provided the line's value occurs
-nowhere else in the buffer (temp-file addresses are unique per stored line). -/
+/-- If the only match was in the run set aside, the search of the remaining
+lines returns `none`. -/
 theorem mark_lost_delete (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
     (h2 : a2 ≤ dol) (h3 : dol < a.size) (hp1 : a1 ≤ p) (hp2 : p ≤ a2) (hpv : clr a p = v)
     (huniq : ∀ j, 1 ≤ j → j ≤ dol → clr a j = v → j = p) :
@@ -402,8 +395,7 @@ theorem mark_lost_delete (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (
     · omega
   · have := huniq j hj1 (by omega) hjv; omega
 
-/-- ... and `undo` brings it back: after the restoring block swap of `undo`
-the mark resolves to its original line again. -/
+/-- The search finds the original match after both swaps. -/
 theorem mark_restored_undo (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
     (h2 : a2 ≤ dol) (h3 : dol < a.size) (hr : Resolves a v dol p) :
     findLine (rotate (rotate a a1 (a2 + 1) (dol + 1)) a1 (dol - (a2 + 1 - a1) + 1) (dol + 1)) v 1 dol =
@@ -411,10 +403,7 @@ theorem mark_restored_undo (a : Array Nat) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1)
   rw [undo_delete_table a h0 h1 h2 h3]
   exact findLine_of_resolves hr
 
-/-- Mark relocation by `move` (`move1` without copy, target `adt` before the
-range: `rotate (adt+1) ad1 (ad2+1)`; all lines stay in `1 ..= dol`): a mark
-follows its line to the new position, provided the value occurs only once
-in the buffer. -/
+/-- A unique match follows its line through the swap. -/
 theorem mark_follows_move (a : Array Nat) {lo mid hi dol v p : Nat} (h0 : 1 ≤ lo) (h1 : lo ≤ mid)
     (h2 : mid ≤ hi) (h3 : hi ≤ dol + 1) (h4 : dol < a.size) (hp1 : 1 ≤ p) (hp2 : p ≤ dol)
     (hpv : clr a p = v) (huniq : ∀ j, 1 ≤ j → j ≤ dol → clr a j = v → j = p) :
@@ -459,11 +448,8 @@ theorem mark_follows_move (a : Array Nat) {lo mid hi dol v p : Nat} (h0 : 1 ≤ 
       · omega
       · split at hj2 <;> omega
 
-/-- Mark relocation by `append`: after the slot opening at `rdot` (`dot + 1`,
-`rdot ≤ dol + 1`) and `putmark` storing the new line's address `w` there, a
-mark on an old line resolves to the same line, one further down when it was
-at or behind `rdot`.  (The free slot `top = truedol + 1` lies behind the
-buffer, `dol < top`; the new address differs from the mark's value.) -/
+/-- A unique match follows its line through insertion at `rdot` when the
+inserted number differs after clearing the flag. The list stores `w` in full. -/
 theorem mark_follows_append (t : Array Nat) {rdot top dol v p w : Nat} (h0 : 1 ≤ rdot)
     (h1 : rdot ≤ dol + 1) (h2 : dol < top) (h3 : top < t.size) (hp1 : 1 ≤ p) (hp2 : p ≤ dol)
     (hpv : clr t p = v) (huniq : ∀ j, 1 ≤ j → j ≤ dol → clr t j = v → j = p) (hw : w - w % 2 ≠ v) :

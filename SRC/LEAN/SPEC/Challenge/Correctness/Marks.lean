@@ -4,25 +4,25 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.Marks
 
 namespace ViProofs
 
-/-- In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), with an entry for every line, a mark set with the `m` command (a bookmark) stays on its line
-when a run of one or more other lines anywhere from line 1 to the last line is moved behind the
-rest, which alone are then searched: if the mark is found as the first line whose entry equals the
-number it keeps, ignoring the flag the `:g` command sets on lines, its line number is unchanged if
-that line came before the run and goes down by the run's length if it came after. A mark whose
-number, ignoring that flag, belongs to a line of the run and to no other line is then not found. -/
-theorem model_marks_after_delete : ViSpec.model_marks_after_delete := sorry
+/-- In the editor's table of lines (its list of where each line's text is kept), with an entry for
+every line, the editor's swap routine can set aside any one or more consecutive lines, from line 1
+through the last, by moving them behind the rest. The editor's search routine, looking only among
+the remaining lines, then finds a mark (a bookmark) at the same line number if the first match among
+all lines was before the lines set aside, and at that number minus the number of lines set aside if
+it was after them. If the only match was among the lines set aside, it finds nothing. A match is an
+entry equal to the mark's number, ignoring the flag the `:g` command sets on lines. -/
+theorem table_marks_after_delete : ViSpec.table_marks_after_delete := sorry
 
-/-- In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), with an entry for every line, a mark set with the `m` command (a bookmark) stays on its line
-when two neighbouring runs of lines (either may be empty) anywhere from line 1 to the last line are
-exchanged, if exactly one line holds the number the mark keeps and is found by, ignoring the flag
-the `:g` command sets on lines: its line number goes up by the second run's length if its line was
-in the first run, down by the first run's length if in the second, and is unchanged otherwise. For
-such a mark, putting in a line whose entry, ignoring that flag, differs from the number the mark
-keeps, anywhere from line 1 to one after the last line, which needs an entry behind the last line
-and drops it, raises the mark's line number by one if its line was at or after that place, and
-leaves it unchanged otherwise. -/
-theorem model_marks_follow_moved_and_inserted_lines : ViSpec.model_marks_follow_moved_and_inserted_lines := sorry
+/-- After a swap or an insertion in the editor's table of lines (its list of where each line's text
+is kept), the editor's search routine finds a mark (a bookmark) on the line it was on, at that
+line's new line number, if every line had an entry and exactly one line matched the mark's number,
+ignoring the flag the `:g` command sets on lines. Swapping two neighbouring runs of lines (either
+may be empty), anywhere from line 1 through the last, raises the line number by the second run's
+length if the line was in the first run, lowers it by the first run's length if it was in the
+second, and otherwise leaves it. Inserting a line anywhere from line 1 to one past the last raises
+the line number by one if the line was at or after that place, and otherwise leaves it. The
+insertion must have an entry after the last line to drop, and the remainder of the new entry on
+division by 4,294,967,296 must, ignoring that flag, differ from the mark's number. -/
+theorem table_marks_follow_moved_and_inserted_lines : ViSpec.table_marks_follow_moved_and_inserted_lines := sorry
 
 end ViProofs

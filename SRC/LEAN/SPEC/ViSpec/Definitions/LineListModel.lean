@@ -1,14 +1,15 @@
 /-
 `SPEC.ViSpec.Definitions.LineListModel` (namespace `Vi.LineTable`) — the pure transformations of
 the line table, on a plain list of numbers.  The editor and its helper programs do not run these
-definitions (the unit test `implequiv` does): they are the model the specs are stated with.
+definitions (the unit test `implequiv` does). Some storage specs use this model in their
+statements. The editing and mark specs use it only in proofs.
 (Formerly `CODE/Vi/Core/LineTable.lean`.)
 
 The reference keeps the buffer as an array of temp-file addresses
 (`line *fendcore`; `zero` = index 0, `one` = 1, `dot`, `dol`), followed by
 the lines saved for undo (`dol+1 .. unddol`) and the open/visual save area
-(`unddol+1 .. truedol`).  Editing commands never copy text: they permute and
-shift these addresses.  The loops that do that are specified here, on
+(`unddol+1 .. truedol`). The operations modelled here rearrange addresses
+without moving the line text. The loops are specified here on
 `Array Nat`; the engine runs the `Vi.LineTab` versions (4-byte entries in a
 `ByteArray`, block moves by `ByteArray.copySlice`), which are proved equal to
 these definitions under `LineTab.toArray` (`PROOF.ViProofs.Lemmas.LineTab`):

@@ -104,3 +104,12 @@ All 32 specs are decided. No name is changed. With the changes above applied:
 - `saved_line_table_reads_back` is proved as stated, by the new theorem
   `Vi.LineTab.ptrAt_ptrBytes_getD` (`PROOF/ViProofs/Lemmas/LineTab.lean`).
 - These changes do not touch CODE.
+
+## 15 December 2026
+
+The six PRIMARY specs in "Line list editing" and "Marks" listed under "Kept as it is" above
+now state their claims on `Vi.LineTab`. Their names start with `table_` in place of `model_`.
+The two swaps restore the entire table. For insertion, the mark search compares the new
+number as stored in four bytes, ignoring the flag used by `:g`. The model lemmas remain in
+PROOF. The count stays at 27 PRIMARY and 17 SECONDARY, with eight PRIMARY now promoted.
+Neither the owner nor the second reviewer has reviewed the six replacements yet.

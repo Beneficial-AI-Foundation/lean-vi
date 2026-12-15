@@ -1,32 +1,30 @@
 # Correctness
 
-**Proved here:** 26 specs in 7 groups. Half of them state several facts about one subject (a
-spec's docstring lists its parts). All of them are about pure functions, and they are of two
-kinds:
+**All 26 specs in these seven groups concern routines the editor or its recovery programs run.**
+They cover computations on byte buffers and the editor's table of lines (its list of where each
+line's text is kept), and the arithmetic and format of the scratch file. The six specs in
+"Line list editing" and "Marks" state their guarantees directly on the compact table
+(`Vi.LineTab`) the editor keeps in `fendcore`.
 
-- 20 are about routines of the editor's core that the editor or its recovery programs run:
-  byte buffers, the compact table of lines, the arithmetic and the file format of the scratch
-  (temp) file. Seven of these are stated partly with
-  definitions that exist only to state specs and that neither the editor nor its recovery
-  programs run: three specs of the group "Line table storage" (through the view `toArray` and
-  the plain-list model, see below), `recovery_header_roundtrip` (the reader that takes the whole
-  information block apart), `line_address_roundtrip` (the packing rule of a storage number),
-  `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` (the file
-  position of a storage number; the first part of each says that the block size and the step
-  with which that position is worked out are the editor's own constants).
-- 6 are only about the plain-list model of the table of lines, which the editor and its helper
-  programs do not run (a unit test does): the groups "Line list editing" and "Marks". The group
-  "Line table storage" connects the model with the compact table the editor runs, one operation
-  at a time; three of its four specs do so through `toArray`, a view written for the specs that
-  shows the compact table as a plain list (`SPEC/ViSpec/Definitions/LineTabView.lean`).
+Seven statements also use definitions written only for the proofs.
+
+- `recovery_header_roundtrip` uses the conditions on a complete information block and a
+  reader that takes the whole block apart.
+- `line_address_roundtrip` uses a rule for packing a storage number.
+  `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` use the file
+  position of a storage number and equate the constants in that calculation with the editor's.
+- `table_block_operations_match_model`, `table_searches_match_model` and
+  `table_reads_and_appends_match_model` use `toArray`, a view of the table as a plain list of
+  numbers. The first two also use operations on that list. The third describes which tables
+  the append result applies to with `Reachable`.
 
 | Group | Specs | What they say |
 |---|---|---|
 | Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `saved_line_table_reads_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file loses nothing (for well-formed contents); each field is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a run of entries of the compact table, laid out as bytes by the editor's own routine, is read back entry by entry by the reader `exrecover` runs; and the text of a line stored in one block is read back as written. |
 | Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte. |
-| Line list editing (`LineListEditing.lean`) | `model_undo_of_delete_restores_lines_and_marks`, `model_insert_then_delete_restores`, `model_block_swap`, `model_open_slot` | In the plain-list model of the table of lines: Delete followed by Undo restores the list and the marks; opening a place and closing it again restores the entries in front of it; what the block swap and the opening of a place do. |
-| Marks (`Marks.lean`) | `model_marks_after_delete`, `model_marks_follow_moved_and_inserted_lines` | In the plain-list model: where the look-up of a mark lands after a delete, a move or an insertion. |
-| Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read` | Each operation of the compact table the editor runs gives the same result as the operation of the plain-list model. |
+| Line list editing (`LineListEditing.lean`) | `table_undo_of_delete_restores_lines_and_marks`, `table_insert_then_delete_restores`, `table_block_swap`, `table_open_slot` | Moving a run behind the other lines and back with two swaps restores the whole table and the result of a successful mark search. Opening a place, writing there and copying back restores every entry before the chosen end position. The swap and opening routines preserve the size and put each entry in the specified place. |
+| Marks (`Marks.lean`) | `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | Where the search routine finds a mark when a run is set aside, two runs are exchanged or a line is inserted. It finds nothing if the only match was set aside. For insertion, the new number must differ from the mark's number after storage in four bytes and removal of the flag used by `:g`. |
+| Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read` | The specified operations on the compact table agree with the plain-list model under the stated conditions. The fourth spec covers storing and reading four bytes directly. |
 | Temp file addresses (`TempFileAddresses.lean`) | `line_address_roundtrip`, `line_address_mark_bit_irrelevant`, `line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block` | Packing and unpacking of a line's storage number; in the arithmetic, the places worked out for lines stored one after the other do not overlap, and the place worked out for the continuation of a long line is the start of the next block. Arithmetic only: that the editor stores lines this way is not proved. |
 | Fast routines (`FastRoutines.lean`) | `fast_routines_equal_simple_definitions` | Three fast routines the compiled editor runs are equal to their simple definitions. |
 
@@ -42,11 +40,10 @@ kinds:
   root ("What is only tested"). A test covers the cases it runs and nothing else.
 - Open: *Saving a file and reading it again gives back the text.* Not proved. Reading and
   writing files goes through operating-system calls the logic does not see.
-- Open: *The editing commands do what the model says.* The "Line list editing" and "Marks" specs
-  are about a plain list of numbers. "Line table storage" shows that each single operation of
-  the compact table the editor runs agrees with the model's operation. That the commands
-  (Delete, Undo, Move, Append) call these operations in the way the model describes, and with
-  arguments that meet the specs' conditions, is not proved.
+- The proofs leave open which commands call these routines, the positions they pass, and
+  whether Delete, Undo, Move, Append or a jump to a mark works as a whole. In particular,
+  each search uses a given mark number. The proofs do not cover changes to the numbers
+  kept for marks or the bookkeeping that decides which lines to restore.
 - Open: *The conditions of the specs hold in the running editor.* Each spec names its
   conditions (index ranges, a storage number carried by one line only, a table built by the
   table's own operations, well-formed header contents). Nothing shows that the editor's state
@@ -63,22 +60,25 @@ kinds:
 
 ## Promoted specs
 
-SpecGraph reports six specs of the group "Recovery file" as used by the proof of another
-spec. They stay PRIMARY, for these reasons:
+SpecGraph reports eight PRIMARY specs used in other proofs. Six are in "Recovery file" and
+two in "Line table storage". The table gives the reason for each promotion.
 
 | Promoted spec | Used by | Why it stays PRIMARY |
 |---|---|---|
 | `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block; the reader of the block numbers with a sign is run by `expreserve` only). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit; the spec about the user's ID has no condition and says what is read back for every number). |
 | `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign) and then keeps the low 15 bits; the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
+| `table_block_operations_match_model` | `table_block_swap`, `table_open_slot`, `table_insert_then_delete_restores`, `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | This covers all positions, including those outside the table. It also covers reversal, both directions of block copying and clearing flags, beyond the operations used by the five specs. |
+| `table_searches_match_model` | `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | This covers both search routines on arbitrary ranges, including a search for the flag used by `:g`. The two mark specs use only the search by number on ranges of lines inside the table. |
 
-Fourteen of the PRIMARY specs are conjunctions: each puts statements about one subject together,
-including pairs where the proof of one statement uses the other (what every byte of a buffer is
-after a text was stored, and reading the text back; and others). The parts of a conjunction are
-listed in the spec's docstring, and each is proved by a theorem of its own (column "Wraps" of
-`../../../DEPENDENCIES.md`), except two parts that only say that constants are equal. The owner approved these conjunctions
-(`docs/veriapps/MERGE-TABLE.md` of the evidence repository): the grouping, not the wording. The
-statements and their descriptions were written by an AI system. The owner reviewed the English
-of the then 32 PRIMARY specs later, on 10 December 2026. On 11 December 2026 four of them changed:
+## Review and counts
+
+Fourteen of the 27 PRIMARY specs join several claims at the top level. The docstrings list
+the parts and the "Wraps" column of `../../../DEPENDENCIES.md` gives their theorems. Two parts
+only equate constants. The owner's earlier approval covered the grouping recorded in
+`docs/veriapps/MERGE-TABLE.md` of the evidence repository.
+
+An AI system wrote the statements and their descriptions. The owner reviewed the English
+of the then 32 PRIMARY specs on 10 December 2026. On 11 December 2026 four of them changed:
 `recovery_header_user_id_read_back` and `line_position_stays_in_block`, and
 `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`, which got one more
 part each (the equality of the constants); on 13 December 2026 the description of every spec was
@@ -104,18 +104,20 @@ It kept 24 as they were and changed the rest:
   longer specs. Their theorems are still proved (`Vi.TempFile.lineBlock_lt`,
   `Vi.TempFile.nleft_bounds`, `Vi.Regex.compile_unsupported`), but nothing is listed for them.
 
-In numbers (a statistic, not a measure of what is proved): 44 specs (27 PRIMARY and 17
-SECONDARY) and 346 theorems in all; the repository's proof gate checks 344 of them (all but the
-two of the unit test) and finds no axiom beyond Lean's three standard ones.
+On 15 December 2026 the six statements in "Line list editing" and "Marks" were replaced by
+statements on `Vi.LineTab`. Neither the owner nor the second person has reviewed them yet.
 
-The definitions that exist only to state specs are in `../../Definitions/`: the plain-list model
-of the table of lines, the view of the compact table as a list (`LineTab.toArray`), the reader
-that takes the whole recovery header apart (`Header.decode`), the packing rule of a storage
-number (`mkLine`), the file position of a storage number (`fileOff`) and a few constants and
-predicates. One more stays in `CODE/Vi/Core/TempFile.lean`: the layout of the plain-list model
-as bytes (`TempFile.ptrBytes`; the editor writes with `LineTab.ptrBytes`). The editor and its
-helper programs do not run them (the unit test `implequiv` runs the list model, the view and
-this layout).
+There are 44 specs (27 PRIMARY and 17 SECONDARY) and 357 theorems in all. The repository's
+proof gate checks 355 of them (all but the two of the unit test) and finds no axiom beyond
+Lean's three standard ones.
+
+The definitions in `../../Definitions/` include the plain-list model of the table of lines,
+the view of the compact table as a list (`LineTab.toArray`), the reader that takes the whole
+recovery header apart (`Header.decode`), the packing rule of a storage number (`mkLine`), the
+file position of a storage number (`fileOff`) and a few constants and predicates. The editor
+and its helpers do not run these definitions. The unit test `implequiv` runs the list model,
+the view and the layout of the list as bytes (`TempFile.ptrBytes` in
+`CODE/Vi/Core/TempFile.lean`). The editor writes with `LineTab.ptrBytes`.
 
 The 17 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
 table and of the model are read and stored, how a number is stored in bytes, what the length

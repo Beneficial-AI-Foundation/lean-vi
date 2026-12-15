@@ -4,7 +4,8 @@ Laws of `Vi.LineTab` (CODE/Vi/Core/LineTab.lean): every operation commutes with
 (decision D-055 of the evidence repository).  Values are stored modulo 2^32, so a store of `v` shows
 up as `v % 2 ^ 32`; reads of table entries are already below 2^32
 (`getD_lt`).  `push`/`pushZeros` need whole entries (`t.data.size % 4 = 0`,
-which every operation keeps); all other laws hold for every argument.
+which every operation keeps).  The last section proves the editing and mark
+specs directly on the packed table under the bounds of each spec.
 -/
 import CODE.Vi.Core.LineTab
 import SPEC.ViSpec.Definitions.LineListModel
@@ -1127,5 +1128,157 @@ theorem toArray_push_of_reachable {t : LineTab} (h : Reachable t) (v : Nat) :
 theorem toArray_pushZeros_of_reachable {t : LineTab} (h : Reachable t) (n : Nat) :
     (t.pushZeros n).toArray = t.toArray ++ Array.replicate n 0 :=
   toArray_pushZeros t (wf_of_reachable h) n
+
+/-! ### Editing and mark searches on the packed table
+
+The entry and search proofs use the model internally. For equality of whole
+tables we follow the bytes, since the list view omits any incomplete entry. -/
+
+theorem block_swap (a : LineTab) {lo mid hi : Nat} (h1 : lo ≤ mid) (h2 : mid ≤ hi)
+    (h3 : hi ≤ a.size) :
+    let b := a.rotate lo mid hi
+    b.size = a.size ∧ ∀ i, b.getD i 0 =
+      if i < lo ∨ hi ≤ i then a.getD i 0
+      else if i < lo + (hi - mid) then a.getD (i - lo + mid) 0
+      else a.getD (i - (hi - mid)) 0 := by
+  dsimp only
+  constructor
+  · rw [← size_toArray, toArray_rotate, LineTable.size_rotate, size_toArray]
+  · intro i
+    rw [← getD_toArray, toArray_rotate, LineTable.getD_rotate _ h1 h2 (by simpa using h3),
+      Nat.add_comm mid (i - lo)]
+    simp only [getD_toArray]
+    repeat' split
+    all_goals first | rfl | omega
+
+theorem open_slot (t : LineTab) {rdot top : Nat} (h1 : rdot ≤ top) (h2 : top < t.size) :
+    let b := t.openSlot rdot top
+    b.size = t.size ∧ ∀ i, b.getD i 0 =
+      if i < rdot ∨ top < i then t.getD i 0
+      else if i = rdot then 0 else t.getD (i - 1) 0 := by
+  dsimp only
+  constructor
+  · rw [← size_toArray, toArray_openSlot, LineTable.size_openSlot, size_toArray]
+  · intro i
+    rw [← getD_toArray, toArray_openSlot, LineTable.getD_openSlot _ h1 (by simpa using h2)]
+    simp only [getD_toArray]
+    repeat' split
+    all_goals first | rfl | omega
+
+/-- Follow each byte through the two block copies, including any trailing bytes
+that do not make up a whole entry and so are invisible in `toArray`. -/
+theorem cget_rotate (a : LineTab) {lo mid hi : Nat}
+    (h1 : lo ≤ mid) (h2 : mid ≤ hi) (h3 : hi ≤ a.size) (j : Nat) :
+    cget (a.rotate lo mid hi).data j =
+      if j < 4 * lo ∨ 4 * hi ≤ j then cget a.data j
+      else if j < 4 * (lo + (hi - mid)) then cget a.data (j + 4 * (mid - lo))
+      else cget a.data (j - 4 * (hi - mid)) := by
+  unfold size at h3
+  rw [rotate, ite_eq_left ⟨h1, h2, by omega⟩]
+  have hm1 : 4 * (mid + (hi - mid)) ≤ a.data.size := by omega
+  have hm2 : 4 * (lo + (hi - mid)) ≤ a.data.size := by omega
+  dsimp only
+  rw [cget_copySlice (by rw [ByteArray.size_extract]; omega)
+    (by rw [size_moveBlock a.data hm1 hm2]; omega)]
+  split
+  · rw [cget_extract (by omega), ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+    congr 1; omega
+  · rw [cget_moveBlock a.data hm1 hm2]
+    split
+    · rw [ite_eq_right (by omega), ite_eq_left (by omega)]
+      congr 1; omega
+    · rw [ite_eq_left (by omega)]
+
+theorem undo_of_delete_restores_table (a : LineTab) {a1 a2 dol : Nat}
+    (h0 : 1 ≤ a1) (h1 : a1 ≤ a2) (h2 : a2 ≤ dol) (h3 : dol < a.size) :
+    (a.rotate a1 (a2 + 1) (dol + 1)).rotate a1 (dol - (a2 + 1 - a1) + 1) (dol + 1) = a := by
+  have hfirst := cget_rotate a (Nat.le_succ_of_le h1) (Nat.succ_le_succ h2) h3
+  have hs : (a.rotate a1 (a2 + 1) (dol + 1)).size = a.size := by rw [size, dataSize_rotate]; rfl
+  have ext {x y : LineTab} (h : x.data = y.data) : x = y := congrArg LineTab.mk h
+  apply ext
+  apply ByteArray.ext_cget (by rw [dataSize_rotate, dataSize_rotate])
+  intro j _
+  rw [cget_rotate _ (by omega) (by omega) (by omega)]
+  split
+  · rw [hfirst, ite_eq_left (by omega)]
+  · split
+    · rw [hfirst, ite_eq_right (by omega), ite_eq_right (by omega)]
+      congr 1; omega
+    · rw [hfirst, ite_eq_right (by omega), ite_eq_left (by omega)]
+      congr 1; omega
+
+theorem mark_restored_undo (a : LineTab) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
+    (h2 : a2 ≤ dol) (h3 : dol < a.size) (hr : a.findLine v 1 dol = some p) :
+    ((a.rotate a1 (a2 + 1) (dol + 1)).rotate a1 (dol - (a2 + 1 - a1) + 1) (dol + 1)).findLine
+      v 1 dol = some p := by
+  rw [undo_of_delete_restores_table a h0 h1 h2 h3]
+  exact hr
+
+theorem delete_after_insert (t : LineTab) {rdot top : Nat} (h1 : rdot ≤ top) (h2 : top < t.size)
+    (v : Nat) :
+    let t' := (t.openSlot rdot top).setIfInBounds rdot v
+    let t'' := t'.copyDown rdot (rdot + 1) (top + 1)
+    t''.size = t.size ∧ ∀ i < top, t''.getD i 0 = t.getD i 0 := by
+  simpa only [← size_toArray, ← getD_toArray, toArray_copyDown, toArray_setIfInBounds,
+    toArray_openSlot] using
+    LineTable.delete_after_insert t.toArray h1 (by simpa using h2) (v % 2 ^ 32)
+
+/-- A successful search gives the first match, even if later entries also match. -/
+theorem resolves_of_findLine {a : LineTab} {v dol p : Nat} (h : a.findLine v 1 dol = some p) :
+    LineTable.Resolves a.toArray v dol p := by
+  unfold LineTable.Resolves
+  simp only [LineTable.clr, getD_toArray]
+  generalize 1 = start at h ⊢
+  induction start using findLine.induct a v dol with
+  | case1 i hi e hm =>
+    rw [findLine, ite_eq_left hi, ite_eq_left hm, Option.some.injEq] at h
+    subst p
+    exact ⟨Nat.le_refl _, hi, (beq_iff_eq.mp hm).symm, fun j hj hj' => by omega⟩
+  | case2 i hi e hm ih =>
+    rw [findLine, ite_eq_left hi, ite_eq_right hm] at h
+    obtain ⟨hp, hd, hv, first⟩ := ih h
+    refine ⟨by omega, hd, hv, ?_⟩
+    intro j hj hj'
+    by_cases he : j = i
+    · subst j
+      exact fun eq => hm (beq_iff_eq.mpr eq.symm)
+    · exact first j (by omega) hj'
+  | case3 i hi => rw [findLine, ite_eq_right hi] at h; contradiction
+
+theorem mark_survives_delete (a : LineTab) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
+    (h2 : a2 ≤ dol) (h3 : dol < a.size) (hr : a.findLine v 1 dol = some p) (hp : p < a1 ∨ a2 < p) :
+    (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) =
+      some (if p < a1 then p else p - (a2 + 1 - a1)) := by
+  rw [findLine_eq, toArray_rotate]
+  exact LineTable.mark_survives_delete _ h0 h1 h2 (by simpa using h3) (resolves_of_findLine hr) hp
+
+theorem mark_lost_delete (a : LineTab) {a1 a2 dol v p : Nat} (h0 : 1 ≤ a1) (h1 : a1 ≤ a2)
+    (h2 : a2 ≤ dol) (h3 : dol < a.size) (hp1 : a1 ≤ p) (hp2 : p ≤ a2)
+    (hpv : a.getD p 0 - a.getD p 0 % 2 = v)
+    (huniq : ∀ j, 1 ≤ j → j ≤ dol → a.getD j 0 - a.getD j 0 % 2 = v → j = p) :
+    (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) = none := by
+  rw [findLine_eq, toArray_rotate]
+  simp only [← getD_toArray] at hpv huniq
+  exact LineTable.mark_lost_delete _ h0 h1 h2 (by simpa using h3) hp1 hp2 hpv huniq
+
+theorem mark_follows_move (a : LineTab) {lo mid hi dol v p : Nat} (h0 : 1 ≤ lo) (h1 : lo ≤ mid)
+    (h2 : mid ≤ hi) (h3 : hi ≤ dol + 1) (h4 : dol < a.size) (hp1 : 1 ≤ p) (hp2 : p ≤ dol)
+    (hpv : a.getD p 0 - a.getD p 0 % 2 = v)
+    (huniq : ∀ j, 1 ≤ j → j ≤ dol → a.getD j 0 - a.getD j 0 % 2 = v → j = p) :
+    (a.rotate lo mid hi).findLine v 1 dol =
+      some (if p < lo ∨ hi ≤ p then p else if p < mid then p + (hi - mid) else p - (mid - lo)) := by
+  rw [findLine_eq, toArray_rotate]
+  simp only [← getD_toArray] at hpv huniq
+  exact LineTable.mark_follows_move _ h0 h1 h2 h3 (by simpa using h4) hp1 hp2 hpv huniq
+
+theorem mark_follows_append (t : LineTab) {rdot top dol v p w : Nat} (h0 : 1 ≤ rdot)
+    (h1 : rdot ≤ dol + 1) (h2 : dol < top) (h3 : top < t.size) (hp1 : 1 ≤ p) (hp2 : p ≤ dol)
+    (hpv : t.getD p 0 - t.getD p 0 % 2 = v)
+    (huniq : ∀ j, 1 ≤ j → j ≤ dol → t.getD j 0 - t.getD j 0 % 2 = v → j = p)
+    (hw : w % 2 ^ 32 - w % 2 ^ 32 % 2 ≠ v) :
+    ((t.openSlot rdot top).setIfInBounds rdot w).findLine v 1 (dol + 1) =
+      some (if p < rdot then p else p + 1) := by
+  simp only [← getD_toArray] at hpv huniq
+  exact mark_follows_append_packed t h0 h1 h2 (by simpa using h3) hp1 hp2 hpv huniq hw
 
 end Vi.LineTab

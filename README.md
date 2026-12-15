@@ -28,22 +28,19 @@ Linux x86-64 only.
 
 ## What is proved
 
-**Lean checks 27 statements: about some of lean-vi's internal routines (pieces of the program)
-and arithmetic, and about a simplified model of its list of lines written for the proofs.**
+**Lean checks 27 statements. All are about some of lean-vi's internal routines (pieces of the
+program) that the editor or its recovery programs run; none covers a whole editing command.** They
+include the arithmetic the editor uses to find each line's text in its scratch file.
 [`specs.csv`](specs.csv) gives each in plain words, `SRC/LEAN/SPEC/Challenge/` repeats them as the
 claims a certificate is about (the proofs are in `SRC/LEAN/PROOF/`), and the files under
 `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` give the exact statements. All are about computations
-that use no files, no terminal and no operating system, and none is about an editing command as
-a whole:
+that use no files, no terminal and no operating system.
 
-* 21 are about routines that the editor or its recovery programs run, including the arithmetic
-  the editor uses to find each line's text in its scratch file. Seven of these are stated partly
-  with definitions written only for the proofs, which neither the editor nor its recovery
-  programs run: four with a reading that takes the whole information block of the scratch file
-  apart, or the rules that pack a line's storage number and give its place in the file; three
-  by comparing the editor's table of lines with the simplified list through a view of the table
-  written for the proofs.
-* 6 are only about the simplified list of lines, which the editor does not run.
+Seven of the 27 statements also use definitions written only for the proofs. One uses a
+reader that takes the whole information block of the scratch file apart. Three use rules for
+putting a line's storage number together or finding its place in the file. Three describe the
+editor's table of lines as a simplified list of numbers. The editor and its recovery programs do
+not run these definitions.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
 that the running editor always meets them. Stability and Correctness below are the store's
@@ -58,7 +55,7 @@ they cover.
   the routine, which can reach past the end of the line. Every group of the pattern that is reported
   lies inside the whole match. Not proved: that the match is the right one.
 
-**Correctness (26, of them 6 only about the simplified list of lines)**
+**Correctness (26)**
 
 * *Recovery file (9):* from the information block that the editor builds at the start of its scratch
   file, the time, the user's ID number, the number of lines, the file's name and the list of block
@@ -72,11 +69,14 @@ they cover.
 * *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
   the memory holding the line being edited, and cutting a piece out of a line's bytes, give
   exactly the bytes their descriptions name.
-* *Line list editing (4) and Marks (2):* only about the simplified list of lines, which the
-  editor does not run. In it, moving a run of lines behind the others and back gives back the
-  list, three basic steps rearrange the entries as described, and the descriptions say where a
-  mark set with `m` (a bookmark) is found, or that it is not found, after lines are moved or
-  put in. Not proved: that the editor's commands take these steps.
+* *Line list editing (4) and Marks (2).* Moving a run of lines behind the others and back with
+  the swap routine restores the editor's table of lines (its list of where each line's text is
+  kept) exactly, and a search for the same mark (a bookmark) finds it at the same line number
+  as before. Two statements say where each entry goes when routines swap two runs or open a
+  place. Opening a place, writing a number there and copying the shifted entries back restores
+  the entries before the chosen end position. The last two statements say where a search for a
+  mark finds it, or when it finds nothing, after a run is set aside, two runs are exchanged or
+  a line is inserted.
 * *Line table storage (4):* the editor's compact table of lines (its list of where each line's
   text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
   give the same results as the same steps on the simplified list (adding at the end: only for
@@ -99,23 +99,27 @@ What is not proved:
 
 * Tested, not proved: that lean-vi behaves like the original editor (see "What is only
   tested").
-* Open: that the editor's commands use these routines, the arithmetic and the simplified list
-  as the statements describe, or always meet the statements' conditions.
+* The proofs leave open which routines commands call, which positions and other arguments
+  they use, and whether the conditions always hold. They do not show that Delete, Undo, Move
+  or a jump to a mark works as a whole.
 * Open: anything about files on disk, the terminal or the operating system; for example, that
   saving a file and reading it again gives back the text.
 * Open: that the editor never hangs or never asks for more memory than there is. That it never
   crashes is not proved and not true: where the original, as measured, dies from a signal at a
   fixed point, lean-vi ends itself with the same signal.
 
-The statements and their descriptions were written by an AI system; AI reviewers checked each
-description against its statement. The owner reviewed the descriptions of the then 32 statements on
-10 December 2026, but not the rewording of all of them on 13 and 14 December. On 14 December a
-second person reviewed the 32 statements one by one, in the wording before the last rewording, and
-proposed the changes that left the 27 above
+The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what
+is open. The Correctness README also lists what the proofs trust and leave out, including the
+C adapter to the operating system. [`docs/PROOFS.md`](docs/PROOFS.md) gives the proofs in detail.
+
+An AI system wrote the statements and their descriptions. AI reviewers checked each description
+against its statement. The owner reviewed the descriptions of the then 32
+statements on 10 December 2026, before the revisions on 13 and 14 December. On 14 December a
+second person reviewed all 32 in the wording before the last revision that day and proposed
+the changes that brought the count to 27
 ([`docs/notes/spec-review-decisions.md`](docs/notes/spec-review-decisions.md)).
-The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what is
-open; the Correctness README also lists what the proofs trust and leave out (among it the C
-adapter to the operating system), and `docs/PROOFS.md` gives the proofs in detail.
+The six new statements on line list editing and marks were written on 15 December 2026, and
+neither the owner nor the second person has reviewed them yet.
 
 ## Deliberate differences from the original
 

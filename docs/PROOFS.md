@@ -15,13 +15,13 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run (version 1.0.3, Linux): `344 theorems checked (0 with forbidden axioms) / 59 functions
+Last run (version 1.0.3, Linux)
+
+The gate reported `355 theorems checked (0 with forbidden axioms) / 59 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (344 = 248 lemmas + 7
-theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 44 spec
-proofs + 45 theorems in `CODE`).  An
-earlier layout counted 60 functions: it included `LineTab.toArray` and
+(equivalence-tested) / 0 native` and `PROOFS OK`. The 355 comprise 266 lemmas,
+44 spec proofs and 45 theorems in `CODE`. An earlier layout counted 60 functions: it included `LineTab.toArray` and
 `pushZeros`, which neither the editor nor its helpers run; they are definitions of the specs now
 (`SPEC/ViSpec/Definitions/LineTabView.lean`).  The gate counts
 definitions of the proved modules by name (those the proofs mention and those
@@ -35,7 +35,9 @@ Every guarantee meant for readers is a *spec*: a
 proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
 tuple of the existing theorems.  There are 27 PRIMARY specs
-(Stability 1, Correctness 26) and 17 SECONDARY ones.  The list with the
+(Stability 1, Correctness 26) and 17 SECONDARY ones. All 27 PRIMARY specs concern
+routines the editor or its recovery programs run. Seven also use definitions written
+only for the proofs. The Correctness README lists those seven. The list with the
 English descriptions is `specs.csv`; `SRC/LEAN/SPEC/Challenge/` states the PRIMARY specs
 once more as the claims of a certificate, without proofs; the dependency graph is
 `SRC/LEAN/SPEC/DEPENDENCIES.md`; open obligations and the trusted base are
@@ -61,20 +63,17 @@ it, here and in every importing module).
 
 ## What is proved, and about what
 
-The theorems below are about pure functions.  With the four exceptions
-named next, each is about a function of `SRC/LEAN/CODE/Vi/Core/` (or
-`CODE/Vi/CStr.lean`) **that the editor or one of its helpers runs**; the
-column "covers" names the call sites, and the table above says whether the
-compiled code is that definition or a proved `csimp` replacement.
+The theorems below are about pure functions. The "covers" columns give context from
+reading the code. The proofs do not establish which commands call these routines, what
+arguments they pass or whether the hypotheses hold on each call. The table above records
+which definitions have a proved `csimp` replacement. Some helper theorems and definitions
+serve only the proofs or tests.
 
-* **The line-table laws** (every theorem of the section "Line table") are
-  about the plain-list model: the `Array Nat` definitions of
-  `SRC/LEAN/SPEC/ViSpec/Definitions/LineListModel.lean`, which the editor and
-  its helpers do not run (the unit test `implequiv` runs them, to compare).
-  They reach the executed `Vi.LineTab` one operation at a time through
-  `PROOF.ViProofs.Lemmas.LineTab`.  For these theorems "covers" names the
-  commands whose steps the model describes; that the commands call the
-  operations in that way is not proved.
+* **Line tables.** The editing and mark specs are stated directly on the editor's
+  `Vi.LineTab` in `fendcore`. Their proofs can use the plain-list model
+  (`Vi.LineTable` on `Array Nat`) through the equalities in
+  `PROOF.ViProofs.Lemmas.LineTab`. The model also occurs in the storage specs
+  and the unit test `implequiv`. The editor and recovery programs do not run it.
 * **Some temp-file theorems are stated with definitions that no program
   runs** (`SRC/LEAN/SPEC/ViSpec/Definitions/`): `Header.decode` in
   `Header.decode_encode` (the helpers read single fields with `timeOf`,
@@ -162,37 +161,70 @@ the other conditions below hold there, is read in the code, not proved.
 | `checked_pointer_block` | a block of the line table placed at `alignBlock tl` starts at a block boundary behind the text of each earlier line | `alignBlock tl` passes; even address, `len + 2 < 2^31`, `tlineNext p len ≤ tl`; for the last part also block number `≤ NMBLKS` | `synctmp` |
 | `lineBlock_blockStart`, `alignBlock_alignBlock` | rounding to a block boundary keeps the block, and rounding up twice is rounding up once | — | used above |
 
-### Line table (the plain-list model, `SPEC.ViSpec.Definitions.LineListModel`)
+### Line table model (`SPEC.ViSpec.Definitions.LineListModel`)
 
-| theorem | statement | hypotheses | covers |
-| --- | --- | --- | --- |
-| `getD_reverseRange`, `size_reverseRange` | `reverse(a1, a2)` reverses `a1 ..< a2`, leaves everything else | `a2 ≤ size` | `ExSubr.reverse` (all callers) |
-| `getD_rotate`, `rotate_eq`, `size_rotate` | the three-`reverse` block swap exchanges `lo ..< mid` and `mid ..< hi`; flattening: `rotate a lo mid hi = a[0,lo) ++ a[mid,hi) ++ a[lo,mid) ++ a[hi,size)` | `lo ≤ mid ≤ hi ≤ size` | `delete`, `move1` (both directions), `undo` (both steps) in ExCmdsub |
-| `rotate_rotate`, `rotate_involutive_step` | a block swap is undone by the swap of the exchanged sizes; hence `u u` restores the table after each undo step | as above | `undo` of `delete`/`move`/`undo` |
-| `undo_delete_table` | `delete` (with undo saving) followed by the restoring step of `undo` gives back the line table | `1 ≤ a1 ≤ a2 ≤ dol < size` (`nonzero`, `unddol = dol` after `squish`) | `delete` + `undo` |
-| `getD_openSlot`, `openSlot_eq`, `size_openSlot` | `append` opens a zero entry at `rdot`, entries `rdot ..< top` move up by one into the free slot, all others unchanged; flattening law | `rdot ≤ top < size` | `append` (every line insertion) |
-| `getD_copyDown`, `size_copyDown` | ascending copy of `q ..< stop` down to `p` (overlap-safe), other entries unchanged | `p ≤ q < stop ≤ size` | `squish`, `delete` without undo saving |
-| `delete_after_insert` | inserting a line and deleting it again without undo saving restores every entry below the consumed slot (that slot keeps a stale copy) | `rdot ≤ top < size` | `append` + `delete` (`!FIXUNDO`) |
-| `getD_clearMarks`, `size_clearMarks` | `move1` clears bit 0 of `lo ..= hi` only | — | `move1` |
-| `findLine_eq_some`, `findLine_eq_none`, `findLine_of_resolves` | `getmark`'s search returns the first entry of `addr ..= d` whose value (without the mark bit) matches | — | `ExSubr.getmark` |
-| `mark_survives_delete` | a mark on a line outside the deleted range still resolves to that line (same index before the range, shifted by the deleted count behind it) | the mark resolved to that line before (`Resolves`), `1 ≤ a1 ≤ a2 ≤ dol < size` | `getmark` after `delete` |
-| `mark_lost_delete` | a mark on a deleted line does not resolve after the delete | the line's address occurs once in `1 ..= dol` | `getmark` after `delete` |
-| `mark_restored_undo` | after `undo` the mark resolves to its original line again | `Resolves` before the delete | `getmark` after `delete` + `undo` |
-| `mark_follows_move` | a mark follows its line through `move` | address unique in `1 ..= dol`, range inside the buffer | `getmark` after `move1` |
-| `mark_follows_append` | a mark keeps resolving to its line after a line is appended (index + 1 at or behind the insertion point) | address unique; new address differs from the mark's value | `getmark` after `append` + `putmark` |
-| `LineTab.mark_follows_append_packed` (`Lemmas/LineTab.lean`) | the same on the packed table, which stores the new address modulo 2^32 | as above, read on `t.toArray`; the new address differs from the mark's value after the reduction modulo 2^32 | same; not a spec |
+The lemmas in `PROOF/ViProofs/Lemmas/LineTable.lean` describe operations on a plain list of
+numbers in namespace `Vi.LineTable`. They remain available independently of the packed-table
+proofs. The model's `clr` removes the flag used by `:g`, and `Resolves` means the first match
+in lines 1 through `dol`.
 
-Marks are resolved by line *value* (temp-file address), so these are the
-reference's semantics, not an idealisation.  The uniqueness hypothesis is an
-invariant of the editor (every stored line gets a fresh address) that is
-**not** itself proved.
+| Model theorems | What they establish |
+| --- | --- |
+| `getD_reverseRange`, `size_reverseRange` | Reversal of a range ending at or before the table size. |
+| `getD_rotate`, `rotate_eq`, `size_rotate` | The entry, concatenation and size laws for a swap of adjacent runs. |
+| `rotate_rotate`, `rotate_involutive_step`, `undo_delete_table` | Swapping the exchanged runs back restores the list. A further swap gives the first result again. |
+| `getD_openSlot`, `openSlot_eq`, `size_openSlot` | Opening a place inserts a zero and drops the entry at `top` when `rdot ≤ top < size`. |
+| `getD_copyDown`, `size_copyDown` | For `p ≤ q < stop ≤ size` the run `q ..< stop` is copied to start at `p`, even when the runs overlap. |
+| `delete_after_insert` | Opening a place, storing there and copying back restores the size and the entries strictly before `top`. |
+| `getD_clearMarks`, `size_clearMarks` | Clearing the flag changes only the low bit in the selected range. |
+| `findLine_eq_some`, `findLine_eq_none`, `findLine_of_resolves` | The first match gives the search result. With no match the search returns `none`. |
+| `mark_survives_delete`, `mark_lost_delete`, `mark_restored_undo` | The search result for a first match outside the run set aside, a unique match inside it, and an original match after both swaps. |
+| `mark_follows_move`, `mark_follows_append` | A unique match follows its entry through a swap or an insertion. For insertion the new number must differ after clearing the flag. |
 
 ### Compact line table (`CODE.Vi.Core.LineTab`, proofs in `PROOF/ViProofs/Lemmas/LineTab.lean`)
 
-The table the editor runs, linked to the plain-list model by `toArray`
-(`SPEC/ViSpec/Definitions/LineTabView.lean`).  Namespace `Vi.LineTab`; `t`
-is a compact table.  The exact statements are those of the specs named in
-the last column.
+The following six PRIMARY specs use the editor's table of lines (its list of where each
+line's text is kept). The theorems are in `Vi.LineTab`. The search compares a fixed number
+`v` to each entry rounded down to an even number, ignoring the flag used by `:g`.
+
+| PRIMARY spec | Theorems | Guarantee and conditions |
+| --- | --- | --- |
+| `table_undo_of_delete_restores_lines_and_marks` | `undo_of_delete_restores_table`, `mark_restored_undo` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, moving the run behind the other lines and back restores the entire table. A search for `v` through `dol` that returned `some p` returns it again. |
+| `table_insert_then_delete_restores` | `delete_after_insert` | For `rdot ≤ top < size`, opening a place at `rdot`, storing any number and copying back preserves size and restores all entries before `top`. When `rdot = top`, the copy still writes once at `top`. |
+| `table_block_swap` | `block_swap` | For `lo ≤ mid ≤ hi ≤ size`, exchanging the two adjacent runs preserves size, the order within each run and every outside entry. Either run may be empty. |
+| `table_open_slot` | `open_slot` | For `rdot ≤ top < size`, the size stays fixed. A zero replaces entry `rdot`, the original entries from `rdot` up to but excluding `top` shift one place along and the old entry at `top` drops out. All other entries stay in place. |
+| `table_marks_after_delete` | `mark_survives_delete`, `mark_lost_delete` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, move that run to the end and search only the rest. A first match before the run stays put and one after it moves down by its length. A unique match inside the run is lost. |
+| `table_marks_follow_moved_and_inserted_lines` | `mark_follows_move`, `mark_follows_append` | A unique match in lines 1 through `dol` follows its line through a swap within those lines or an insertion at 1 through `dol + 1`. The table must contain these lines. Insertion also requires `dol < top < size` and a different new number after storage and removal of the flag. |
+
+The proof of whole-table equality uses `cget_rotate` to track every byte, including any
+trailing bytes too few for a complete entry. No alignment hypothesis is needed. The
+entry proofs use the list view internally. For the first-match hypothesis,
+`resolves_of_findLine` derives the model's `Resolves` from a successful packed search.
+For insertion, `mark_follows_append_packed` accounts for the four-byte store. For example,
+2 and 4,294,967,298 both store as 2, so comparing the incoming number before storage would
+miss a possible match.
+
+The following calls on `fendcore` are read in `CODE/Vi/ExCmdsub.lean` and
+`CODE/Vi/ExSubr.lean`. The table gives the arguments at the call sites. It leaves out
+branch conditions and conversions of signed positions to natural numbers.
+
+| Caller | Table routine and positions |
+| --- | --- |
+| `delete` | With undo saving, `rotate` at `a1`, `a2 + 1`, `dol + 1`. Without it, `copyDown` from `addr2v + 1` to `addr1v` with stop `truedolN + 1`. |
+| `undo` | The restoring call to `rotate` uses `unddel + 1`, `dol + 1`, `unddol + 1`. |
+| `move1` | Depending on direction, `rotate` takes the local positions `adt ad1 ad2` or `ad1 ad2 adt` after the increments in that branch. |
+| `append` | `openSlot` at `rdot` with the old `truedol + 1` as the end position, then `putmark rdot`. Its helper `putmk1` stores `n \|\|\| oldglobmk` at that position with `setIfInBounds`. |
+| `squish` | `copyDown` from `unddol + 1` to `dol + 1` with stop `truedol + 1`. |
+| `getmark` | `findLine` for the number read from `names`, from `one` through `dol`. |
+
+The proofs leave open how commands choose these positions, whether separate calls use
+corresponding bounds, how `putmk1` updates `names` and whether storage numbers are unique
+in the running editor.
+
+#### Storage, searches and the list view
+
+The view `toArray` is defined in `SPEC/ViSpec/Definitions/LineTabView.lean`. The proofs
+below connect the packed operations to the model and the recovery reader.
 
 | theorem | statement | hypotheses | spec that wraps it |
 | --- | --- | --- | --- |
@@ -268,10 +300,10 @@ that call is read in the code, as for the other regex theorems.
 * No end-to-end equivalence between lean-vi and the reference
   (that would need a formal model of the C program and its environment and
   a refinement argument).  Compatibility evidence is the differential corpus.
-* Not that the engine calls these functions only with arguments satisfying
-  the hypotheses (e.g. `1 ≤ a1 ≤ a2 ≤ dol < size`, unique line addresses,
-  lines shorter than a block for `block_roundtrip`); those are invariants of
-  the imperative code, established by the callers but not verified.
+* Which calls commands make, the positions they use and whether they always satisfy
+  the hypotheses (for example, `1 ≤ a1 ≤ a2 ≤ dol < size`, unique line addresses
+  or lines shorter than a block for `block_roundtrip`). No theorem covers Delete,
+  Undo, Move or a jump to a mark as a whole.
 * No claim that undo restores the whole editor state, that failed commands
   leave state unchanged, or that saving preserves every byte (`full-vi-lean-plan/PLAN.md` §4 of the evidence repository): the
   undo theorems are about the line table only, under stated preconditions.
