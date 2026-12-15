@@ -3,6 +3,7 @@ import SPEC.ViSpec.Definitions.LineTabView
 import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.HeaderWellFormed
 import SPEC.ViSpec.Definitions.LineAddress
+import SPEC.ViSpec.Definitions.StoredPlaces
 import SPEC.ViSpec.Definitions.Marks
 import SPEC.ViSpec.Definitions.ReachableTable
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Stability.SearchResultBounds

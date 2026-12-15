@@ -33,4 +33,22 @@ place later, drops the old entry at the end position and keeps all other entries
 table. Both positions must be in the table, with the opening at or before the end position. -/
 theorem table_open_slot : ViSpec.table_open_slot := sorry
 
+/-- The steps with which the editor's Delete changes its table of lines (its list of where each
+line's text is kept) remove exactly the chosen lines: the lines before and after them stay, in
+order, and the last line number goes down by the number of lines removed. The entries of the removed
+lines then stand directly behind the remaining lines, in their order, and the table keeps its size
+and all other entries. This holds for one or more consecutive lines anywhere from line 1 through the
+last, with an entry for every line, when saving for Undo is on; the table is the one left after the
+lines saved for an earlier Undo were cleared. -/
+theorem delete_steps_remove_exactly_the_lines : ViSpec.delete_steps_remove_exactly_the_lines := sorry
+
+/-- The steps with which the editor's Undo changes its table of lines (its list of where each line's
+text is kept), taken after the steps of Delete, give back exactly the table and the last line number
+from before, and make the first removed line the current line. This holds for one or more
+consecutive lines anywhere from line 1 through the last, with an entry for every line, when saving
+for Undo is on, no line was added, and the table and the positions Delete remembered are unchanged.
+The table from before is the one left after the lines saved for an earlier Undo were cleared, and
+the command's final check of the current line is not included. -/
+theorem undo_steps_after_delete_restore : ViSpec.undo_steps_after_delete_restore := sorry
+
 end ViProofs

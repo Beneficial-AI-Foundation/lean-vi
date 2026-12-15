@@ -10,6 +10,7 @@ globals.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Core.StorePlace
 import CODE.Vi.Syntax
 
 namespace Vi
@@ -98,10 +99,11 @@ rest becomes another line, see `getsub`).  Calls `change()` and counts
 `dirtcnt`.  [original prototype: `line putline(void)`] -/
 add_decl_doc putline
 
-forward_decl getblock : (atl : Nat) → (iof : Int) → ViM (TmpBuf × Nat)
+forward_decl getblock : (write : Bool) → (atl : if write then CheckedPlace else Nat) → ViM (TmpBuf × Nat)
 /-- ex_temp.c:244 `getblock(atl, iof)` — make the temp-file block that
 contains address `atl` available and return a pointer to the addressed byte:
-the buffer holding the block and the byte offset in it.  `iof` is `READ` (0)
+the buffer holding the block and the byte offset in it.  A read takes a plain
+number, a write requires a checked one.  The corresponding `iof` is `READ` (0)
 or `WRITE` (1) (it is or-ed into `ichanged`/`ichang2`).  Sets `nleft` to the
 number of bytes left in the block from that offset.  Error " Tmp file too
 large".  [original prototype: `char *getblock(line, int)`] -/

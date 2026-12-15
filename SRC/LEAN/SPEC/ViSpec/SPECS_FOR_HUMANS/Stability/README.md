@@ -29,32 +29,44 @@ looked at it. Until 14 December 2026 that part was a spec of its own
   logic, which does not see memory allocation.
 - Open: *The editor never hangs.* Not proved. 51 functions of the editor are `partial` (loops
   whose termination is not shown); the original can loop too, and the clone follows it.
-- Open: *The storage numbers the editor uses are always in the ranges the Correctness specs
-  assume.* Not proved. Two bounds hold for every storage number: the block number worked out
-  from it is below 32,768, and the starting place inside the 2,048-byte block leaves at least
-  1,026 bytes before the block's end (theorems `Vi.TempFile.lineBlock_lt` and
-  `Vi.TempFile.nleft_bounds`; a spec, `line_position_stays_in_block`, until 14 December 2026,
-  and no longer listed as one). The range conditions of the "Temp file addresses" specs are not
-  shown to hold in the running editor. Read in the code: since 1.0.1 the editor checks, before it stores a line or places a
-  block of the table of lines, that the storage number is below 33,554,432, and stops with "Tmp
-  file too large" otherwise (`pastTempEnd` in `CODE/Vi/ExTemp.lean`, proved to be
-  true exactly for the storage numbers of 33,554,432 and more: theorem `Vi.pastTempEnd_iff`, not
-  listed as a spec; tested on boundary files:
-  root README, "Deliberate differences from the original"). For a line this is the range
-  condition of `line_address_ranges_do_not_overlap`; for a block of the table that spec asks for
-  one block less, and the editor, like the original, can still place a block of the table at
-  storage number 33,553,408 (block 32,767): the original's own check in `synctmp` refuses a block
-  numbered above 32,760 only after recording it, so a later sync writes the block there. The
-  other conditions of these specs (even numbers, the length of a line) are not checked by the
-  editor. Version 1.0.0, like the original, did not check that a storage number is below
+- Some bounds hold for every storage number. The computed
+  block number is below 32,768. At least 1,026 bytes remain from the starting place to
+  the end of a 2,048-byte block (`Vi.TempFile.lineBlock_lt` and `Vi.TempFile.nleft_bounds`).
+  These bounds were a spec, `line_position_stays_in_block`, until 14 December 2026.
+
+  Since 1.0.1 the editor reports "Tmp file too large" if `pastTempEnd` is true.
+  `Vi.pastTempEnd_iff` proves that the test is true exactly for storage numbers of
+  33,554,432 or more. In 1.0.3 `getblock` requires a `CheckedPlace` for every WRITE
+  request by `putline`, including each continuation. The type requires proof that
+  `pastTempEnd` is false for that number. Reads take a plain number. `fileinit` sets the
+  numbers of the first two table blocks. For each additional table block, `synctmp`
+  computes the block number from a checked storage number.
+
+  In the model `storedPlaces`, starting at any even number keeps every accepted start
+  even. The block checks through a line's end marker imply the length bound in
+  `line_address_ranges_do_not_overlap`. For an accepted table block, even the number
+  one block further on is below 33,554,432. See `Vi.storedPlaces_bounds`,
+  `Vi.checked_line_length` and `Vi.checked_pointer_block`. The spec
+  `stored_places_do_not_overlap` is in Correctness.
+
+  We read in `CODE/Vi/ExTemp.lean` that stored line text enters a block only through a
+  buffer from `getblock`. That routine refuses block numbers of 32,760 or more.
+  `synctmp` records the number before refusing a block above 32,760. A later sync can
+  still use that number, even 32,767 (storage number 33,553,408). The proof leaves
+  this case open. It also leaves open whether commands always pass the right values
+  and meet all the bounds.
+
+  Version 1.0.0, like the original, did not check that a storage number is below
   33,554,432: the original's check of the block number fires only when a block numbered
-  32,760 to 32,767 is asked for, a window of 8,192 storage numbers; after a line is stored the
-  next free storage number moves on by the line's length, so a long line can carry it from below
-  that window to past 33,554,432 without a block in the window ever being asked for. The block
-  number is worked out from the low bits of a storage number, so for a number that large it
-  starts again from 0, and the next line was written in a lower block. Seen in a run of 1.0.0 and of the original (`docs/TESTING.md`): the long second line came back cut after 891,010 bytes and
-  followed by the third line's text, which is where this arithmetic puts the third line: block
-  439, offset 136.
+  32,760 to 32,767 is asked for, a window of 8,192 storage numbers. For a line of `len` bytes
+  with `len + 2 < 2^31`, the next free storage number advances by the length including the
+  end marker, rounded up to an even number. Even an empty line advances it by two. A long
+  line can carry it from below that window to past 33,554,432 without a block in the window
+  ever being asked for. The block number is worked out from the low bits of a storage number,
+  so for a number that large it starts again from 0, and the next line was written in a lower
+  block. Seen in a run of 1.0.0 and of the original (`docs/TESTING.md`): the long second line
+  came back cut after 891,010 bytes and followed by the third line's text, which is where
+  this arithmetic puts the third line: block 439, offset 136.
 - Tested: how the editor ends on the recorded cases, including the cases where the original is
   killed by a signal or stopped by a resource limit, is compared with how the original ends (the
   differential test campaign of the evidence repository). This file reports no test result; see

@@ -7,7 +7,8 @@
 "The app writes nothing unless the user saves" is false for vi by design, for the original and
 for lean-vi alike:
 
-- while a file is edited, its text is kept in a scratch file in `/var/tmp` (the temp file);
+- while a file is edited, its text is kept in a scratch file. The scratch directory defaults
+  to `/var/tmp`. The editor can also create a separate register file.
 - when a hangup or termination signal ends the editor and the text has unwritten changes, or on
   `:preserve`, its helper tries to write a copy of that scratch file to the preserve directory
   `/var/preserve` so that the text can be recovered later (`vi -r file`), and to tell the user by
@@ -18,12 +19,11 @@ So no theorem of that form exists, and none is planned.
 
 ## Open obligations (wanted, not proved)
 
-- Open: *The editor writes only the file being saved, its temp file and the preserve file.* Not
-  proved; it would need a model of every file operation of the editor, which goes through the
-  `@[extern]` declarations of `CODE/Vi/Sys.lean` that the logic cannot see.
-- Open: *The recovery file holds only the text and the five header fields (time, user id, line
-  count, file name, block list).* The format of the header is proved to be read back as written
-  (Correctness, "Recovery file"); that the editor puts nothing else into the file is not proved.
+- Open: *Which files the editor writes.* A proof would need a model of the editor's file
+  operations. These go through the `@[extern]` declarations of `CODE/Vi/Sys.lean`, which
+  the logic cannot see.
+- Open: *What recovery copies retain.* Recovery copies contain the header, line table and text.
+  They can include stale bytes. No proof limits what other data is retained.
 - Open: *Nothing is sent to another computer.* See `../Security/README.md`.
 - Tested: the files the editor creates, changes and removes in the recorded cases (names, sizes,
   contents, modes) are compared with the original's (the differential test campaign of the

@@ -18,9 +18,9 @@ of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T20443
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
-* version 1.0.3 passed 44,660 of 44,679 recorded cases and all 2,357 cases of the second
-  corpus. The section on 1.0.3 below accounts for the other 19 and the separate check of
-  the seven cases that recorded the paging fault.
+* version 1.0.3 passed 44,663 of 44,679 recorded cases and all 2,357 cases of the second
+  corpus. The section on 1.0.3 below accounts for the other 16 and names the cases that were
+  compared with a changed original;
 * version 1.0.2 (the executables named under "Which build the tests cover") passes 44,599 of
   the 44,679 recorded cases and 2,351 of the 2,357 cases of the second corpus; the others
   are explained under "The change of 1.0.2" below;
@@ -100,10 +100,10 @@ on `SOURCE_DATE_EPOCH=1796742526`.
 
 | 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256` |
+| `bin/ex` | `024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `fd8b7267a40c683b69e0f2bd4c2fbee39c535cdbdce2deb02065efb10ebc57b2` |
+| `lean-vi-linux-x86_64.tar.gz` | `69524b170a78bd6eb2e7894a7bdf170d0d60290de1937751146bfc97e51610dc` |
 
 The full runs on 1.0.2 used the three executables of the release archive built by this
 repository's recipe in a Debian 12 environment. The archive used `SOURCE_DATE_EPOCH=1796742526`.
@@ -241,7 +241,8 @@ file in 76.
 Version 1.0.3 wrote no damaged file. It differed from the original in just those 76 cases. It
 beeped once and the cursor stayed on the same line. In the other 584 the file, cursor line and
 number of beeps matched the original.
-The results were the same on the build before the Ctrl-B retry check and on the final build.
+The results were the same on the build before the Ctrl-B retry check, on the build before the last
+change and on the final build.
 
 *How the random test found the gap.* Another AI model (Codex) made the same repairs
 independently in the original C code. It worked from a description of the intended behaviour
@@ -279,43 +280,47 @@ comparison makes no claim about the screen or the cursor in such a case.
 
 If the terminal read fails first, a hangup signal can interrupt the editor as it stores the
 line (read in the code). The section on 1.0.2 below describes this gap. It remains in 1.0.3.
-The tests closed the terminal 600 times. All 300 runs in which the editor had handled the
-keys kept the change. Closing the terminal immediately after sending the keys lost all or part of
-the change in 39 of 300 runs. The editor may not have read all the keys yet. Neither test reproduced
-the gap.
+The tests closed the terminal 600 times. All 300 runs in which the editor had handled the keys
+kept the change. Closing the terminal immediately after sending the keys lost all or part of the
+change in 23 of 300 runs (39 of 300 on the build before the last change; the number may depend on
+the moment at which the terminal closes). The editor may not have read all the keys yet. Neither
+test reproduced the gap.
 
 ### Recorded cases and earlier tests
 
-On 15 December 2026 the final build of 1.0.3 passed 44,660 of 44,679 recorded cases and
-all 2,357 cases of the second set. For the 75 cases affected by the hangup change (D-076),
-the tests used the original C program with that change. All 69 in the first set and all
-six in the second passed.
+On 15 December 2026 the final build of 1.0.3 passed 44,663 of 44,679 recorded cases and
+all 2,357 cases of the second set. Two groups of cases were compared with a changed original:
 
-The other 19 cases were all in the first set.
+* the 75 cases affected by the hangup change (D-076; 69 in the first set, six in the second),
+  with the original C program that has the same change;
+* the seven cases that recorded the paging fault, with the original C program that has the
+  independent paging fix (D-077): `V13.CF.COUNT_TO_DOL_STALE`, `V13.CF.COUNT_TO_DOL_MACRO`,
+  `V13.CB.ONE_EDGE`, `VIO.CF.DEFECT_LAST_LINE`, `VIO.CB.DEFECT_LINE1`, `Z02.CB.SECOND_LINE.TOP22`
+  and `Z02.CB.SECOND_LINE.TOP3`. Each was recorded twice with the changed original (`ex` SHA-256
+  `0a93fd96726a16d9910589789a79474a618bf09c6d79857b0fd454e3b0086319`), and the two recordings
+  agreed. Version 1.0.2 fails all seven, and 1.0.3 differs on purpose from what the unchanged
+  original does in them.
 
-* Seven recorded the paging fault itself. Version 1.0.3 differed from them on purpose.
+The other 16 cases were all in the first set.
+
 * Six needed a block device and could not run on the test machine.
 * Three failed there with the original too. Two needed the terminal description `tty33`.
   One depended on the order in which the system listed a directory.
-* Three ran out of time on the busy machine. Each passed all five repeats. They were
-  `Q32.SUB022.TERSE_LOOP`, `Q32.SUB022.GROWN_LBSIZE` and `Q32.SUB022.OFFER_4097_ACCEPTED`.
+* Five ran out of time on the busy machine (`Q32.SUB022.TERSE_LOOP`, `Q32.SUB022.GROWN_LBSIZE`,
+  `Q32.SUB022.OFFER_4097_ACCEPTED`, `V39.TMP013.TLINE_FIT_1167`, `V39.TMP013.TLINE_KEPT`), and in
+  two the screen was still empty when the test looked at it (`CLI.NAME.OTHER.LIVEVIEW.TTY`,
+  `PKG.SYM.EX.TTY`). Each of the seven passed all five times when repeated with few other
+  programs running, as did the original.
 
-The tests now use the original C program with the independent paging fix (D-077) for
-these seven cases.
-
-* `V13.CF.COUNT_TO_DOL_STALE`
-* `V13.CF.COUNT_TO_DOL_MACRO`
-* `V13.CB.ONE_EDGE`
-* `VIO.CF.DEFECT_LAST_LINE`
-* `VIO.CB.DEFECT_LINE1`
-* `Z02.CB.SECOND_LINE.TOP22`
-* `Z02.CB.SECOND_LINE.TOP3`
-
-After the full run, each of the seven was recorded twice with the changed original
-(`ex` SHA-256 `0a93fd96726a16d9910589789a79474a618bf09c6d79857b0fd454e3b0086319`).
-The two recordings agreed in each case. Against these recordings 1.0.3 passed all seven
-and 1.0.2 failed all seven. The unchanged original passed all seven against its own
-recordings.
+*An earlier build.* The last change to the editor's code in 1.0.3 moved the calculations for
+storing a line and for the table steps of Delete and Undo into functions of their own, so that
+they could be proved ([`PROOFS.md`](PROOFS.md)). It was not meant to change what the editor does.
+The build before it (`bin/ex` SHA-256
+`3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256`, the same two helpers) passed
+44,660 of the 44,679 cases and all 2,357. The tests in this section, the recovery, paging and
+terminal closure tests of 1.0.3 above and the 24 boundary cases were then run again on the final
+build; the numbers here are from the final build. Reading a file of 28 MB, changing 300,000 lines,
+and 300 pairs of delete and undo took no more than about 1 percent longer than on the build before.
 
 The recovery fix changed no recorded result. Version 1.0.3 passed all 13 cases in which
 the original reports lost lines or a read fails.

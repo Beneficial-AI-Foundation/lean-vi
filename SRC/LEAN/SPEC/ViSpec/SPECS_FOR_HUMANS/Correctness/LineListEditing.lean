@@ -1,4 +1,5 @@
 import CODE.Vi.Core.LineTab
+import CODE.Vi.Core.EditSteps
 /-!
 # Line list editing
 
@@ -106,5 +107,72 @@ def table_open_slot : Prop :=
     b.size = t.size ∧ ∀ i, b.getD i 0 =
       if i < rdot ∨ top < i then t.getD i 0
       else if i = rdot then 0 else t.getD (i - 1) 0
+
+open Vi.EditSteps
+
+/-- PRIMARY SPEC
+The steps with which the editor's Delete changes its table of lines (its list of where each line's
+text is kept) remove exactly the chosen lines: the lines before and after them stay, in order, and
+the last line number goes down by the number of lines removed. The entries of the removed lines
+then stand directly behind the remaining lines, in their order, and the table keeps its size and
+all other entries. This holds for one or more consecutive lines anywhere from line 1 through the
+last, with an entry for every line, when saving for Undo is on; the table is the one left after the
+lines saved for an earlier Undo were cleared.
+
+Not covered: clearing the previous save (`squish`), a global command or macro in which undo
+saving is off, which positions the editor supplies, or the Delete command as a whole.
+Read in the code, `squish` can overwrite entries after `dol`. The input table is the one
+left by `squish`.
+
+For `1 ≤ a1 ≤ a2 ≤ dol < t.size`, let `n = a2 + 1 - a1`. In the undo-saving branch
+(`FIXUNDO`), `deleteDol` gives `dol - n`. In `deleteTable`, positions `a1` through that new
+last line take their entries from `n` places later. The next `n` positions take the original
+entries from `a1` through `a2`. Positions before `a1` and after `dol` are unchanged, including
+reads past the end, which give 0.
+-/
+def delete_steps_remove_exactly_the_lines : Prop :=
+  ∀ (t : LineTab) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
+    (_h3 : dol < t.size),
+    let n := a2 + 1 - a1
+    let last := deleteDol dol a1 a2
+    let b := deleteTable t a1 a2 dol
+    last = ((dol - n : Nat) : Int) ∧ b.size = t.size ∧ ∀ i, b.getD i 0 =
+      if i < a1 ∨ dol < i then t.getD i 0
+      else if i ≤ last.toNat then t.getD (i + n) 0
+      else t.getD (a1 + (i - (last.toNat + 1))) 0
+
+/-- PRIMARY SPEC
+The steps with which the editor's Undo changes its table of lines (its list of where each line's
+text is kept), taken after the steps of Delete, give back exactly the table and the last line
+number from before, and make the first removed line the current line. This holds for one or more
+consecutive lines anywhere from line 1 through the last, with an entry for every line, when saving
+for Undo is on, no line was added, and the table and the positions Delete remembered are unchanged.
+The table from before is the one left after the lines saved for an earlier Undo were cleared, and
+the command's final check of the current line is not included.
+
+Not covered: clearing the previous save (`squish`), a global command or macro in which undo
+saving is off, the final range check, or either command as a whole. Read in the code, with
+`FIXUNDO` on, `squish` sets `unddol` to the old `dol`, and `cmds_d` calls `appendnone` after
+`delete` to set both ends of the added range to `addr1`. The proof assumes these inputs.
+
+For `1 ≤ a1 ≤ a2 ≤ dol < t.size`, use the table, last line, remembered place and current
+line from the Delete steps. Take `unddol = dol` (the old last line) and `undap1 = undap2 = a1`.
+Apply the two non-move Undo steps for an ordinary change. Both locate the saved lines using
+the last line after Delete. The result is `t` byte for byte, with `newdol = dol` and `dot = a1`.
+-/
+def undo_steps_after_delete_restore : Prop :=
+  ∀ (t : LineTab) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
+    (_h3 : dol < t.size),
+    let b := deleteTable t a1 a2 dol
+    let last := deleteDol dol a1 a2
+    let place := deleteUnddel a1
+    let current := deleteDot a1 last
+    let c := undoAddedTable b last a1 a1
+    let target := undoAddedUnddel place a1 a1
+    let added := undoAddedPos last current a1 a1
+    let restored := undoSavedTable c last dol target
+    let shifted := undoSavedUndap1 a1 last dol target
+    let saved := undoSavedPos added last dol target shifted
+    restored = t ∧ saved.newdol = dol ∧ saved.dot = a1
 
 end ViSpec

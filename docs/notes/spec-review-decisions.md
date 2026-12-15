@@ -113,3 +113,36 @@ The two swaps restore the entire table. For insertion, the mark search compares 
 number as stored in four bytes, ignoring the flag used by `:g`. The model lemmas remain in
 PROOF. The count stays at 27 PRIMARY and 17 SECONDARY, with eight PRIMARY now promoted.
 Neither the owner nor the second reviewer has reviewed the six replacements yet.
+
+## 15 December 2026, three more PRIMARY specs in 1.0.3
+
+Three Correctness specs were added after the six replacements.
+
+- `stored_places_do_not_overlap` covers the calculation for any mix of lines and new
+  table blocks. From any even start, each accepted range follows all earlier accepted
+  ranges. From 4,096 they also leave the first 8,192 bytes free.
+- `delete_steps_remove_exactly_the_lines` covers a nonempty run of lines with saving for
+  Undo on and an entry for every line. After the previous save is cleared, Delete's
+  steps keep the remaining lines in order. The removed entries follow them in order.
+  The last line number falls by the number removed.
+- `undo_steps_after_delete_restore` covers the same case with no lines added and the
+  table and saved positions unchanged. Undo's steps restore the table as it stood just
+  after the previous save was cleared. They also restore the old last line number.
+  The first restored line is current before the final check.
+
+The same version changed the editor for these proofs. The type of `getblock` requires a `CheckedPlace` on every WRITE request,
+including continuations. `fileinit` sets the numbers of the first two table blocks.
+For each additional table block, `synctmp` computes the block number from a checked
+storage number.
+Delete and Undo use the functions in `Vi.EditSteps`. We read in the code
+that stored text enters a block only through `getblock` and which values the commands
+supply. The proofs leave out actual writes, the clearing of the previous save and
+the commands as a whole.
+
+Four existing specs stay PRIMARY by promotion. The storage proof uses
+`line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`.
+The Delete proof uses `table_block_swap`. The Undo proof uses
+`table_undo_of_delete_restores_lines_and_marks`. The Correctness README gives the reasons.
+
+There are now 30 PRIMARY specs (Stability 1, Correctness 29), including 12 promoted,
+and 17 SECONDARY specs. Review of all nine new or replaced statements is pending.

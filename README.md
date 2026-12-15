@@ -28,7 +28,7 @@ Linux x86-64 only.
 
 ## What is proved
 
-**Lean checks 27 statements. All are about some of lean-vi's internal routines (pieces of the
+**Lean checks 30 statements. All are about some of lean-vi's internal routines (pieces of the
 program) that the editor or its recovery programs run; none covers a whole editing command.** They
 include the arithmetic the editor uses to find each line's text in its scratch file.
 [`specs.csv`](specs.csv) gives each in plain words, `SRC/LEAN/SPEC/Challenge/` repeats them as the
@@ -36,11 +36,24 @@ claims a certificate is about (the proofs are in `SRC/LEAN/PROOF/`), and the fil
 `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` give the exact statements. All are about computations
 that use no files, no terminal and no operating system.
 
-Seven of the 27 statements also use definitions written only for the proofs. One uses a
+New in 1.0.3, in the editor itself and not only in the statements:
+
+* *Storing a line.* The routine that gives the editor a place to write a line's text takes only a
+  storage number that has passed the check added in 1.0.1 (it is below 33,554,432); Lean does not
+  accept the program otherwise. Proved as well: as the editor works out the places, no accepted line
+  or block of its table of lines overlaps an earlier accepted one.
+* *Delete and Undo.* The steps with which these commands change the editor's table of lines are
+  functions of their own now. Proved: the steps of Delete remove exactly the chosen lines, and the
+  steps of Undo, right after them, give back exactly the table from before (as it is once the lines
+  saved for an earlier Undo are cleared). The statements name the conditions; the commands as a
+  whole are not proved.
+
+Eight of the 30 statements also use definitions written only for the proofs. One uses a
 reader that takes the whole information block of the scratch file apart. Three use rules for
-putting a line's storage number together or finding its place in the file. Three describe the
-editor's table of lines as a simplified list of numbers. The editor and its recovery programs do
-not run these definitions.
+putting a line's storage number together or finding its place in the file. One uses the rule for the
+place in the file and a model of a sequence of lines and table blocks to be stored. Three describe the
+editor's table of lines as a simplified list of numbers. The editor and its recovery programs
+do not run these definitions.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
 that the running editor always meets them. Stability and Correctness below are the store's
@@ -55,7 +68,7 @@ they cover.
   the routine, which can reach past the end of the line. Every group of the pattern that is reported
   lies inside the whole match. Not proved: that the match is the right one.
 
-**Correctness (26)**
+**Correctness (29)**
 
 * *Recovery file (9):* from the information block that the editor builds at the start of its scratch
   file, the time, the user's ID number, the number of lines, the file's name and the list of block
@@ -69,14 +82,20 @@ they cover.
 * *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
   the memory holding the line being edited, and cutting a piece out of a line's bytes, give
   exactly the bytes their descriptions name.
-* *Line list editing (4) and Marks (2).* Moving a run of lines behind the others and back with
-  the swap routine restores the editor's table of lines (its list of where each line's text is
-  kept) exactly, and a search for the same mark (a bookmark) finds it at the same line number
-  as before. Two statements say where each entry goes when routines swap two runs or open a
-  place. Opening a place, writing a number there and copying the shifted entries back restores
-  the entries before the chosen end position. The last two statements say where a search for a
-  mark finds it, or when it finds nothing, after a run is set aside, two runs are exchanged or
-  a line is inserted.
+* *Line list editing (6) and Marks (2).* Two statements are about the steps with which Delete and
+  Undo change the editor's table of lines (its list of where each line's text is kept), for one or
+  more consecutive lines, with saving for Undo on and an entry for every line. Delete's steps remove
+  exactly the chosen lines, keep the others in order, put the entries of the removed lines behind
+  them and lower the last line number by the number removed; all other entries stay. Undo's steps
+  give back exactly the table and the last line number from before, if no line was added and the
+  table and the remembered positions are unchanged; the first removed line becomes the current line.
+  "Before" is the table after an earlier Undo save was cleared. Moving a run of lines behind the
+  others and back with the swap routine restores the table exactly, and a search for the same mark
+  (a bookmark) finds it at the same line number as before. Two statements say where each entry goes
+  when the editor's routines swap two runs or open a place. Opening a place, writing a number there
+  and copying the later entries back restores the table's size and the entries before the chosen end
+  position. The last two say where a search for a mark finds it, or when it finds nothing, after a
+  run is set aside, two runs are exchanged or a line is inserted.
 * *Line table storage (4):* the editor's compact table of lines (its list of where each line's
   text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
   give the same results as the same steps on the simplified list (adding at the end: only for
@@ -84,12 +103,17 @@ they cover.
   range). This shows only that the two agree, not that either is right. Storing a number in
   four bytes of memory and reading them back gives the number, moved into that range, when
   the bytes lie inside the memory.
-* *Temp file addresses (4):* in the same arithmetic, every storage number below 33,554,432,
-  taken apart and put together again by a rule written for the proofs, comes back the same;
-  the flag the `:g` command sets on lines does not change where a line's text is found; at
-  even storage numbers below 33,554,432, a line stored after another starts after the first
-  one's text; and a long line continues at the start of the next block, if that block's number
-  is below 32,768. Not proved: that the editor stores lines this way.
+* *Temp file addresses (5):* a storage number (where a line's text is kept) below 33,554,432, taken
+  apart and put together again by a rule written for the proofs, comes back the same; the flag the
+  `:g` command sets on lines does not change where a line's text is found; at even storage numbers
+  below 33,554,432 and for lines shorter than 2,147,483,646 bytes, a line or a new block of the
+  table of lines stored after a line starts after that line's text (for a block, the number one
+  block further on must be below the limit too); a long line continues at the start of the next
+  block, if that block's number is below 32,768; and from any even starting number, however many
+  lines and table blocks are placed one after another, each accepted one starts after the end of
+  every earlier accepted one (accepted: its storage number and block numbers pass the editor's
+  checks). From the editor's own starting number these places leave free the first 8,192 bytes of
+  the file. This is about the calculation; the writing itself is not proved.
 * *Fast routines (1):* for three jobs, a routine written to run faster gives the same result as
   the simple definition, for every input. This does not show that either is right.
 
@@ -99,9 +123,14 @@ What is not proved:
 
 * Tested, not proved: that lean-vi behaves like the original editor (see "What is only
   tested").
-* The proofs leave open which routines commands call, which positions and other arguments
-  they use, and whether the conditions always hold. They do not show that Delete, Undo, Move
-  or a jump to a mark works as a whole.
+* Not proved, only read in the code: which routines the commands call and which positions and other
+  arguments they use. Nothing shows that the conditions always hold. Also left out are clearing an
+  earlier Undo save, changes while saving for Undo is off, Undo after lines were added or moved, and
+  Undo's final check of the current line. So it is not proved that Delete, Undo, Move or a jump to a
+  mark works as a whole.
+* Not proved: the actual writes to the scratch file. A line that is refused partway can already have
+  been copied in part, and a block number refused for the table of lines can already be recorded and
+  be used later, as in the original.
 * Open: anything about files on disk, the terminal or the operating system; for example, that
   saving a file and reading it again gives back the text.
 * Open: that the editor never hangs or never asks for more memory than there is. That it never
@@ -118,8 +147,9 @@ statements on 10 December 2026, before the revisions on 13 and 14 December. On 1
 second person reviewed all 32 in the wording before the last revision that day and proposed
 the changes that brought the count to 27
 ([`docs/notes/spec-review-decisions.md`](docs/notes/spec-review-decisions.md)).
-The six new statements on line list editing and marks were written on 15 December 2026, and
-neither the owner nor the second person has reviewed them yet.
+Nine statements were written on 15 December 2026: the six on line list editing and marks, which
+replace older ones, and the three on storing a line, Delete and Undo. Neither the owner nor the
+second person has reviewed them yet.
 
 ## Deliberate differences from the original
 
@@ -229,10 +259,13 @@ whose second line has 34,000,000 bytes is read without an error, and `:w` writes
 891,026 bytes instead of 34,000,012. lean-vi 1.0.0 did the same.
 
 Before it stores a line, or places a block of its table of lines, at a storage number of 33,554,432
-or more, lean-vi 1.0.1 stops with the original's message "Tmp file too large". Proved: the test it
-uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
-(`Vi.pastTempEnd_iff`). Read in the code, not proved: the editor runs this test on the number before
-each of these two stores (`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
+or more, lean-vi stops, since 1.0.1, with the original's message "Tmp file too large". Proved: the
+test it uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
+(`Vi.pastTempEnd_iff`). Since 1.0.3 Lean also makes sure that the editor cannot ask for a place to
+write a line's text without a number that passed this test (the type `CheckedPlace`), and each block
+that `synctmp` adds to the table of lines gets its block number from a number that passed it. Read
+in the code, not proved: a line's text reaches the scratch file only through such a place
+(`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
 
 * While a file is read, the lines up to and including the long one are kept, an empty line
   stands in place of the next, and the rest is not read. `:w` refuses to write over the file;
@@ -265,16 +298,15 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
-* On 15 December 2026, version 1.0.3 passed 44,660 of 44,679 recorded cases and all 2,357
-  cases of the second set. For 75 of those passes (69 and 6), the tests used the original
-  C program with the hangup change of 1.0.2 (D-076). The separate scenarios for that change
-  were not run again.
-  Of the other 19 cases, seven differed on purpose because they recorded the paging fault.
-  Six needed a block device and could not run. Three failed on the test machine with the
-  original too. Three timed out but passed all five repeats.
-  For the seven paging cases the tests now use recordings from the original C program
-  with the independent paging fix (D-077). In that separate check, 1.0.3 passed all seven
-  and 1.0.2 failed all seven. The recovery fix changed no recorded result.
+* On 15 December 2026, version 1.0.3 passed 44,663 of 44,679 recorded cases and all 2,357
+  cases of the second set. For 82 of those passes (76 and 6), the tests used the original
+  C program with the hangup change of 1.0.2 (D-076: 69 and 6) or with the independent paging
+  fix (D-077: 7), because the original alone differs there on purpose. The separate scenarios
+  for the hangup change were not run again.
+  Of the other 16 cases, six needed a block device and could not run. Three failed on the test
+  machine with the original too. Seven did not finish in time, or were looked at too early, while
+  the machine was busy; each passed all five times when repeated.
+  The recovery fix changed no recorded result.
 * In 4,000 random paging tests without edits, the original wrote a changed file five times
   and version 1.0.3 never did. The original crashed in 34 trials before it wrote the file, and
   1.0.3 in none. In 660 tests with counts, the original and 1.0.2 each wrote 76 damaged files.
@@ -326,10 +358,10 @@ the SHA-256 values below. The archive hash also depends on `SOURCE_DATE_EPOCH=17
 
 | 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256` |
+| `bin/ex` | `024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `fd8b7267a40c683b69e0f2bd4c2fbee39c535cdbdce2deb02065efb10ebc57b2` |
+| `lean-vi-linux-x86_64.tar.gz` | `69524b170a78bd6eb2e7894a7bdf170d0d60290de1937751146bfc97e51610dc` |
 
 That environment is Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
 2.36-9+deb12u14. The 1.0.2 results ran on `bin/ex` sha256 `263bd844…`, `exrecover` `697ebf51…` and
@@ -389,7 +421,8 @@ There is no other dependency.
 The release archive is built by one script, offline and reproducibly (this is what
 `veriapps-build.toml` runs):
 
-    SOURCE_DATE_EPOCH=<seconds> sh SRC/packaging/linux/build-release.sh <lean prefix> <out>/lean-vi-linux-x86_64.tar.gz
+SOURCE_DATE_EPOCH=<seconds> sh SRC/packaging/linux/build-release.sh <lean prefix>
+<out>/lean-vi-linux-x86_64.tar.gz
 
 As of this commit no release exists, so no certified commit can be named here. Once VeriApps has
 certified a commit, this section will name it; build from that commit, not from a later one, to get

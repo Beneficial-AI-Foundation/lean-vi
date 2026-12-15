@@ -26,6 +26,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.EditSteps
 import CODE.Vi.G
 import CODE.Vi.H.Printf
 import CODE.Vi.H.ExSubr
@@ -298,17 +299,18 @@ forward_impl delete := fun hush => do
     let a2' := a2 + 1
     if a2 != (← dol.get) then
       -- reverse(a1, a2); reverse(a2, dol + 1); reverse(a1, dol + 1);
-      let d1 := (← dol.get) + 1
+      let d ← dol.get
+      let d1 := d + 1
       if reverseFaults a1 a2' || reverseFaults a2' d1 || reverseFaults a1 d1 then
         Sys.crash
-      fendcore.modify (LineTab.rotate · a1.toNat a2'.toNat d1.toNat)
-    dol.modify fun v => v - (a2' - a1)
-    unddel.set (a1 - 1)
+      fendcore.modify (EditSteps.deleteTable · a1 a2 d)
+    dol.modify (EditSteps.deleteDol · a1 a2)
+    unddel.set (EditSteps.deleteUnddel a1)
     let d ← dol.get
     -- `dot = a1 > dol ? dol : a1`; a `dol` below `zero` is stored as `zero`
     -- (the next command's `dot <= zero` test sets `dot = zero` anyway,
     -- ex_cmds.c:118, and nothing in between reads it)
-    dot.set (if a1 > d then d.toNat else a1.toNat)
+    dot.set (EditSteps.deleteDot a1 d)
     pkill.set #[none, none]
     discard <| setsig Sys.SIGINT dsavint
   else
@@ -1179,9 +1181,10 @@ forward_impl undo := fun c => do
     -- loop, which then die as the reference does.
     let newadot ← dot.get
     let cnt ← lineDOL
-    let mut newdol : Int := (← dol.get)
-    let dolp1 : Int := (← dol.get) + 1
-    let mut dotI : Int := ((← dot.get : Nat) : Int)
+    let newdol ← dol.get
+    let tableDol ← dol.get
+    let dolp1 := tableDol + 1
+    let dotI : Int := ((← dot.get : Nat) : Int)
     -- If a mark is pointing to a line between undap1 and undap2-1, it would
     -- be lost (i.e. pointing into the block between dolp and undol) after
     -- the undo.  Thus these marks have to be changed to point to the line
@@ -1230,43 +1233,44 @@ forward_impl undo := fun c => do
         -- reverse(jp, kp); reverse(kp, dolp1); reverse(jp, dolp1);
         if reverseFaults jp kpI || reverseFaults kpI dolp1 || reverseFaults jp dolp1 then
           Sys.crash
-        fendcore.modify (LineTab.rotate · jp.toNat kpI.toNat dolp1.toNat)
+        fendcore.modify (EditSteps.undoAddedTable · tableDol jp kpI)
       -- Account for possible backward motion of target for restoration of
       -- saved deleted lines.
       if (← unddel.get) ≥ jp then
-        unddel.modify fun v => v - i
-      newdol := newdol - i
-      -- For the case where no lines are restored, dot is the line before
-      -- the first line deleted.
-      dotI := jp - 1
+        unddel.modify (EditSteps.undoAddedUnddel · jp kpI)
+    -- For the case where no lines are restored, dot is the line before
+    -- the first line deleted.
+    let added := EditSteps.undoAddedPos newdol dotI jp kpI
     -- Now put the deleted lines, if any, back where they were.
     -- Basic operation is: dol+1,unddol m unddel
     if (← undkind.get) == UNDPUT then
       unddel.set ((← getUndap1) - 1)
       squish
-    let jp : Int := (← unddel.get) + 1
+    let ud ← unddel.get
+    let jp := ud + 1
     let kp ← unddol.get
-    let i : Int := kp - (← dol.get)
+    let d ← dol.get
+    let i := kp - d
     if i > 0 then
       if jp != dolp1 then
         -- reverse(jp, dolp1); reverse(dolp1, kp + 1); reverse(jp, kp + 1);
         if reverseFaults jp dolp1 || reverseFaults dolp1 (kp + 1) || reverseFaults jp (kp + 1) then
           Sys.crash
-        fendcore.modify (LineTab.rotate · jp.toNat dolp1.toNat (kp + 1).toNat)
+        fendcore.modify (EditSteps.undoSavedTable · tableDol kp ud)
       -- Account for possible forward motion of the target for restoration
       -- of the deleted lines.
       if (← getUndap1) ≥ jp then
-        setUndap1I ((← getUndap1) + i)
-      -- Dot is the first resurrected line.
-      dotI := jp
-      newdol := newdol + i
+        setUndap1I (EditSteps.undoSavedUndap1 (← getUndap1) d kp ud)
+    -- Dot is the first resurrected line.
     -- Clean up so we are invertible
-    unddel.set ((← getUndap1) - 1)
+    let saved := EditSteps.undoSavedPos added d kp ud (← getUndap1)
+    let mut dotI := saved.dot
+    unddel.set saved.unddel
     -- `undap1 = jp`: below `zero` after a `delete` of a range starting below
     -- `zero` (`%d 2` in the state above)
-    setUndap1I jp
-    setUndap2 (jp + i)
-    dol.set newdol
+    setUndap1I saved.undap1
+    setUndap2 saved.undap2
+    dol.set saved.newdol
     netchHAD cnt
     if (← undkind.get) == UNDALL then
       dotI := ((← undadot.get : Nat) : Int)
