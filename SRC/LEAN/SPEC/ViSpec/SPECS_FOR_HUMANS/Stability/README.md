@@ -37,7 +37,9 @@ looked at it. Until 14 December 2026 that part was a spec of its own
   and no longer listed as one). The range conditions of the "Temp file addresses" specs are not
   shown to hold in the running editor. Read in the code: since 1.0.1 the editor checks, before it stores a line or places a
   block of the table of lines, that the storage number is below 33,554,432, and stops with "Tmp
-  file too large" otherwise (`pastTempEnd` in `CODE/Vi/ExTemp.lean`; tested on boundary files:
+  file too large" otherwise (`pastTempEnd` in `CODE/Vi/ExTemp.lean`, proved to be
+  true exactly for the storage numbers of 33,554,432 and more: theorem `Vi.pastTempEnd_iff`, not
+  listed as a spec; tested on boundary files:
   root README, "Deliberate differences from the original"). For a line this is the range
   condition of `line_address_ranges_do_not_overlap`; for a block of the table that spec asks for
   one block less, and the editor, like the original, can still place a block of the table at

@@ -2,6 +2,7 @@ import PROOF.ViProofs.Lemmas.Regex
 import PROOF.ViProofs.Lemmas.RegexProbe
 import PROOF.ViProofs.Lemmas.Bytes
 import PROOF.ViProofs.Lemmas.TempFile
+import PROOF.ViProofs.Lemmas.TempEnd
 import PROOF.ViProofs.Lemmas.LineTable
 import PROOF.ViProofs.Lemmas.LineTab
 import PROOF.ViProofs.Specs.SearchResultBounds

@@ -105,7 +105,7 @@ It kept 24 as they were and changed the rest:
   `Vi.TempFile.nleft_bounds`, `Vi.Regex.compile_unsupported`), but nothing is listed for them.
 
 In numbers (a statistic, not a measure of what is proved): 44 specs (27 PRIMARY and 17
-SECONDARY) and 337 theorems in all; the repository's proof gate checks 335 of them (all but the
+SECONDARY) and 346 theorems in all; the repository's proof gate checks 344 of them (all but the
 two of the unit test) and finds no axiom beyond Lean's three standard ones.
 
 The definitions that exist only to state specs are in `../../Definitions/`: the plain-list model

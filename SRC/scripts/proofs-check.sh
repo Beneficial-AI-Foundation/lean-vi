@@ -34,7 +34,7 @@ export PATH
 # every module of the PROOF library: the lemma modules and the spec proofs
 PROOF_MODULES=$(find PROOF/ViProofs -name '*.lean' | LC_ALL=C sort | sed 's/\.lean$//; s|/|.|g' | tr '\n' ' ')
 # the production code the theorems are about
-PROVED_SOURCES="CODE/Vi/CStr.lean CODE/Vi/Core/Bytes.lean CODE/Vi/Core/TempFile.lean CODE/Vi/Core/LineTab.lean"
+PROVED_SOURCES="CODE/Vi/CStr.lean CODE/Vi/Core/Bytes.lean CODE/Vi/Core/TempFile.lean CODE/Vi/Core/LineTab.lean CODE/Vi/ExTemp.lean"
 TRUSTED="$HERE/proofs-trusted.json"
 
 rc=0

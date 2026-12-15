@@ -229,9 +229,10 @@ still wrote every line back correctly); with a line of 252,732 bytes, text was l
 1,101 lines, the original also wrote a block of its table of lines into the long line this way.
 
 *What lean-vi 1.0.1 does.* Before it stores a line, or places a block of its table of lines, at a
-storage number of 33,554,432 or more, it stops with the original's message "Tmp file too large"
-(read in the code: two checks in `SRC/LEAN/CODE/Vi/ExTemp.lean`). Below that number the checks
-never fire. What follows the message was measured:
+storage number of 33,554,432 or more, it stops with the original's message "Tmp file too large".
+Proved: the test it uses is true for every storage number from 33,554,432 on and for none below
+(`Vi.pastTempEnd_iff`). Read in the code, not proved: the editor runs it on the number before each
+of these two stores (`SRC/LEAN/CODE/Vi/ExTemp.lean`). What follows the message was measured:
 
 * While a file is read, reading stops at the line that does not fit. The lines before it are kept
   intact, an empty line stands in its place, and the rest of the file is not read. `:w`, `:wq` and

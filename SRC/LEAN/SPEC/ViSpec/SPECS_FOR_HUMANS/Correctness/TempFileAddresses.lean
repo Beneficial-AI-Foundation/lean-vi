@@ -99,7 +99,8 @@ and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.
 
 Read in the code, not proved: since version 1.0.1 the editor stops with "Tmp file too large" before
 it stores a line, or places a block of its table of lines, at a storage number of 33,554,432 or more
-(`pastTempEnd` in `CODE/Vi/ExTemp.lean`). For a line, this is the condition above that the second
+(`pastTempEnd` in `CODE/Vi/ExTemp.lean`; that this test is true exactly for those numbers is proved,
+`Vi.pastTempEnd_iff`). For a line, this is the condition above that the second
 line's storage number be below 33,554,432. For a block of the table, the condition above asks for
 one block less, and the editor, like the original, can still place a block of the table at storage
 number 33,553,408 (block 32,767): the original's own check in `synctmp` refuses a block numbered

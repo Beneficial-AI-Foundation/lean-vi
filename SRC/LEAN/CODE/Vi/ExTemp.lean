@@ -66,7 +66,7 @@ those, so for such a `p` the reference stores a line (`putline`) or places a blo
 table (`synctmp`) in a block with a lower number, which can hold earlier text, part of the line
 table or the header at the start of the file, and prints no message.  Here both stop instead,
 with the message of that check.  Below 33,554,432 this is never true. -/
-private def pastTempEnd (p : Nat) : Bool := (p >>> TempFile.OFFBTS) > TempFile.BLKMSK
+def pastTempEnd (p : Nat) : Bool := (p >>> TempFile.OFFBTS) > TempFile.BLKMSK
 
 /-- ex_temp.c:99 `ATTEMPTS` — maximum number of attempts to create temporary
 file. -/

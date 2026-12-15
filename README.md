@@ -182,9 +182,11 @@ over the information block at the start of the file, without a message: a file o
 whose second line has 34,000,000 bytes is read without an error, and `:w` writes it back with
 891,026 bytes instead of 34,000,012. lean-vi 1.0.0 did the same.
 
-Before it stores a line, or places a block of its table of lines, at a storage number of
-33,554,432 or more, lean-vi 1.0.1 stops with the original's message "Tmp file too large" (read
-in the code: two checks in `SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
+Before it stores a line, or places a block of its table of lines, at a storage number of 33,554,432
+or more, lean-vi 1.0.1 stops with the original's message "Tmp file too large". Proved: the test it
+uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
+(`Vi.pastTempEnd_iff`). Read in the code, not proved: the editor runs this test on the number before
+each of these two stores (`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
 
 * While a file is read, the lines up to and including the long one are kept, an empty line
   stands in place of the next, and the rest is not read. `:w` refuses to write over the file;

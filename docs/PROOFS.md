@@ -15,10 +15,10 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run (version 1.0.2, Linux): `335 theorems checked (0 with forbidden axioms) / 58 functions
+Last run (version 1.0.2, Linux): `344 theorems checked (0 with forbidden axioms) / 59 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (335 = 239 lemmas + 7
+(equivalence-tested) / 0 native`, `PROOFS OK` (344 = 248 lemmas + 7
 theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 44 spec
 proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
@@ -110,7 +110,7 @@ they are used inside `Cell.modify`, so the arrays stay
 uniquely owned and are updated in place.
 
 Proof modules (in `SRC/LEAN/PROOF/ViProofs/Lemmas/`): `Bytes.lean`,
-`TempFile.lean`, `LineTable.lean`, `Regex.lean`,
+`TempFile.lean`, `TempEnd.lean`, `LineTable.lean`, `Regex.lean`,
 `LineTab.lean`, `RegexProbe.lean`; the
 `@[csimp]` equations of `CODE/Vi/CStr.lean` and their lemmas (namespace
 `Vi.CStrImpl`) are in that production module itself.
@@ -146,6 +146,21 @@ Helper lemmas (list/array/bit arithmetic) are not listed individually.
 | `scanNul_spec`, `scanNul_eq` | the NUL scan of `getline` stops at the first NUL in `[i, lim)` (or `lim`) | `i ≤ lim` | `getline` |
 | `scanEolFrom_spec` | the end-of-line scan stops at the first NUL/newline | — | `putline`, `YANKline` |
 | `block_roundtrip` | `getline (putline s) = s` inside one block: copying the line with `copySlice`, storing its NUL, then scanning with `scanNul` and extracting gives exactly the stored bytes, whatever the block held before | the line fits the block (`len < nleft`), block buffer of size ≥ `off + nleft` | `putline` (`copySlice`, `set!`), `getline` (`scanNul`, `extract`) |
+
+### The end of the temp file (`Vi.pastTempEnd`, `CODE.Vi.ExTemp`; not listed as specs)
+
+These are about the test that version 1.0.1 added, and about the arithmetic of the storage numbers
+that pass it.  That `putline` and `synctmp` run the test on the number they then store at, and that
+the other conditions below hold there, is read in the code, not proved.
+
+| theorem | statement | hypotheses | covers |
+| --- | --- | --- | --- |
+| `pastTempEnd_iff`, `pastTempEnd_eq`, `pastTempEnd_eq_false_iff` | the test is true exactly for the storage numbers `≥ 33554432` (2^25) | — | `putline`, `synctmp` |
+| `pastTempEnd_iff_lineBlock_lt` | the test is true exactly when the block number worked out from the storage number is lower than the block the number stands for | — | same |
+| `checked_line_address` | a number that passes is `< 2^25` and is the encoding of its parts, with nothing cut off; a line stored at it starts in the file at or after the end of a line stored earlier | for the last part: even addresses, `len + 2 < 2^31`, the number is at or after the next free place behind the earlier line | `putline` |
+| `checked_continuation` | the blocks that continue a long line have the next block numbers without a wrap, and each starts where the bytes before it end | the line's number passes; the block and each continuation block is below `NMBLKS` | `putline` |
+| `checked_pointer_block` | a block of the line table placed at `alignBlock tl` starts at a block boundary behind the text of each earlier line | `alignBlock tl` passes; even address, `len + 2 < 2^31`, `tlineNext p len ≤ tl`; for the last part also block number `≤ NMBLKS` | `synctmp` |
+| `lineBlock_blockStart`, `alignBlock_alignBlock` | rounding to a block boundary keeps the block, and rounding up twice is rounding up once | — | used above |
 
 ### Line table (the plain-list model, `SPEC.ViSpec.Definitions.LineListModel`)
 
