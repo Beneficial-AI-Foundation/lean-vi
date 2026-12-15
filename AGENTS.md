@@ -93,8 +93,8 @@ apply to every later change, whoever or whatever makes it.
   same executables and another archive (a comment, a packaged document), only the checks of
   the archive are repeated. A change elsewhere (specs, proofs, documents,
   `SRC/packaging/linux/checks.sh`) changes neither.
-- The version is set in `veriapps-build.toml` and `SRC/LEAN/lakefile.lean` (and the package's
-  README and NOTICE); nothing derives a version from git.
+- The version is set in `SRC/LEAN/lakefile.lean` (and the package's README and NOTICE); nothing
+  derives a version from git. `veriapps-build.toml` has no version: VeriLib's builder refuses the key.
 - No personal identity in any file: no user name, home path or host name. Use paths relative to
   the repository root.
 - The licence text in `LICENSE` is not to be changed.
