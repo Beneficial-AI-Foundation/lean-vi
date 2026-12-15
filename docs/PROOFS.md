@@ -15,7 +15,7 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run (version 1.0.2, Linux): `344 theorems checked (0 with forbidden axioms) / 59 functions
+Last run (version 1.0.3, Linux): `344 theorems checked (0 with forbidden axioms) / 59 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
 (equivalence-tested) / 0 native`, `PROOFS OK` (344 = 248 lemmas + 7

@@ -4,7 +4,7 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It also differs on purpose in two
+does not always do the same (see "What is only tested"). It also differs on purpose in four
 places (see "Deliberate differences from the original"):
 
 * since version 1.0.1, where a long line makes the original's scratch file (the temporary file
@@ -13,7 +13,13 @@ places (see "Deliberate differences from the original"):
 * since version 1.0.2, when the connection to your terminal is lost while `vi` waits for a command
   or for text you are typing, it first stores the line you are changing, if it can, so that the
   recovery copy has it. The original's copy has that line only as it was last stored, or is not made
-  at all.
+  at all;
+* since version 1.0.3, recovery (`vi -r`, `ex -r`) gives back lines that the original reports as
+  lost although the recovery copy contains them. One line of about 1,100 bytes or more in the file
+  can be enough for that, and so can a file of about 17 MB;
+* since version 1.0.3, paging with Ctrl-F or Ctrl-B near the end or the start of the file no longer
+  makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
+  and with Ctrl-B alone.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -147,6 +153,10 @@ What 1.0.2 stores (read in the code: `hupSaveLine` in `SRC/LEAN/CODE/Vi/ExSubr.l
 * when the line cannot be stored, for example because the scratch file is full (run with a line of
   33,554,432 bytes in the file: no copy was made).
 
+If a read of the terminal fails, a hangup signal can interrupt the editor as it stores the
+line. This can still lose the change (read in the code). The tests on 1.0.3 did not reproduce
+this sequence of events (see [`docs/TESTING.md`](docs/TESTING.md)).
+
 Storing the line does not change the file you are editing. `vi -r` lists recovery copies and
 `vi -r file` recovers one. If the copy cannot be made because, for example, `/var/preserve` does
 not exist, the editor ends with exit status 1 and leaves its scratch file, and `vi -r file` can
@@ -154,19 +164,51 @@ still recover the text from that. If the helper program that makes the copy is i
 editor does not notice, as in the original, and removes the scratch file (read in the code).
 
 **Check a recovered text, and write it under another name first:** recovering it removes the copy.
-Two faults can spoil it. The original has both, and lean-vi has kept them:
 
-* *A wrong line.* When you page forward or back with a count (`2` and then Ctrl-F or Ctrl-B) and
-  land exactly on the last or first line, `vi` beeps and goes on with the line you came from as if
-  it stood at the new place. The original's next `:w` writes it over that line: on a terminal of
-  24 lines, `2` Ctrl-F on the first screen of a file of 45 short lines, then `:w`, writes line 1
-  over line 45 (measured on the original and on 1.0.1). In that state a hangup makes 1.0.2 store
-  the same wrong line, and it then makes a copy even if you changed nothing, where the original
-  makes none.
-* *A lost line.* With a very long line in the file, the recovery program can fail to find another
-  line: in a file with a line of 30,000,000 bytes it printed "Lost line(s): 1", and the changed
-  line came back empty, also when it had been stored before the hangup. The original's recovery
-  program printed the same and gave back no text at all.
+### Since 1.0.3: recovering lines reported as lost
+
+**The original's recovery can report lines as lost, and give back an empty line or other text for
+them, even when the recovery copy holds all your text.** lean-vi 1.0.0 to 1.0.2 did the same.
+Version 1.0.3 corrects the two mistakes in how the recovery program finds the end of the text:
+
+* after a long line it could put the end too early. The lines stored last were then lost, which can
+  be the line you just changed. The shortest long line with which this happened in our tests had
+  1,097 bytes;
+* once the temporary file had reached 32 MiB, it could miss most or all of the text. An ordinary
+  file of about 17 MB is enough for that, or a smaller one after many changes.
+
+In these tests `:preserve` made a complete copy. The table shows what `ex -r` gave back.
+
+| File | Original | 1.0.2 | 1.0.3 |
+|---|---|---|---|
+| 3 lines, the third of 4,000 bytes, line 1 changed | line 1 lost | line 1 lost | complete |
+| 400 random files with random changes, lines of up to 30,000 bytes | 127 not complete | 30 not complete | all complete |
+| 212,500 lines of 80 bytes (17 MB), one changed | 196,219 lines lost | 196,219 lines lost | complete |
+| 20,000 lines of 80 bytes, each changed 14 times | no line | no line | complete |
+
+(With lines of 4,096 bytes or more the original also fails for another reason: its recovery
+program writes past the space it has for a line. lean-vi never did.) If a copy was cut short, what
+is missing from it stays lost, and in all three programs recovery can stop with an error up to a
+few dozen lines before the cut.
+
+### Since 1.0.3: saving after paging in visual mode
+
+**After you paged, `vi` could save one line over another even if you made no edit.**
+
+A number before Ctrl-F or Ctrl-B tells `vi` how many pages to move. If that would take
+you exactly to the last line going forward or the first line going back, 1.0.3 beeps
+and stays on the current line.
+
+Even without a count, Ctrl-B can scroll the screen back but leave the cursor on the
+same line. Before trying again, `vi` now checks that there is still a line above the window.
+
+In a test with 100 short lines, `22z<Enter>` put line 22 at the top of the screen.
+Then `j` moved the cursor to line 23. The next keys were Ctrl-B, `x` to delete a letter
+and `:wq` to save and quit. The original replaced line 22 with the text of line 23
+minus its first letter. Version 1.0.3 deleted that letter and left line 22 intact.
+There was one fewer beep.
+
+The change applies only in visual mode. Open mode is unchanged.
 
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
@@ -208,6 +250,10 @@ got the whole text back, and where lean-vi recovered text, it held lines or byte
 in the file. [`docs/TESTING.md`](docs/TESTING.md) gives these results in more detail, the builds
 they ran on and how the fault was found. They were run on 1.0.1; 1.0.2 does not change this code.
 
+On 15 December 2026 the 24 cases were run again on 1.0.3. The editor behaved as 1.0.1 did in all of
+them. In three of the six `ex -r` tests, 1.0.3 now gives back the whole text the editor held. In the
+other three there is no copy to recover, because the editor refuses to make one as described above.
+
 ## What is only tested
 
 **That lean-vi behaves like the original editor is tested, not proved.** A separate evidence
@@ -215,20 +261,34 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
-* On version 1.0.2 (the executables below), run on 15 December 2026 with a local copy of that
+* On 15 December 2026, version 1.0.3 passed 44,660 of 44,679 recorded cases and all 2,357
+  cases of the second set. For 75 of those passes (69 and 6), the tests used the original
+  C program with the hangup change of 1.0.2 (D-076). The separate scenarios for that change
+  were not run again.
+  Of the other 19 cases, seven differed on purpose because they recorded the paging fault.
+  Six needed a block device and could not run. Three failed on the test machine with the
+  original too. Three timed out but passed all five repeats.
+  For the seven paging cases the tests now use recordings from the original C program
+  with the independent paging fix (D-077). In that separate check, 1.0.3 passed all seven
+  and 1.0.2 failed all seven. The recovery fix changed no recorded result.
+* In 4,000 random paging tests without edits, the original wrote a changed file five times
+  and version 1.0.3 never did. The original crashed in 34 trials before it wrote the file, and
+  1.0.3 in none. In 660 tests with counts, the original and 1.0.2 each wrote 76 damaged files.
+  Version 1.0.3 wrote none.
+* On version 1.0.2, run on 15 December 2026 with a local copy of that
   repository's tests: 44,599 of the 44,679 recorded cases pass, and 2,351 of the 2,357 cases of a
   second corpus, written without looking at the implementation. 75 cases (69 and 6) differ because
   of the change of 1.0.2: a hangup, a termination signal or a closed terminal ends the editor, and
   there is now a recovery copy where the original makes none (46 cases) or the copy has other text
   (29). Of the other 11, 6 could not run on the test machine, 3 fail there with the original too,
-  and 2 failed once and passed in all of 5 repeats. The cases record what the original does, so they
+  and 2 failed once and passed in all of 5 repeats. The initial recordings of the original
   cannot show that the new result is right. To check it, the same change was made to the original's
   C code: 1.0.2 and this changed original gave the same result in every case that ran, apart from 16
   whose result varied from run to run; lean-vi passed all 16 when they were repeated.
 * On version 1.0.1: all 44,679 recorded cases and all 2,357 cases of the second corpus passed,
   and every item of the benchmark was inside its limit (at least 95 of 100 keystrokes are
   answered in under 2 ms on the test machine; the limit is 50 ms). The benchmark was not run again
-  on 1.0.2.
+  on 1.0.2 or 1.0.3.
 * On version 1.0.0 only, not run again since: 66,739 generated command sequences passed; when 2,818
   choices in the editor's code that the recorded cases reach were reversed on purpose, one at a
   time, the cases noticed 2,716 of them (the other 102 were examined one by one); and on a freshly
@@ -249,23 +309,27 @@ inputs on which the original's result was found not to be stable from run to run
 writes over memory it goes on using or runs on until it is stopped, where lean-vi is not claimed to
 do what the original did (for example, on some search patterns that make the original run on,
 lean-vi stops at a limit of its own with the original's message "Regular expression too
-complicated"); and everything beyond the one platform and the one build of the original on which the
-cases were recorded (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
+complicated"); and everything beyond the one platform and build of the unchanged original
+used for the initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals
+of the corpus).
+No match of the screen or the cursor is claimed where the original reads past its table of screen
+lines, as it can with long lines in the window, for example after `30` Ctrl-D.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
-The 1.0.2 results ran on the executables of the release archive built by this repository's recipe in
-a Debian 12 environment: Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
-2.36-9+deb12u14. A download is covered by them only if the sha256 of its three executables are
-these:
+The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment
+as 1.0.2. The tests on the final build cover a download only if all three executables have
+the SHA-256 values below. The archive hash also depends on `SOURCE_DATE_EPOCH=1796742526`.
 
-| file | sha256 |
+| 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `263bd8442ad18043bf7b7f8edf8ed2fd8808798c3c565c69cd36b99194102ddd` |
-| `libexec/exrecover` | `697ebf513607704360d608dcc80a608b7a3eb2438a666aae70759bdf3b3ab7ec` |
+| `bin/ex` | `3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` (packed with `SOURCE_DATE_EPOCH=1796742526`) | `74c24adfd8a7b48659eef1d4637b7b77b97da0e05755b401726444b7896fc2c6` |
+| `lean-vi-linux-x86_64.tar.gz` | `fd8b7267a40c683b69e0f2bd4c2fbee39c535cdbdce2deb02065efb10ebc57b2` |
 
-(The archive's own hash also depends on the time it was packed with.) The 1.0.1 results were
+That environment is Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
+2.36-9+deb12u14. The 1.0.2 results ran on `bin/ex` sha256 `263bd844…`, `exrecover` `697ebf51…` and
+the same `expreserve`; [`docs/TESTING.md`](docs/TESTING.md) has the full values. The 1.0.1 results were
 measured on `bin/ex` sha256 `6c34bbb3…` and the 1.0.0 results on `9d2c4621…`, both with the
 helpers `exrecover` `fb47b9b6…` and `expreserve` `61966c30…`. In 1.0.2 the helpers have new hashes
 only because some notation of our own, which Lean uses while it compiles the source, moved to a file
@@ -299,8 +363,9 @@ were not written, or on `:preserve`, it has its helper program write a recovery 
 original's does. On a system without that program, the shell prints an error on the screen (on
 Debian and Ubuntu: "sh: 1: /bin/mail: not found"); the copy is still made. A signal makes no copy if
 the editor has recorded no change. It can have recorded one although you changed nothing, for
-example after `A`, Esc and then `j` or `:` with nothing typed, or after the paging fault described
-above. Since 1.0.2 the editor also stores a change to the line the cursor is still on, if the signal
+example after `A`, Esc and then `j` or `:` with nothing typed.
+
+Since 1.0.2 the editor also stores a change to the line the cursor is still on, if the signal
 comes while `vi` waits for a command or for typed text; at other moments that change can be missing
 (see "Deliberate differences from the original"). Moving to another line stores it (on the last line
 `j` only beeps and stores nothing), and so does typing `:`; `:preserve` makes a copy at once. A

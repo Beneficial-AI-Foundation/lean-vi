@@ -646,7 +646,12 @@ def scrapbad : ViM Unit := do
     | .ok st => pure st.size
     | .error e => do errno.set e.toInt; pure 0
   let maxt0 : Nat := (size >>> SHFT) ||| (BNDRY - 1)
-  let mut bno : Int := ((maxt0 >>> OFFBTS) &&& BLKMSK : Nat)
+  -- Since 1.0.3 a deliberate difference: the original masks (`& BLKMSK`) where this
+  -- takes the minimum.  `size >> OFFBTS` is about twice the number of blocks (a block
+  -- has 2,048 bytes), so from 33,554,432 bytes on the mask gave a block before the
+  -- end of the text, and the lines behind it were reported as lost.  The search
+  -- below goes down from here, so a start behind the end of the file does no harm.
+  let mut bno : Int := (min (maxt0 >>> OFFBTS) BLKMSK : Nat)
   let mut cnt : Int := 0
 
   /-
@@ -673,7 +678,15 @@ def scrapbad : ViM Unit := do
   -- ((bno << OFFBTS) | (cnt >> SHFT)) & ~1; cnt is −1 after a failed read
   let maxt : Int :=
     if cnt < 0 then -2
-    else (((bno.toNat <<< OFFBTS) ||| (cnt.toNat >>> SHFT)) &&& (0xFFFFFFFE : Nat) : Nat)
+    else
+      -- Since 1.0.3 a deliberate difference: `cnt` can be up to 2,047, but a pointer has
+      -- ten bits for the offset in its block, so in a block with an odd number the
+      -- original's `|` loses bit 10 of `cnt` and gives an end before lines that are
+      -- there.  A zero byte at 1,024 or later comes after every start in the block, so
+      -- all of them count.  The result is never smaller than the original's.
+      let orig := (bno.toNat <<< OFFBTS) ||| (cnt.toNat >>> SHFT)
+      let whole := (bno.toNat <<< OFFBTS) ||| min (cnt.toNat >>> SHFT) OFFMSK
+      ((max orig whole &&& (0xFFFFFFFE : Nat) : Nat) : Int)
 
   /-
    - Now cycle through the line pointers, trashing the Lusers.

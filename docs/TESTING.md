@@ -12,12 +12,15 @@ repository (not shared yet) holds a comparison harness, a corpus of recorded cas
 original does: screen contents, output, files, exit status, terminal state), a second corpus
 written without looking at the implementation, generated command sequences, a mutation measure
 of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) was written for
-version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 and 1.0.2; the results
+version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.3; the results
 of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.json`,
 `reports/evidence/heldout-final-20261213T221843Z.summary.json` and
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
+* version 1.0.3 passed 44,660 of 44,679 recorded cases and all 2,357 cases of the second
+  corpus. The section on 1.0.3 below accounts for the other 19 and the separate check of
+  the seven cases that recorded the paging fault.
 * version 1.0.2 (the executables named under "Which build the tests cover") passes 44,599 of
   the 44,679 recorded cases and 2,351 of the 2,357 cases of the second corpus; the others
   are explained under "The change of 1.0.2" below;
@@ -36,16 +39,16 @@ repository on another machine, and their records are not in it yet. The results:
   2,818 decisions of the editor that they reach when each was inverted on purpose; the other 102
   were examined one by one;
 * on 1.0.1, as on 1.0.0, every item of the benchmark is inside its limit, and it was not run again
-  on 1.0.2 (a keystroke is answered in under 2 ms at the 95th percentile on the test machine; the
-  limit is 50 ms);
+  on 1.0.2 or 1.0.3 (a keystroke is answered in under 2 ms at the 95th percentile on the test
+  machine; the limit is 50 ms);
 * on 1.0.0, not run again since: in a trial on a freshly installed system the original and the 1.0.0
   release archive were built again with the same hashes, and both passed the whole corpus there.
 
-**A hangup or termination signal while the cursor is still on a changed line.** The recorded cases
-include it, recorded from the original, and 1.0.1 passes them. Because they record what the original
-does, this shows that 1.0.1 has the same gap, not that the gap is absent. 1.0.2 closes it in the
-waits named under "The change of 1.0.2" below, so some of these cases fail on it by design. The
-recorded cases include: `REC.SIG.TERM_VI_OPEN_LINE` (a new line still being typed at a termination
+**A hangup or termination signal while the cursor is still on a changed line.** Version 1.0.1
+matched the original recordings, including the missing changes. Version 1.0.2 closes the gap
+in the waits named under "The change of 1.0.2" below. The tests now use the original with
+that change for the 75 affected cases. The initial recordings include
+`REC.SIG.TERM_VI_OPEN_LINE` (a new line still being typed at a termination
 signal comes back empty), `REC.SIG.HUP_UNNAMED` (a new line ended with Esc, the cursor still on it,
 comes back empty), `REC.SIG.HUP_VI_INSERT` and `REC.SIG.HUP_VI_INSERT_ONLY` (text being typed into
 an existing line is left out, and with no other change no copy is made),
@@ -84,25 +87,35 @@ What the tests leave out:
   line `host 192.168.1.1 up`; the original had given no answer after 2 minutes when it was stopped,
   and lean-vi 1.0.1 gave the message at once and left the line as it was. On others, the register
   records, lean-vi gives the result that the original gives when it has enough time and memory;
-* everything outside the one platform and the one build of the original on which the cases were
-  recorded (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
+* everything outside the one platform and build of the unchanged original used for the
+  initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
 
 No function of the editor is a stub: all 471 functions declared for the editing engine are
 implemented (`SRC/scripts/gen_stubs.py --check`).
 
-**Which build the tests cover.** The full runs on 1.0.2 used the three executables of the release
-archive built by this repository's recipe in a Debian 12 environment:
+**Which build the tests cover.** The 1.0.3 archive was built by this repository's recipe
+in the same Debian 12 environment as 1.0.2. The tests on the final build cover a download
+only if all three executables have the SHA-256 values below. The archive hash also depends
+on `SOURCE_DATE_EPOCH=1796742526`.
 
-| file | sha256 |
+| 1.0.3 file | sha256 |
+|---|---|
+| `bin/ex` | `3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `fd8b7267a40c683b69e0f2bd4c2fbee39c535cdbdce2deb02065efb10ebc57b2` |
+
+The full runs on 1.0.2 used the three executables of the release archive built by this
+repository's recipe in a Debian 12 environment. The archive used `SOURCE_DATE_EPOCH=1796742526`.
+
+| 1.0.2 file | sha256 |
 |---|---|
 | `bin/ex` | `263bd8442ad18043bf7b7f8edf8ed2fd8808798c3c565c69cd36b99194102ddd` |
 | `libexec/exrecover` | `697ebf513607704360d608dcc80a608b7a3eb2438a666aae70759bdf3b3ab7ec` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` (packed with `SOURCE_DATE_EPOCH=1796742526`) | `74c24adfd8a7b48659eef1d4637b7b77b97da0e05755b401726444b7896fc2c6` |
+| Archive | `74c24adfd8a7b48659eef1d4637b7b77b97da0e05755b401726444b7896fc2c6` |
 
-A download is covered by the tests only if the sha256 of its three executables are these. (The
-archive's own hash also depends on the time it was packed with.) The results that belong to
-1.0.1 were measured on `bin/ex` sha256
+The results that belong to 1.0.1 were measured on `bin/ex` sha256
 `6c34bbb35bfbe0bb0d3544bcf72f39b83bbf08112fcff7ab6f96bd4f4f010eb3`, those that belong to 1.0.0 on
 `9d2c4621efcff9c64a9d61ac53db9ac1e5deb896efa33dd7c5b8aa625fe848c7`, both with the helpers
 `exrecover` `fb47b9b640a269ea0779f8afd38a8fbb08a25ea2631f10ccaec2aa5cfc405769` and `expreserve`
@@ -111,8 +124,212 @@ archive's own hash also depends on the time it was packed with.) The results tha
 own, which Lean uses while it compiles the source, moved from `CODE/Vi/Basic.lean` and
 `CODE/Vi/CStr.lean` to a file of its own (`CODE/Vi/Syntax.lean`). The C files that Lean generates
 were compared before and after the move: outside these two modules they are identical except for
-start-up lines, and in these two the machine code of every function is identical except for the eight
-functions of the notation itself, which moved.
+start-up lines, and in these two the machine code of every function is identical except for the
+eight functions of the notation itself, which moved.
+
+## The changes of 1.0.3: what was measured
+
+**Version 1.0.3 changes how `ex -r` recovers text and how `vi` pages in visual mode.**
+Only `exrecover` changed for recovery and only `ex` for paging. The hash of `expreserve`
+is the same as in 1.0.2. The recovery, paging and terminal closure tests ran on
+15 December 2026.
+
+### Lines reported lost in a complete copy
+
+*Recovery, read in the code.* The function `scrapbad` in the original's `exrecover.c` and in
+`SRC/LEAN/CODE/Vi/Exrecover.lean` searches backwards for the last zero byte in the copy. It uses
+that position to decide which lines to report as lost. A block holds 2,048 bytes. The storage
+number of a line gives its block and the position where it starts in that block. Lines start
+only at even positions from 0 to 1,022.
+
+* The original divides the file size in bytes by 1,024 and keeps only the low 15 bits of the
+  result for the first block to search. At a scratch file size of 33,554,432 bytes (32 MiB)
+  the block number goes back to zero. The search can then miss most or all of the text.
+  Version 1.0.3 caps the starting block number at 32,767. The check added in 1.0.1 applies
+  to a different quantity, the storage number used to write a line or a block of the line table.
+* The last zero byte in a block can be at any position from 0 to 2,047. The original combines
+  the block number and position with a bitwise "or", `(block << 10) | position`. In a block
+  with an odd number this loses bit 10 of the position. A position of 1,024 or more then
+  reads as 1,024 less. This can make the program report lines in that block as lost. In this
+  case 1.0.3 accepts every line start in the block, since all come before the zero byte.
+
+*Tests on complete copies.* After a change or a series of changes, the tests saved a copy with
+`:preserve` and recovered it with `ex -r`. They compared the text recovered with the text the
+editor held. The numbers in the first table count files that were not fully recovered.
+
+| files | original | 1.0.2 | 1.0.3 |
+|---|---|---|---|
+| 88 small files, third line of 100 to 100,000 bytes | 32 | 26 | 0 |
+| 400 random files, lines of up to 30,000 bytes | 127 | 30 | 0 |
+| of those 400, the 204 with every line shorter than 1,000 bytes | 0 | 0 | 0 |
+| 1,000 more random files, lines of up to 20,000 bytes | not run | not run | 0 |
+| 600 random files, lines of at most 1,020 bytes | not run | 0 | not run |
+| 600 random files, lines of up to 2,600 bytes | not run | 47 | not run |
+
+In the 88 small files, two short lines came before the long one and 0, 1, 2 or 30 after it.
+Line 1 was changed.
+The 400 random files had 3 to 1,500 lines and 1 to 30 random changes each. The next 1,000
+files were generated with different random seeds.
+
+In the 47 files that 1.0.2 did not fully recover in the last row, the longest line was always
+at least 1,097 bytes. In one file it was exactly 1,097 bytes. One of the 88 small files has three
+lines, the third of 4,000 bytes. After a change to line 1, the original and 1.0.2 reported line 1
+as lost and gave back an empty line in its place.
+
+The same two repairs were also made independently in the original C code (see "How the random test
+found the gap" below). On 1,000 random files with lines of up to 3,900 bytes, the original did not
+fully recover 75; the changed original and 1.0.3 recovered all.
+
+The next tests used lines of 80 bytes. One line was changed except in the last row.
+The sizes in MB are examples of input files. A scratch file can grow as the editor stores
+successive changes to the same lines.
+
+| file | original | 1.0.2 | 1.0.3 |
+|---|---|---|---|
+| 204,540 lines (scratch file of 33,552,384 bytes) | complete | complete | complete |
+| 204,560 lines (scratch file of 33,556,480 bytes) | no line | no line | complete |
+| 212,500 lines (17 MB) | 196,219 lines lost | 196,219 lines lost | complete |
+| 250,000 lines (20 MB) | 156,842 lines lost | 156,842 lines lost | complete |
+| 312,500 lines (25 MB) | 91,214 lines lost | 91,214 lines lost | complete |
+| 20,000 lines, each changed 14 times | no line | no line | complete |
+
+With a hangup in place of `:preserve` on the 20 MB file, the original and 1.0.2 again lost
+156,842 lines and 1.0.3 recovered the whole text. In the largest test, 1.0.3 recovered all
+400,000 lines of 80 bytes after a change to one line. The scratch file was 65.6 MB.
+
+In another test the second of three lines had 30,000,000 bytes. The original recovered 0 bytes.
+Version 1.0.2 lost lines 1 and 3. Version 1.0.3 recovered the whole text. The original's
+recovery program has a separate fault when it reads a line of 4,096 bytes or more. It writes
+past the space for the line (read in the code, [`helpers-port.md`](notes/helpers-port.md), UB-4).
+
+*Copies cut short.* The cuts came after the list of lines. With a scratch file below 33,554,432
+bytes, 1.0.3 gave the same result as the original. Above that size, 1.0.3 gave back the lines
+before the cut and the original gave back nothing. If the cut falls inside a block, all three
+versions can stop up to a few dozen lines before it with an error and "[Incomplete last line]".
+
+### A page move can change the text saved by `:w`
+
+*Read in the code.* In visual mode, Ctrl-F with a count can take the editor exactly to the
+last line and Ctrl-B with a count to the first. The original changes the line number first.
+The routine that redraws the screen (`vzop`) then beeps and returns without loading that line.
+The next `:w` can overwrite that line with the text of the line you came from. In this state
+a hangup can make 1.0.2 store the wrong text and make a copy even if the user made no edit.
+The original makes no copy in that case.
+
+Ctrl-B can also do this without a count, even with short lines. When the cursor is on the
+second line of the window, the window can move back while the cursor stays on the same line.
+The original then moves up one line and tries again. By the time it finds that no line
+remains above the window and beeps, it has already changed the line number.
+
+Version 1.0.3 checks before moving. For the counted moves above it beeps and keeps the
+current line. It also checks before each retry of Ctrl-B and stays on the current line if
+there is no line above the window. Open mode is unchanged. See `vmPageFwd`, `vmPageBack`,
+`vmPageBackLoop` and `vzop` in `SRC/LEAN/CODE/Vi/ExVmain.lean`.
+
+*Two recorded cases without a count.* In a file of 100 short lines, `22z<Enter>` put line
+22 at the top of the window and `j` moved the cursor to line 23. After Ctrl-B, `x` and
+`:wq`, the original wrote line 23's text minus its first letter over line 22. Starting
+with `3z<Enter>` instead, it wrote line 4's text minus its first letter over line 3.
+In both cases 1.0.3 deleted the letter on the intended line, left the preceding line
+intact and gave one fewer beep.
+
+*The first 660 tests.* The terminal was a 24-line vt100. Files had 22 to 91 lines. Each test
+used Ctrl-F or Ctrl-B with a count of 2 to 4, then `:w`. Some tests included an edit first.
+Twenty used open mode. The original and 1.0.2 agreed in all 660 tests. Both wrote a damaged
+file in 76.
+
+Version 1.0.3 wrote no damaged file. It differed from the original in just those 76 cases. It
+beeped once and the cursor stayed on the same line. In the other 584 the file, cursor line and
+number of beeps matched the original.
+The results were the same on the build before the Ctrl-B retry check and on the final build.
+
+*How the random test found the gap.* Another AI model (Codex) made the same repairs
+independently in the original C code. It worked from a description of the intended behaviour
+without seeing the Lean code. The C version checked each retry of Ctrl-B. That check was
+missing in Lean. A random paging test exposed the fault with Ctrl-B without a count.
+The editor was rebuilt with the check.
+
+*Random paging test.* Each of 4,000 trials used a file of 1 to 60 lines. Some lines were
+up to 999 bytes long. The five terminal sizes ranged from 8×20 to 24×80. Each trial used
+one to four commands, with or without counts, chosen from Ctrl-F, Ctrl-B, Ctrl-D, Ctrl-U,
+Ctrl-E, Ctrl-Y, the `z` commands, `G`, `j`, `k`, `H`, `L`, `M`, `]]` and `[[`.
+There was no edit. The test asked the editor to write a separate file with `:w! w` and
+compared it with the input.
+
+| Editor | Trials | Wrote a file different from the input |
+|---|---|---|
+| Original | 4,000 | 5 |
+| Original with the independent C changes | 4,000 | 0 |
+| Final build of 1.0.3 | 4,000 | 0 |
+
+The original wrote no file in 65 trials. In 34 of them it crashed (signal 11; why was not
+examined). In the other 31 it was still running, but the test's `:w! w` did not write the file. The
+changed original did the same in these 65 trials. Version 1.0.3 did not crash in any of them; it
+wrote a correct file in 40 and, like the original, none in 25.
+
+In the 3,935 trials in which both 1.0.3 and the changed original wrote a file, the two files always
+matched. The number of beeps and the cursor line agreed in 3,924 of them. In one, after `30` Ctrl-D
+and `2` Ctrl-F with many long lines, they differed (1.0.2 differs there too), and in ten the cursor
+line of the changed original could not be read afterwards. In all 11 the original uses
+entries past the end of its table of screen lines: a build of it that reports this showed, for
+example, entry 28 of a table of 26. lean-vi uses zero for entries that do not exist (read in the code). The
+comparison makes no claim about the screen or the cursor in such a case.
+
+### Closing the terminal
+
+If the terminal read fails first, a hangup signal can interrupt the editor as it stores the
+line (read in the code). The section on 1.0.2 below describes this gap. It remains in 1.0.3.
+The tests closed the terminal 600 times. All 300 runs in which the editor had handled the
+keys kept the change. Closing the terminal immediately after sending the keys lost all or part of
+the change in 39 of 300 runs. The editor may not have read all the keys yet. Neither test reproduced
+the gap.
+
+### Recorded cases and earlier tests
+
+On 15 December 2026 the final build of 1.0.3 passed 44,660 of 44,679 recorded cases and
+all 2,357 cases of the second set. For the 75 cases affected by the hangup change (D-076),
+the tests used the original C program with that change. All 69 in the first set and all
+six in the second passed.
+
+The other 19 cases were all in the first set.
+
+* Seven recorded the paging fault itself. Version 1.0.3 differed from them on purpose.
+* Six needed a block device and could not run on the test machine.
+* Three failed there with the original too. Two needed the terminal description `tty33`.
+  One depended on the order in which the system listed a directory.
+* Three ran out of time on the busy machine. Each passed all five repeats. They were
+  `Q32.SUB022.TERSE_LOOP`, `Q32.SUB022.GROWN_LBSIZE` and `Q32.SUB022.OFFER_4097_ACCEPTED`.
+
+The tests now use the original C program with the independent paging fix (D-077) for
+these seven cases.
+
+* `V13.CF.COUNT_TO_DOL_STALE`
+* `V13.CF.COUNT_TO_DOL_MACRO`
+* `V13.CB.ONE_EDGE`
+* `VIO.CF.DEFECT_LAST_LINE`
+* `VIO.CB.DEFECT_LINE1`
+* `Z02.CB.SECOND_LINE.TOP22`
+* `Z02.CB.SECOND_LINE.TOP3`
+
+After the full run, each of the seven was recorded twice with the changed original
+(`ex` SHA-256 `0a93fd96726a16d9910589789a79474a618bf09c6d79857b0fd454e3b0086319`).
+The two recordings agreed in each case. Against these recordings 1.0.3 passed all seven
+and 1.0.2 failed all seven. The unchanged original passed all seven against its own
+recordings.
+
+The recovery fix changed no recorded result. Version 1.0.3 passed all 13 cases in which
+the original reports lost lines or a read fails.
+
+The 24 boundary cases of 1.0.1 (see "The change of 1.0.1" below) were run again on 1.0.3. The
+output, the exit status and the files written by the editor were the same as on 1.0.1 in all of them.
+Six of the cases also try `ex -r`. In three, 1.0.3 gave back the whole text the editor held, where
+1.0.1 did not: the case with lines of 30,000,000 and 3,000,000 bytes and 1,200 short ones, and the two
+files of three lines. In the other three no copy exists, because `:preserve` or the hangup could not
+place a block of the table of lines, as on 1.0.1.
+
+The benchmark was last run on 1.0.1. The generated command sequences, the mutation measure and
+the trial on a freshly installed system were last run on 1.0.0. The separate scenarios for the
+change of 1.0.2 were not run again on 1.0.3.
 
 ## The change of 1.0.2: what was measured
 
@@ -143,7 +360,7 @@ made 1.0.2 end with exit status 1 and leave its scratch file, from which `ex -r`
 the original ended with status 0 and left nothing. After `xj`, which stores the same change in the
 original too, both ended with status 1 and left the scratch file.
 
-*How it was tested.* The recorded cases hold what the original does, so they cannot confirm the
+*How it was tested.* The initial recordings hold what the original does, so they cannot confirm the
 new result. For that, the same change was made in the original's C code, which was then built
 with the recipe of the recorded original on Ubuntu 24.04. This changed
 original and 1.0.2 were compared with each other:
@@ -174,8 +391,8 @@ original and 1.0.2 were compared with each other:
   With a line of 1,000,000 bytes, lean-vi recovered everything; the original's program, changed or
   not, gave back no lines, without an error. With a line of 30,000,000 bytes, both printed "Lost
   line(s): 1"; lean-vi recovered all but that line (the changed one), the original's program again
-  nothing. Why the original gives back nothing was not examined. With a full scratch file the
-  changed original, which does not have the check of 1.0.1, stores over other data.
+  nothing. Why the original gives back nothing was not examined in those runs. With a full
+  scratch file the changed original, which does not have the check of 1.0.1, stores over other data.
 
 The two versions handle signals differently in one respect. The changed original holds signals back
 while it stores the line. lean-vi looks for signals when it reads or writes its scratch file, which
@@ -201,7 +418,7 @@ not pass, and 6 of the 2,357:
 * 2 failed in this run and passed in all of 5 repeats (`SIG.TSTP.IGNORED.EX_BYTE` and
   `IXN.SCR2.OPENHC.HARDCOPY.S40X120.Z`); their result varied from run to run.
 
-*The fault with `^F` and `^B`* (README, same section; in the original and in lean-vi alike) was
+*The fault with `^F` and `^B`* (README, "Deliberate differences from the original") was
 measured on 14 December 2026 on a file of 45 lines, on the original and on 1.0.1: `2^F` on the
 first screen beeps, and the next `:w` writes line 1 over line 45; `^F` and then `2^B` beeps, and
 the next `:w` writes line 22 over line 1. `3^F`, which goes past the end, does no harm. 1.0.2
@@ -276,6 +493,7 @@ intact and, in place of the other 1,200, lines that were not in the file. On 1.0
 recorded cases and the 2,357 cases of the second corpus all pass, and every item of the benchmark is
 inside its limit. The exploration round, the generated command sequences, the mutation measure, the
 trial on a freshly installed system and the completion audit were not run again; their results
-belong to 1.0.0. These boundary cases were not run again on 1.0.2, which does not change this code.
+belong to 1.0.0. These boundary cases were not run again on 1.0.2, which does not change this code;
+on 1.0.3 they were (above).
 A review on 11 December 2026 found the fault, by asking whether storage numbers stay in the range
 that the proved facts about them assume.

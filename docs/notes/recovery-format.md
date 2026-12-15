@@ -282,16 +282,20 @@ listed too **[probe]**.
    `min(2048, remaining*4)` bytes.  Short read → `perror(path)`, exit 1.
 5. `scrapbad()` (670-749): `size` = file length; `b = ((size | 1) >> 10) & 077777`; read
    blocks at `b*2048` downward until one contains a NUL; `cnt` = index of its last NUL;
-   `maxt = ((b << 10) | cnt) & ~1`.  Every pointer `> maxt` is "lost": replaced by the
-   pointer value 4088 and reported as ` [Lost line(s): 1-13 101-200]` (single numbers or
-   `first-last`).  Pointer 4088 decodes to block 3, offset 1016 = file offset 7160, i.e.
+   `maxt = ((b << 10) | cnt) & ~1`.  **[port 1.0.3, read in the code]** The port starts at
+   `min((size | 1) >> 10, 077777)` so the block number no longer wraps at 33,554,432 bytes.
+   If `b` is odd and `cnt` is 1024 or more, `|` loses bit 10 of `cnt`.  In this case the port
+   sets `maxt` to `(b << 10) | 1022`, the last possible line start in the block.
+   Every pointer `> maxt` is "lost": replaced by the pointer value 4088 and reported as
+   ` [Lost line(s): 1-13 101-200]` (single numbers or `first-last`).  Pointer 4088 decodes to
+   block 3, offset 1016 = file offset 7160, i.e.
    the middle of pointer block 3 — **not** the `LOST` text at file offset 4088.  Lost lines
    therefore come out as the bytes at 7160 up to the first NUL: an empty line unless the
    buffer has more than ~766 lines.  **[probe]** 17-block image cut to 10 blocks:
    ` [Dated: …] [Lost line(s): 1-13 101-200]`, 200 lines out, the lost ones empty.
-   Because `b` counts 1024-unit blocks while the file has 2048-byte blocks, pointers into a
-   missing block directly above an even-numbered last block are not flagged; reading them
-   fails with a short read → ` <strerror>`, exit 1.
+   In both versions, if `b` is even and `cnt` is 1024 or more, `maxt` falls in the next block.
+   Some pointers into that block pass the check even if the block is missing.  Reading them
+   then fails with a short read → ` <strerror>`, exit 1.
 6. Write all lines to stdout, each followed by `\n`.
 7. `unlink` the chosen image if its path is absolute; exit 0.
 

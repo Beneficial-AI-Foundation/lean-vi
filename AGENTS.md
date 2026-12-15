@@ -58,9 +58,22 @@ apply to every later change, whoever or whatever makes it.
 - **A second one (since 1.0.2).** When a hangup or termination signal, or a failed read of the
   terminal, ends `vi` or open mode while it waits for a command or for typed text, it first
   tries to store the line under the cursor (`hupSaveLine`, `withHupVis`; decision D-076), where the
-  original leaves the change out of its recovery copy (same README section). The recorded cases
-  hold the original's result, so some of them fail on 1.0.2 by design (`docs/TESTING.md`).
-- **Keep both**: do not make the editor follow the original there, and do not add other
+  original leaves the change out of its recovery copy (same README section). The 75 affected
+  cases differed on 1.0.2 by design. The tests now use the original C program with that change.
+- **Recovery (third difference, since 1.0.3).** The original can report lines as lost even
+  in a complete recovery copy. In `scrapbad` in `CODE/Vi/Exrecover.lean`, the starting block
+  number no longer wraps at 33,554,432 bytes of scratch file. If the last zero byte is in
+  the second half of an odd-numbered block, count all possible line starts in that block.
+- **Paging (fourth difference, since 1.0.3).** In visual mode, beep and keep the current
+  line if Ctrl-F with a count would land exactly on the last line or Ctrl-B with a count
+  on the first. Check before each retry of Ctrl-B, even without a count. If no line remains
+  above the window, keep the current line. Leave open mode unchanged. See `vmPageFwd`,
+  `vmPageBack` and `vmPageBackLoop` in `CODE/Vi/ExVmain.lean`. The original can move while
+  keeping the old line's text. In a file of 100 short lines, after `22z<Enter>`, `j`, Ctrl-B,
+  `x` and `:wq`, the original replaced line 22 with line 23's text minus its first letter.
+  Seven recorded cases contain the fault; the tests now compare them with the original with
+  an independent fix in its C source (D-077, `docs/TESTING.md`).
+- **Keep all four**: do not make the editor follow the original there, and do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
