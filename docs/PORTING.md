@@ -22,7 +22,7 @@ with `oracle/`, and `docs/DECISIONS.md`, are paths of the evidence repository.
 | --- | --- |
 | `Vi/Basic.lean` | `ViM` monad, `Unwind`, `Cell` |
 | `Vi/Syntax.lean` | the port's own syntax: `forward_decl` / `forward_impl`, `b!"…"`; kept out of the modules the proofs import |
-| `Vi/Sys.lean` | OS adapter declarations (`SRC/LEAN/native/lvplat.c`) |
+| `Vi/Sys.lean` | OS adapter declarations (`SRC/LEAN/native/lvplat.c`; on macOS `lvplat_darwin.c`, which includes it) |
 | `Vi/CStr.lean` | byte-string helpers (`cget`, …) |
 | `Vi/G/<Header>.lean` | global variables and constants of one C header (`Ex` = ex.h, `Tune` = ex_tune.h, `Tty` = ex_tty.h, `Vis` = ex_vis.h, `Temp` = ex_temp.h, `Re` = ex_re.h, `Argv` = ex_argv.h) |
 | `Vi/H/<File>.lean` | "header" of one C file: a `forward_decl` for every function of that file that is called from another file, plus types shared with callers |

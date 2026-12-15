@@ -16,4 +16,5 @@ command -v lake >/dev/null 2>&1 || PATH="${HOME:-/nonexistent}/.elan/bin:$PATH"
 export PATH
 # the lock lives in the build directory: one lock per checkout, nothing left in /tmp
 mkdir -p .lake
+if [ "$(uname -s)" = Darwin ]; then exec lockf -k .lake/lean-vi-build.lock lake build "$@"; fi
 exec flock .lake/lean-vi-build.lock lake build "$@"

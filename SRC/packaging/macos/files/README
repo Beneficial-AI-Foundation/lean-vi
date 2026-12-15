@@ -1,0 +1,60 @@
+lean-vi 1.0.2 (macos-arm64)
+===========================
+
+A Lean 4 re-implementation of the Heirloom ex/vi editor (reference: Heirloom
+ex/vi, git commit 3f1e9786d249d18012600ae21175eb3521579402).  It differs from
+the reference on purpose in two places: since 1.0.1 it stops with an error
+where the reference stores text over other data in its scratch file without
+a message, and since 1.0.2, at a hangup, a termination signal or a closed
+terminal while vi waits for a command or for typed text, it first stores the
+line being changed, if it can, so that the recovery copy keeps it.  See the
+section "Deliberate differences from the original" in the README of the
+source repository.
+
+Installation (the paths are compiled into the programs; install exactly here):
+
+    sudo mkdir -p /opt/lean-vi
+    sudo tar -xzf lean-vi-macos-arm64.tar.gz --strip-components=1 -C /opt/lean-vi
+    sudo install -d -m 1777 /var/preserve   # preserved buffers (:preserve, hangup)
+    PATH=/opt/lean-vi/bin:$PATH
+
+Contents:
+    bin/ex                     the editor (mode 1755, as the reference installs it)
+    bin/vi bin/view bin/edit bin/vedit -> ex   personalities selected by argv[0]
+    bin/wvi                    xterm launcher script (runs /opt/lean-vi/bin/vi)
+    libexec/exrecover          recovery helper   (ex -r, :recover)
+    libexec/expreserve         preservation helper (:preserve, hangup)
+    share/man/man1/            ex.1 vi.1 wvi.1 (+ edit.1 vedit.1 view.1 links):
+                               the reference's manual pages, unmodified; their
+                               FILES sections name the reference's default paths
+                               (/usr/libexec/..., /var/preserve); this package
+                               uses /opt/lean-vi/libexec/... and /var/preserve
+    share/doc/lean-vi/         licences and notices (see NOTICE)
+    LICENSE                    the conditions lean-vi is distributed under
+    MANIFEST.sha256            sha256 of every regular file in this package
+
+Compiled-in paths:
+    recovery helper     /opt/lean-vi/libexec/exrecover
+    preservation helper /opt/lean-vi/libexec/expreserve
+    preserve directory  /var/preserve
+    temporary files     /var/tmp (the 'directory' option default)
+
+Needs macOS 14 or later on Apple silicon (tested on macOS 15 only) and nothing
+else: libc++, ncurses and the terminfo database are part of macOS.  The package
+does not contain or use the C reference editor.
+
+Differences from the Linux release:
+  * The recorded comparison with the reference editor (44,679 cases) was made
+    with the Linux executables.  It was not run on macOS and says nothing
+    about this package.
+  * The helper that preserves a buffer tries to send you a mail with /bin/mail,
+    which macOS does not have: no mail is sent and the shell reports the
+    missing program.  The copy is made, and `vi -r` lists it.
+  * Which characters count as letters and how wide a character is on the
+    screen come from macOS's locale tables, texts of system errors from macOS.
+  * wvi needs an xterm, which macOS does not bring (XQuartz has one).
+
+Recovery files have the reference's format.  That a buffer preserved by
+either editor can be recovered by the other, when both use the same preserve
+directory, is tested, not proved (the tests are described in the README of
+the source repository).
