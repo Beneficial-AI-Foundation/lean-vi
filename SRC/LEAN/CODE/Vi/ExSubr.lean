@@ -949,6 +949,84 @@ forward_impl markit := fun addr => do
   if addr != (← dot.get) && addr ≥ (← one.get) && addr ≤ (← dol.get) then
     markDOT
 
+/-- D-076 (lean-vi only): the part of the line after the cursor that `R`
+leaves once the typed text `typed` has replaced its first characters, one for
+each character typed, as `vmaxrep` drops them at Esc; it stops at the end of
+the line (where `vmaxrep` in a multibyte locale reads on). -/
+private def hupAfterReplace (tail typed : ByteArray) : ViM ByteArray := do
+  if (← mb_cur_max.get) > 1 then
+    let mut gp : Nat := 0
+    let mut gn : Nat := 0
+    while gp < typed.size do
+      gp := gp + max 1 (← wskipright typed 0 gp).toNat
+      gn := gn + 1
+    let mut cp : Nat := 0
+    let mut c : Nat := 0
+    while c < gn && cp < tail.size do
+      cp := cp + max 1 (← wskipright tail 0 cp).toNat
+      c := c + 1
+    return tail.extract (min cp tail.size) tail.size
+  else
+    return tail.extract (min typed.size tail.size) tail.size
+
+/-- D-076 (lean-vi only; the original loses this line): when a hangup or
+termination signal comes, or the terminal read fails, while visual or open
+mode waits for a command or for a key of typed text (`hupvis`), store the line under the cursor as Esc would
+leave it (the typed text once, whatever the count; without it if the line would
+then be too long, as Esc too stores it then), so that the recovery copy has it
+and a change only to that line still makes a copy.  The text is stored as typed:
+what Esc does to it besides (abbreviations, autoindent, wrapmargin) is not done.
+It is what `vsave` (the original's step before a `:` command) would store then.
+Nothing is done for the key after `r`, in a macro or a repeat, or in the echo
+area; and only once.  If storing
+fails, the count of changes is put back and the steps of the original follow
+with what is stored. -/
+forward_impl hupSaveLine := do
+  let some v ← hupvis.get | return
+  hupvis.set none
+  if (← inopen.get) != 1 || (← inglobal.get) != 0 || (← vglobp.get).isSome ||
+      (← vmacp.get).isSome then
+    return
+  let d ← dot.get
+  if d < (← one.get) || d > (← dol.get) then
+    return
+  if (← hupdone.get) then
+    return
+  hupdone.set true
+  let lb := cstr (← linebuf.get)
+  let mut line := lb
+  match v with
+  | .cmd => pure ()
+  | .ins gc commch =>
+    if commch == ('r'.toNat : Int) || (← splitw.get) != 0 then
+      return
+    let cu := ((← cursor.get).getD 0).toNat
+    if cu > lb.size then
+      return
+    let typed := cstr (ctrunc (← genbuf.get) gc)
+    let mut tail := lb.extract cu lb.size
+    if commch == ('R'.toNat : Int) then
+      tail ← hupAfterReplace tail typed
+    line := lb.extract 0 cu ++ typed ++ tail
+    -- too long: without the typed text, as Esc then stores it (`vmaxrep`)
+    if line.size + 2 > (← LBSIZE.get) then
+      line := lb.extract 0 cu ++ tail
+  if line.size + 2 > (← LBSIZE.get) then
+    return
+  -- `putline` counts the change before it stores, so a failed store puts these back
+  let (chng0, tchng0, fixedzero0) := (← chng.get, ← tchng.get, ← fixedzero.get)
+  try
+    getDOT
+    if cstrcmp (cstr (← linebuf.get)) line != 0 then
+      strcLIN line
+      putmark d
+  catch
+    | .exit c => throw (.exit c)
+    | _ =>
+      chng.set chng0
+      tchng.set tchng0
+      fixedzero.set fixedzero0
+
 /-! ex_subr.c:1000 `onhup(signum)` — when a hangup occurs our actions are
 similar to a preserve command.  If the buffer has not been [Modified], then
 we do nothing but remove the temporary files and exit.  Otherwise, we sync
@@ -962,6 +1040,7 @@ forward_impl onhup_ := fun _signum => do
    -/
   discard <| setsig Sys.SIGINT .ign
   discard <| setsig Sys.SIGHUP .ign
+  hupSaveLine    -- D-076
   if (← chng.get) == 0 then
     cleanup true
     exitex 0

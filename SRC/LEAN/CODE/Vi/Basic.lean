@@ -1,9 +1,7 @@
 /-
 Foundation of the Lean ex/vi engine: the editor monad, the non-local exits
-that correspond to the reference's `longjmp` targets, and the "header"
-mechanism (`forward_decl` / `forward_impl`) that lets modules call functions
-implemented in modules compiled later (the reference's functions are mutually
-recursive across files).
+that correspond to the reference's `longjmp` targets, and the cells that hold
+its state.
 -/
 
 namespace Vi
@@ -140,27 +138,6 @@ native side reads the slot with a plain load. -/
     return old : BaseIO α)
 
 end Cell
-
-/-- `forward_decl f : T` declares `f` whose implementation is supplied by
-`forward_impl f := body` in another (later) module.  The link between both is
-the C symbol `lvf_<last component of f>`, so last components must be globally
-unique (they are the reference's C function names). -/
-syntax (name := fwdDecl) (docComment)? "forward_decl " ident " : " term : command
-macro_rules
-  | `($[$doc:docComment]? forward_decl $n:ident : $t:term) => do
-    let base := match n.getId with | .str _ s => s | _ => "anon"
-    let sym := "lvf_" ++ base
-    `($[$doc:docComment]? @[extern $(Lean.Syntax.mkStrLit sym):str] opaque $n : $t)
-
-/-- `forward_impl f := body` implements a `forward_decl`; `body` is checked
-against the declared type of `f`. -/
-syntax (name := fwdImpl) (docComment)? "forward_impl " ident " := " term : command
-macro_rules
-  | `($[$doc:docComment]? forward_impl $n:ident := $body:term) => do
-    let base := match n.getId with | .str _ s => s | _ => "anon"
-    let sym := Lean.mkIdent (Lean.Name.mkSimple ("lvf_" ++ base))
-    let implName := Lean.mkIdent (Lean.Name.mkSimple (base ++ "_fwd_impl"))
-    `($[$doc:docComment]? @[export $sym] def $implName : type_of% $n := $body)
 
 /-- Placeholder bodies for forward declarations that are not ported yet
 (generated into `CODE/Vi/Stubs.lean` by `SRC/scripts/gen_stubs.py`).  Reaching one

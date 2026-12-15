@@ -31,12 +31,8 @@ and every storage number below 33,554,432, taken apart and put together, comes b
 blocks are the 2,048-byte pieces of the editor's scratch file (the temporary file holding your text
 while you edit).
 
-This is about the arithmetic the editor uses to take a line's storage number apart into a block
-number, a starting place inside the block and the `:g` flag. The rule that puts them together, block
-number × 1,024 + starting place + flag, is used only in the proofs, not by the editor. A block
-number below 32,768, an even starting place below 1,024 and a flag of 0 or 1, put together and taken
-apart, come back the same. Every storage number below 33,554,432, taken apart and put together,
-comes back the same.
+The rule is: block number × 1,024 + starting place + flag. Not covered: whether the storage numbers
+the editor uses stay within these bounds.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -57,11 +53,9 @@ where that number points in its scratch file (the temporary file holding your te
 for every storage number, setting the flag to 0 or to 1 changes neither the block (the 2,048-byte
 piece of the file) nor the starting place inside it that the number gives.
 
-This is about the arithmetic the editor uses to find a line's text in its scratch file. It does not
-show that the text found there is right. From a line's storage number the editor works out a block
-number and a starting place inside that block. Setting the number's lowest bit, the `:g` flag, to 0
-or to 1 changes neither, for every storage number. The `:g` command sets this flag on the lines it
-is going to work on; the flag is not a mark set with the `m` command.
+Not covered: whether the text found there is right. The flag is the number's lowest bit (0 in an
+even number, 1 in an odd one). Read in the code, not proved: the `:g` command sets it on the lines
+it is going to work on; it is not a bookmark set with the `m` command.
 
 For every address `v` and mark bit `g < 2`, replacing the mark bit of `v` by `g` changes
 neither the block nor the offset.
@@ -82,28 +76,9 @@ plus 1,024 is below 33,554,432, that multiple starts a block after the same text
 the sum lies 2,048 bytes after the block's start. The 2,048 bytes and 1,024 storage numbers per
 block used in this arithmetic are the editor's own.
 
-This is about the arithmetic the editor uses to place text in its scratch file. It is not proved
-that the editor always places text this way. For a line shorter than 2,147,483,646 bytes at an even
-storage number, the next free number, about the line's length higher, is even. Another line at an
-even number from there on, below 33,554,432, starts in the file after the first line's text and end
-marker. Round an even number from there on up to a multiple of 1,024; if that multiple plus 1,024 is
-below 33,554,432, the multiple starts a block after that text and end marker, and that sum lies
-2,048 bytes after the block's start. The 2,048 bytes and 1,024 numbers per block are the editor's
-own.
-
-In more detail: In the editor's allocation arithmetic for the scratch file: the next free place
-after a stored line is an even number when the line's own place is even; a second line stored at or
-after that next free place starts, in the file, at or after the end of the first line's text and end
-marker; and an even free place at or after that next free place, rounded up to a block boundary (the
-place meant for a block of the table of lines), is the start of a block that lies in the file at or
-after the end of that text and end marker, and the place one block further on is exactly 2,048 bytes
-further on in the file. This holds for even storage numbers and lines shorter than 2,147,483,646
-bytes; the fact about the second line needs that line's storage number to be below 33,554,432, and
-the facts about the block boundary need the place one block past it to be below 33,554,432. The
-block size of 2,048 bytes and the step of 1,024 storage numbers from one block to the next, with
-which these places are worked out, are the editor's own block size and step. These are facts about
-the arithmetic; that the editor always places lines and blocks of the table of lines this way is not
-proved.
+Not covered: that the editor always places lines, and the blocks of its table of lines (its list of
+where each line's text is kept), this way. The multiple of 1,024 is the place meant for such a block
+of the table.
 
 The statement is the conjunction of 4 parts, in this order.  In parts 2 and 3, `BUFSIZ` (2048)
 and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.lean`, with which
@@ -155,13 +130,7 @@ below 32,768. Adding 1,024 any number of times gives the start of the block that
 higher, if that block's number is below 32,768; the 2,048-byte block and the step of 1,024 used here
 are the editor's own.
 
-This is about the arithmetic the editor uses for a line too long for the rest of its block. It is
-not proved that the editor stores and reads back such a line this way. To go on, the editor adds
-1,024 to the storage number of the line's block start. If the line's block number plus 1 is below
-32,768, the result is the start of the next block, right behind the line's block in the file. Adding
-1,024 to that block start a number of times gives the start of the block that many numbers higher,
-if that block's number is below 32,768. The 2,048-byte block and the step of 1,024 are the editor's
-own.
+Not covered: that the editor stores and reads back such a line this way.
 
 The statement is the conjunction of 3 parts, in this order.  In parts 2 and 3, `BUFSIZ` (2048)
 and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.lean`, with which

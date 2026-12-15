@@ -10,6 +10,7 @@ globals.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

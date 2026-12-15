@@ -10,6 +10,7 @@ belong to the ex_re.h globals module.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

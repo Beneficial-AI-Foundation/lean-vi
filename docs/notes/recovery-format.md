@@ -94,7 +94,7 @@ offset      size   content
   which is byte 891,010 of the long line.
   **[port 1.0.1]** The port no longer follows the reference here: `putline` and `synctmp`
   check the address against 33,554,432 (2^25) before they store, and give
-  `" Tmp file too large"` (root README, "A deliberate difference from the original").
+  `" Tmp file too large"` (root README, "Deliberate differences from the original").
 
 Example header **[probe]** (`od -t x1`): `1a f5 02 6b 00 00 00 00 | e9 03 00 00 |
 02 00 00 00 | 66 2e 74 78 74 00 …` and at 272: `02 00 03 00 ff ff 00 00 …`; at 4096:
@@ -192,6 +192,10 @@ parent: waitfor();                          # waits for all children
   ignored at start-up; also used when stdin stops being a tty): ignore further INT/HUP;
   unmodified buffer → `cleanup(1)`, exit 0; modified → `preserve()`; success →
   `cleanup(1)`, exit 0; failure → exit 1 **leaving the temp files**.
+  **[port 1.0.2]** The port no longer follows the reference here: in a visual or open mode wait
+  for a command or for typed text it first stores the line under the cursor (`hupSaveLine`), so
+  a buffer that is "unmodified" in the reference, because the only change is in `linebuf` or is
+  text still being typed (`genbuf`), counts as modified once the line is stored (root README, "Deliberate differences from the original").
 * An empty buffer is not synced, so a never-synced temp file makes the helper fail.
 
 `expreserve` (argc == 1, `expreserve.c:216-235, 358-484`):

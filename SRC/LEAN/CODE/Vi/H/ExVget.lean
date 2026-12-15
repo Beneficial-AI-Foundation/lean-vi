@@ -8,6 +8,7 @@ Parameter conventions: see the module comment of `Vi.H.ExV`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

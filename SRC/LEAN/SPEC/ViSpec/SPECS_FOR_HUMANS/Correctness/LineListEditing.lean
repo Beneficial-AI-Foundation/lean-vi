@@ -21,12 +21,8 @@ last line behind the other lines and then back gives back exactly the list as it
 with the `m` command (a bookmark), found as the first line whose entry equals the number the mark
 keeps, ignoring the flag the `:g` command sets on lines, is found on the same line afterwards.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
-proved that the editor's Delete and Undo commands make these changes. This needs a run of one or
-more lines anywhere from line 1 to the last line and an entry in the list for every line. Moving the
-run behind the other lines and then back gives back exactly the simplified list as it was, and a
-mark set with the `m` command, found as the first line with the storage number it keeps (the `:g`
-flag set aside), is found on the same line afterwards.
+Not covered: the editor's own table of lines, and that its Delete and Undo commands make these
+changes.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -51,12 +47,9 @@ top position one place along), putting any number in it and closing it again (mo
 back) keeps the list's length and every entry before the top position as it was, if the chosen
 position is at or before the top position and the list has an entry at the top position.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. It says
-nothing about the entries from a chosen top position on, nor whether these are spare entries behind
-the last line. This needs a place at or before the top position and an entry of the list at the top
-position. Moving the entries from that place to just before the top position one place along,
-putting any number in the freed place, and moving those entries back keeps the list's length and
-every entry before the top position as it was.
+Not covered: the editor's own table of lines, that its commands make these changes, and the entries
+from the top position on (the statement does not say whether these are spare entries behind the last
+line).
 
 For `rdot ≤ top < t.size`: opening a slot at `rdot`, storing `v` there, and then copying the
 entries `rdot + 1 ..= top` down by one (delete without undo saving) gives a table of the same
@@ -76,11 +69,7 @@ start, a middle at or after it and an end at or after the middle and at most the
 to just before the end, then those from the start to just before the middle, then those from the end
 on.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. Take
-three positions, counted from 0: a start, a middle at or after it, and an end at or after the middle
-and at most the number of entries. Exchanging the two runs between them gives, in order: the entries
-before the start, those from the middle to just before the end, those from the start to just before
-the middle, and those from the end on.
+Not covered: the editor's own table of lines, and that its commands make this change.
 
 For `lo ≤ mid ≤ hi ≤ a.size`, `rotate a lo mid hi` is `a` with the blocks `lo ..< mid` and
 `mid ..< hi` exchanged.
@@ -96,11 +85,8 @@ before a top position one place along, drops the entry at the top position and k
 entries, if the top position is at or after the chosen position and the list has an entry at the top
 position.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. Opening a
-free place at a chosen position puts 0 there, moves the entries from there to just before a top
-position one place along, drops the entry at the top position (the statement does not say whether it
-is a spare one behind the last line), and keeps all other entries. This needs the top position at or
-after the chosen position and an entry of the list at the top position.
+Not covered: the editor's own table of lines, that its commands make this change, and whether the
+dropped entry is a spare one behind the last line.
 
 For `rdot ≤ top < t.size`, `openSlot t rdot top` is `t` with a zero entry inserted at `rdot`
 and the entry at `top` dropped.

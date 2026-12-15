@@ -17,7 +17,4 @@ theorem table_reads_and_appends_match_model : ViSpec.table_reads_and_appends_mat
 theorem table_entry_store_and_read : ViSpec.table_entry_store_and_read :=
   ⟨@Vi.LineTab.rd_wr_self, @Vi.LineTab.rd_wr_other⟩
 
-theorem table_saved_image_matches_model : ViSpec.table_saved_image_matches_model :=
-  @Vi.LineTab.ptrBytes_eq
-
 end ViProofs

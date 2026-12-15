@@ -385,7 +385,7 @@ private def vglErase (st : Vgl) (c0 : Int) : ViM VglOut := do
     let y ← destline.get
     discard <| putchar (chr '\\')
     vcsync
-    let c2 ← getkey
+    let c2 ← withHupVis (.ins st.gcursor st.commch) getkey  -- D-076
     let t2 ← tty.get
     if c2 == ((Termios.c_cc t2 VERASE).toNat : Int) || c2 == ((Termios.c_cc t2 VKILL).toNat : Int) then
       vgoto y x
@@ -402,7 +402,7 @@ private def vglErase (st : Vgl) (c0 : Int) : ViM VglOut := do
     let y ← destline.get
     discard <| putchar (chr '^')
     vgoto y x
-    let c2 ← getkey
+    let c2 ← withHupVis (.ins st.gcursor st.commch) getkey  -- D-076
     if c2 != NL then
       if (← doomed.get) ≥ 0 then
         doomed.modify (· + 1)
@@ -427,7 +427,7 @@ private def vglWrap (st : Vgl) (c0 : Int) : ViM VglOut := do
       wdkind.set 1
       let mut gcursor ← xgappend c st.gcursor
       if st.backsl then
-        let k ← getkey
+        let k ← withHupVis (.ins gcursor st.commch) getkey  -- D-076
         gcursor ← xgappend k gcursor
       /- *gcursor = 0 -/
       genbuf.modify (ctrunc · gcursor)
@@ -617,22 +617,26 @@ private def vglIter (st0 : Vgl) : ViM (Vgl × Bool) := do
     st := { st with cnt := st.cnt - 1 }
     if st.cnt == 0 then
       return (st, true)
-  let mut c ← getkey
-  if c != (← ATTN.get) then
-    c := c &&& ((← QUOTE.get) ||| (← TRIM.get))
-  let mut ch := c
-  maphopcnt.set 0
-  if (← vglobp.get).isNone && (← Peekkey.get) == 0 && st.commch != chr 'r' then
-    repeat
-      ch ← map c MapsTab.immacs
-      if ch == c then
-        break
-      c := ch
-      if (← value REMAP) == 0 then
-        break
-      maphopcnt.modify (· + 1)
-      if (← maphopcnt.get) > 256 then
-        error (some (b!"Infinite macro loop"))
+  /- D-076: a hangup or termination signal while the key is read (and mapped)
+  stores the line with the text typed so far, as Esc would. -/
+  let (c, ch) ← withHupVis (.ins st.gcursor st.commch) do
+    let mut c ← getkey
+    if c != (← ATTN.get) then
+      c := c &&& ((← QUOTE.get) ||| (← TRIM.get))
+    let mut ch := c
+    maphopcnt.set 0
+    if (← vglobp.get).isNone && (← Peekkey.get) == 0 && st.commch != chr 'r' then
+      repeat
+        ch ← map c MapsTab.immacs
+        if ch == c then
+          break
+        c := ch
+        if (← value REMAP) == 0 then
+          break
+        maphopcnt.modify (· + 1)
+        if (← maphopcnt.get) > 256 then
+          error (some (b!"Infinite macro loop"))
+    return (c, ch)
   st := { st with ch := ch }
   let mut out : VglOut := .next st c
   if st.iglobp.isNone then
@@ -884,7 +888,8 @@ forward_impl vappend := fun chArg cnt indent => do
     | some p => p.peek == 0
     | none => false
   if !reins then
-    reins ← peekbr
+    -- D-076: the first wait for typed text
+    reins ← withHupVis (.ins gcursor chArg) peekbr
   if reins then
     let ins ← INS.get
     if (ins.getD 0 0 &&& ((← QUOTE.get) ||| (← TRIM.get))) == (← OVERBUF) then
@@ -914,8 +919,9 @@ forward_impl vappend := fun chArg cnt indent => do
     throw e
   let _ ← (Sys.sigmask 1 Sys.SIGWINCH : IO Int32)
   /- a SIGWINCH that was held back is delivered by the kernel at this point:
-  run its handler (`onwinch`) here, as the reference does -/
-  pollsig
+  run its handler (`onwinch`) here, as the reference does; D-076: a hangup or
+  termination signal taken here stores `linebuf`, which now holds the typed text -/
+  withHupVis .cmd pollsig
 
 /-! ex_vops2.c:561 `back1()` — subroutine for vgetline to back up a single
 character position, backwards around end of lines (vgoto can't hack columns

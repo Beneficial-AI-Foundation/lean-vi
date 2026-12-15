@@ -13,6 +13,7 @@ the cursor should go on the new line (`none` = `NOSTR`: the column kept by
 (top of screen; `'+'`, CR).
 -/
 import CODE.Vi.Basic
+import CODE.Vi.Syntax
 
 namespace Vi
 

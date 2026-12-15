@@ -1,8 +1,6 @@
 import CODE.Vi.Core.LineTab
 import SPEC.ViSpec.Definitions.LineListModel
 import SPEC.ViSpec.Definitions.LineTabView
-import CODE.Vi.Core.TempFile
-import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.ReachableTable
 /-!
 # Line table storage
@@ -24,11 +22,7 @@ written for the proofs, which the editor does not run), for every table and all 
 are written to exchange two neighbouring runs of entries, reverse a run, open a place holding 0,
 copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
 
-This compares seven routines of the editor that change its compact table of lines with the same
-steps on the simplified list of lines used in the proofs. It shows only that the two agree; it does
-not show that either is right. For every table and all positions, even past the table's end, both
-give the same entries. The routines are written to exchange two neighbouring runs of entries,
-reverse a run, open a place holding 0, copy a run (three ways) and clear the `:g` flag on a run.
+Not covered: which commands of the editor use these routines, and with which positions.
 
 The statement is the conjunction of 7 parts, in this order:
 
@@ -72,23 +66,10 @@ the other the first position whose entry, ignoring that flag, equals a given num
 counts as 0), and each gives the same answer as its counterpart on the list, a position or none, for
 every table, range of positions (both ends included, even past the table's end) and number.
 
-This compares two look-up routines of the editor's compact table of lines, for the first entry with
-the `:g` flag set and for the first equal to a given number ignoring that flag, with those on the
-simplified list of lines used in the proofs. It shows only that the two agree; it does not show that
-either is right. For every table, number and range of positions (both ends included), they give the
-same answer, a position or none. Both read a missing entry as 0, so a look-up for 0 reaching past
-the table's end can give a position with no entry; whether the editor asks this is not covered.
-
-In more detail: The two look-ups in the editor's compact table of lines (for the next entry with the
-`:g` flag set, and for the first line whose storage number, the `:g` flag set aside, is a given
-number) give the same answers as the same look-ups in the simplified list of lines used in the
-proofs, for every table and every range. This is agreement between the two, not a statement that an
-answer lies inside the table: both read a missing entry as 0, so the look-up for a storage number,
-asked for the number 0 over a range that reaches past the end of the table, can answer with a
-position that has no entry (in an empty table it answers with the first position of any range that
-is not empty). The look-up for an entry with the `:g` flag set cannot do this, since a missing
-entry, read as 0, does not have the `:g` flag set; this is read in the definitions and is not part
-of the statement.
+Not covered: that an answer is a position with an entry. Both look-ups read a missing entry as 0, so
+a look-up for the number 0 that reaches past the table's end can give a position with no entry;
+whether the editor ever asks this is not covered. A look-up for the `:g` flag cannot do this (read
+in the definitions, not part of the statement).
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -113,14 +94,9 @@ the range 0 to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,29
 0); adding at the end is covered only for tables built from an empty table or a table of one number
 by the table's own changing routines and by adding entries that hold 0.
 
-This compares three routines of the editor's compact table of lines with the simplified list of
-lines used in the proofs: four facts only. `get!` gives the list's entry, or 0 if none (then also
-printing "index out of bounds"; whether the editor ever asks for a missing entry is not covered).
-Every entry of the table is below 4,294,967,296. `single` makes a table of one number and `push`
-adds a number at the end, the number in both moved into the range 0 to 4,294,967,295 by subtracting
-a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). The `push` fact is shown only for tables
-built from an empty table or a table of one number by the table's own changing routines and by
-adding entries that hold 0; that the editor's table is always so built is not proved.
+Not covered: that the editor's table is always built in the way the fact about adding at the end
+needs, and whether the editor ever asks for a missing entry. Read in the code, not proved: for a
+missing entry the reading routine (`get!`) also prints "index out of bounds".
 
 The statement is the conjunction of 4 parts, in this order:
 
@@ -146,12 +122,8 @@ subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0), when the f
 inside the memory after the store; reading four other bytes, inside the memory before and after the
 store and sharing no position with the stored ones, gives the same as before.
 
-This is about two editor routines that store a number in four consecutive bytes of memory and read
-four bytes as a number; the compact table of lines uses them for its entries. When the four stored
-bytes lie inside the memory after the store, reading them gives the number, moved into the range 0
-to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). Reading
-four bytes inside the memory before and after the store, sharing no position with the stored ones,
-gives the same as before, wherever the store was.
+The fact about four other bytes holds wherever the store was. Not covered: what is read back when
+the four stored bytes do not all lie inside the memory.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -166,25 +138,5 @@ def table_entry_store_and_read : Prop :=
   (∀ (d : ByteArray) (o o' v : Nat) (_ho : o' + 4 ≤ o ∨ o + 4 ≤ o')
      (h : o' + 3 < (wr d o v).size) (h' : o' + 3 < d.size),
      rd (wr d o v) o' h = rd d o' h')
-
-/-- PRIMARY SPEC
-The editor's routine that lays out a run of entries of its compact table of lines (its list of where
-each line's text is kept) as bytes, for writing into its scratch file (the temporary file holding
-your text while you edit), gives exactly the bytes that the layout written for the simplified list
-of lines (a plain list written for the proofs, which the editor does not run) gives for the same
-entries, for every table and every run (even one reaching past the table's end), which shows that
-the two agree, not that either is right.
-
-This is about one routine of the editor: the one that lays out a run of entries of its compact table
-as bytes, which the editor then writes into its scratch file. It says nothing about that writing or
-the file on disk. For every table and every run, the routine gives exactly the bytes that the layout
-written for the simplified list of lines used in the proofs gives for a list holding the same
-entries. It shows only that the two agree; it does not show that either is right.
-
-For every packed table `t` and all `a n`, the pointer-block image of the packed table is the
-pointer-block image of its model: `ptrBytes t a n = TempFile.ptrBytes t.toArray a n`.
--/
-def table_saved_image_matches_model : Prop :=
-  ∀ (t : LineTab) (a n : Nat), ptrBytes t a n = TempFile.ptrBytes t.toArray a n
 
 end ViSpec

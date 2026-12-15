@@ -10,6 +10,7 @@ lines; all are `Int` because the reference passes and compares negative
 values.
 -/
 import CODE.Vi.Basic
+import CODE.Vi.Syntax
 
 namespace Vi
 

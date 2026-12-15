@@ -54,6 +54,7 @@ import CODE.Vi.Core.LineTab
 import CODE.Vi.G.IntBits
 import CODE.Vi.G.Tune
 import CODE.Vi.G.Vars
+import CODE.Vi.Syntax
 
 namespace Vi
 

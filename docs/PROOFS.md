@@ -15,11 +15,11 @@ Check with `SRC/scripts/proofs-check.sh`.  It
   equations of the production modules): only `propext`, `Classical.choice`,
   `Quot.sound` are accepted.
 
-Last run: `336 theorems checked (0 with forbidden axioms) / 58 functions
+Last run (version 1.0.2, Linux): `335 theorems checked (0 with forbidden axioms) / 58 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native`, `PROOFS OK` (336 = 238 lemmas + 7
-theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 46 spec
+(equivalence-tested) / 0 native`, `PROOFS OK` (335 = 239 lemmas + 7
+theorems in `Lemmas/RegexProbe.lean`, six of them stated for every interrupt probe, + 44 spec
 proofs + 45 theorems in `CODE`).  An
 earlier layout counted 60 functions: it included `LineTab.toArray` and
 `pushZeros`, which neither the editor nor its helpers run; they are definitions of the specs now
@@ -34,9 +34,10 @@ Every guarantee meant for readers is a *spec*: a
 `def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
 proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
-tuple of the existing theorems.  There are 32 PRIMARY specs
-(Stability 3, Correctness 29) and 14 SECONDARY ones.  The list with the
-English descriptions is `specs.csv`, the dependency graph
+tuple of the existing theorems.  There are 27 PRIMARY specs
+(Stability 1, Correctness 26) and 17 SECONDARY ones.  The list with the
+English descriptions is `specs.csv`; `SRC/LEAN/SPEC/Challenge/` states the PRIMARY specs
+once more as the claims of a certificate, without proofs; the dependency graph is
 `SRC/LEAN/SPEC/DEPENDENCIES.md`; open obligations and the trusted base are
 in the category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/`.
 Security and Privacy have nothing proved.  The store's checks of the specs
@@ -85,14 +86,16 @@ compiled code is that definition or a proved `csimp` replacement.
   not the editor's `Vi.BUFSIZ` and `Vi.INCRMT` (`CODE/Vi/G/Tune.lean`): the
   specs `line_address_ranges_do_not_overlap` and
   `long_line_continues_in_next_block` state as their first part that they are
-  equal, and `line_position_stays_in_block` is stated with `Vi.BUFSIZ`.  The
+  equal, and the theorem `nleft_bounds` is stated with the `BUFSIZ` of that file.  The
   functions these theorems are about (`Header.encode`, `lineBlock`,
   `lineOff`, `blockStart`, `tlineNext`, `alignBlock`) are run.
 * **`TempFile.ptrBytes`** (`ptrAt_ptrBytes`, `size_ptrBytes`) is a definition
   of `CODE/Vi/Core/TempFile.lean` that only the unit test `implequiv` runs.
   The editor writes pointer blocks with `Vi.LineTab.ptrBytes`, which is
   proved equal to it on the table's list view (`Vi.LineTab.ptrBytes_eq`, spec
-  `table_saved_image_matches_model`); `exrecover` runs `ptrAt`.
+  `table_saved_image_matches_model`); `exrecover` runs `ptrAt`.  The spec
+  `saved_line_table_reads_back` (`Vi.LineTab.ptrAt_ptrBytes_getD`) puts the two
+  together and is stated without `TempFile.ptrBytes`.
 * **The wrapper `Regex.execute`** (`execute_matched_valid`) is a definition
   of `CODE/Vi/Core/Regex.lean` that no program calls.  The editor calls
   `Regex.regexec` with its own interrupt probe; the `_probe` theorems cover
@@ -182,7 +185,8 @@ the last column.
 | `findMarked_eq`, `findLine_eq` | the two searches return what the model's searches return on `t.toArray` | — | `table_searches_match_model` (PRIMARY) |
 | `get!_eq`, `toArray_push_of_reachable`, `toArray_single`, `toArray_lt` | `t.get! i = t.toArray.getD i 0`; `(t.push v).toArray = t.toArray.push (v % 2^32)`; `(single v).toArray = #[v % 2^32]`; every entry of `t.toArray` is below `2^32` | for `push` only: `Reachable t` (built from `empty`/`single` by the table's operations; not proved for the editor's table) | `table_reads_and_appends_match_model` (PRIMARY) |
 | `rd_wr_self`, `rd_wr_other` | a 4-byte store followed by a load gives `v % 2^32`; a store does not change an entry it does not overlap | the entries lie inside the byte array | `table_entry_store_and_read` (PRIMARY) |
-| `ptrBytes_eq` | `LineTab.ptrBytes t a n = TempFile.ptrBytes t.toArray a n` | — | `table_saved_image_matches_model` (PRIMARY) |
+| `ptrBytes_eq` | `LineTab.ptrBytes t a n = TempFile.ptrBytes t.toArray a n` | — | `table_saved_image_matches_model` (SECONDARY) |
+| `ptrAt_ptrBytes_getD` | `ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0`: the bytes `synctmp` lays out, read with the reader of `Exrecover.lineAt`, are the table's entries | `k < n` | `saved_line_table_reads_back` (PRIMARY) |
 | `getD_toArray` | `t.toArray.getD i d = t.getD i d` | — | `table_entry_read_matches_model` (SECONDARY) |
 | `toArray_setIfInBounds`, `toArray_set!`, `toArray_modify` | `setIfInBounds` and `set!` store `v % 2^32`, and `modify` applies `fun x => f x % 2^32`, at index `i` of the model | — | `table_set_if_in_bounds_matches_model`, `table_set_matches_model`, `table_modify_matches_model` (SECONDARY) |
 

@@ -58,8 +58,8 @@ private def READ : Int := 0
 /-- ex_temp.c:94 `WRITE`. -/
 private def WRITE : Int := 1
 
-/-- lean-vi 1.0.1, a deliberate difference from the reference (D-075; README section "A
-deliberate difference from the original"): a storage number `p` is past the end of the temp
+/-- lean-vi 1.0.1, a deliberate difference from the reference (D-075; README section
+"Deliberate differences from the original"): a storage number `p` is past the end of the temp
 file when its block number `p >>> OFFBTS` is above `BLKMSK`, that is when `p ≥ 33,554,432`.
 `lineBlock` keeps only the low 15 bits of the block number and the check in `getblock` sees only
 those, so for such a `p` the reference stores a line (`putline`) or places a block of the line

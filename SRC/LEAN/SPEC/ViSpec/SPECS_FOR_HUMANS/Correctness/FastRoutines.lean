@@ -18,12 +18,9 @@ before the first byte of value zero or the end of the memory, copying a given nu
 producing the information block at the start of its scratch file (the temporary file holding your
 text while you edit). This does not show that either is right, or anything about speed.
 
-This is about three jobs for which the editor has two routines each: a simple definition and a
-second routine written to run faster (nothing about speed is proved). It shows only that the two
-give the same result for every input, not that either is right. The jobs: counting the bytes from a
-given place that come before the first zero byte or the end of the memory; copying a given number of
-bytes; producing the information block of the scratch file. The code marks each equality
-(`@[csimp]`) to tell the compiler to use the second routine instead of the simple definition.
+Read in the code, not proved: the code marks each equality (`@[csimp]`) to tell the compiler (the
+program that turns the code into the executable) to use the second routine instead of the simple
+definition.
 
 The statement is the conjunction of 3 parts, in this order:
 

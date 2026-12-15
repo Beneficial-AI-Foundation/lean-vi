@@ -8,9 +8,10 @@
 for lean-vi alike:
 
 - while a file is edited, its text is kept in a scratch file in `/var/tmp` (the temp file);
-- when the editor is killed by a hangup, or on `:preserve`, a copy of that scratch file is
-  written to the preserve directory `/var/preserve` so that the text can be recovered later
-  (`vi -r`), and the user is told by mail on the same machine;
+- when a hangup or termination signal ends the editor and the text has unwritten changes, or on
+  `:preserve`, its helper tries to write a copy of that scratch file to the preserve directory
+  `/var/preserve` so that the text can be recovered later (`vi -r file`), and to tell the user by
+  mail on the same machine; since 1.0.2 the copy can hold text that was still being typed;
 - `:w`, `:w >>file`, `:w !command` and filters write where the user says.
 
 So no theorem of that form exists, and none is planned.

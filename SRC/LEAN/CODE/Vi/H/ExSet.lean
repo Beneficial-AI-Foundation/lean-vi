@@ -5,6 +5,7 @@ Conventions: see the module comment of `Vi.H.ExSubr`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

@@ -16,9 +16,9 @@
 # 4. One environment and layering: every module of the default targets loads into one Lean
 #    environment (what the store's analysis does); CODE imports neither SPEC nor PROOF, SPEC
 #    imports only CODE and SPEC and holds no theorem, and every file of SPEC and PROOF is
-#    reached from its library's root module.
-# 5. The specs: specs.csv equals what SRC/TOOLS/make_specs_csv.py generates from the PRIMARY
-#    SPEC docstrings; the proof of every spec named in specs.csv uses only the axioms propext,
+#    reached from its library's root module (the claims in SPEC/Challenge excepted).
+# 5. The specs: specs.csv and SPEC/Challenge equal what SRC/TOOLS/make_specs_csv.py and
+#    make_challenge.py generate from the PRIMARY SPEC docstrings; the proof of every spec named in specs.csv uses only the axioms propext,
 #    Classical.choice and Quot.sound (SRC/packaging/check_axioms.py); the graph tool
 #    SRC/TOOLS/SpecGraph.lean exits 0 (every spec has one proof, every PRIMARY/SECONDARY marker
 #    and folder agrees with the dependency graph) and writes exactly the committed
@@ -75,9 +75,10 @@ sh "$root/SRC/scripts/proofs-check.sh"
 echo "== one environment"
 # The store's analysis loads every module of the default targets into one Lean environment: no
 # two of them may declare the same name, and there is one `main`.  (The other programs' roots
-# have their own `main`; they are not default targets and are not loaded.)
+# have their own `main`; they are not default targets and are not loaded.  Nor are the claims in
+# SPEC/Challenge: they declare the names of the proofs again and belong to no library.)
 one=$(mktemp --suffix=.lean)
-(cd "$root/SRC/LEAN" && { find CODE/Vi SPEC PROOF -name '*.lean' | sed 's|/|.|g; s|\.lean$||' | LC_ALL=C sort | sed 's/^/import /'
+(cd "$root/SRC/LEAN" && { find CODE/Vi SPEC PROOF -name '*.lean' ! -path 'SPEC/Challenge*' | sed 's|/|.|g; s|\.lean$||' | LC_ALL=C sort | sed 's/^/import /'
   echo "import CODE.Main"; } >"$one"
  if lake env lean "$one" >"$one.log" 2>&1; then echo "ok: $(wc -l <"$one") modules load into one environment"
  else head -5 "$one.log"; echo "FAILED: the default-target modules do not load into one environment" >&2; rm -f "$one" "$one.log"; exit 1; fi)
@@ -87,7 +88,9 @@ echo "== layering"
 # CODE imports neither SPEC nor PROOF; SPEC imports only CODE and SPEC and holds no theorem; no
 # PRIMARY spec file imports a SECONDARY one; every file of SPEC and PROOF is reached from its
 # library's root module (a file the root does not reach is invisible to the graph tool and to
-# the axiom audit).
+# the axiom audit).  SPEC/Challenge.lean and SPEC/Challenge/ are kept apart: they hold the claims
+# of the certificate, theorems without proofs, import only specs and each other, and nothing
+# imports them.
 (cd "$root/SRC/LEAN" && python3 - <<'PY'
 import os, re, sys
 def code(f):
@@ -98,10 +101,19 @@ def imports(f):
     return re.findall(r"^import\s+(\S+)", code(f), re.M)
 def files(top):
     return sorted(os.path.join(d, f) for d, _, fs in os.walk(top) for f in fs if f.endswith(".lean"))
+def is_claim(f):
+    return f == "SPEC/Challenge.lean" or f.startswith("SPEC/Challenge/")
 bad = []
+claims = [f for f in files("SPEC") if is_claim(f)]
+for f in claims:
+    bad += [f"{f} imports {i}" for i in imports(f) if not i.startswith(("SPEC.ViSpec.", "Challenge."))]
+for f in files("CODE") + files("PROOF") + [f for f in files("SPEC") if f not in claims]:
+    bad += [f"{f} imports {i}" for i in imports(f) if i.split(".")[0] == "Challenge" or i.startswith("SPEC.Challenge")]
 for f in files("CODE"):
     bad += [f"{f} imports {i}" for i in imports(f) if i.split(".")[0] in ("SPEC", "PROOF", "Tests")]
 for f in files("SPEC"):
+    if f in claims:
+        continue
     bad += [f"{f} imports {i}" for i in imports(f) if i.split(".")[0] in ("PROOF", "Tests")]
     if re.search(r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\s", code(f), re.M):
         bad.append(f"{f} holds a theorem")
@@ -115,7 +127,7 @@ for top, root in (("SPEC", "SPEC/ViSpec.lean"), ("PROOF", "PROOF/ViProofs.lean")
             continue
         seen.add(f)
         todo += [i.replace(".", "/") + ".lean" for i in imports(f) if i.split(".")[0] == top]
-    bad += [f"{f} is not reached from {root}" for f in files(top) if f not in seen]
+    bad += [f"{f} is not reached from {root}" for f in files(top) if f not in seen and f not in claims]
 for b in bad:
     print("FAILED:", b)
 if bad:
@@ -126,6 +138,7 @@ PY
 
 echo "== specs"
 python3 "$root/SRC/TOOLS/make_specs_csv.py" --check
+python3 "$root/SRC/TOOLS/make_challenge.py" --check
 (cd "$root/SRC/LEAN" && python3 ../packaging/check_axioms.py ../../specs.csv ViProofs PROOF.ViProofs)
 tmp=$(mktemp -d)
 cp "$root/SRC/LEAN/SPEC/dependencies.json" "$root/SRC/LEAN/SPEC/DEPENDENCIES.md" "$tmp/"

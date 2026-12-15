@@ -113,7 +113,8 @@ local `i` as left by `if ((i = holdupd))` (the old value of `holdupd`).
 The `pollsig` is the poll point of PORTING.md §5 for the command/macro
 loop (a macro is executed without terminal reads). -/
 private def vmTop : ViM Int := do
-  pollsig
+  -- D-076: a signal taken here (after a command) stores `linebuf`, as in the wait below
+  withHupVis .cmd pollsig
   TSYNC
   vglobp.set none
   vreg.set 0
@@ -127,7 +128,8 @@ private def vmTop : ViM Int := do
   let i ← holdupd.get
   if i != 0 then
     if (← state.get) == VISUAL then
-      discard peekkey
+      -- D-076: a hangup or termination signal in this wait stores `linebuf`
+      discard <| withHupVis .cmd peekkey
     holdupd.set 0
     if (← state.get) != VISUAL then
       vcnt.set 0
@@ -1158,7 +1160,8 @@ the decoding at `looptop` or (after a `goto reread`) at `reread`.  Result:
 `true` = `return` from `vmain`. -/
 private partial def vmCommand (shouldpo : IO.Ref Bool) (atReread : Bool) (cnt0 : Int) (i : Int) :
     ViM Bool := do
-  match ← vmDecode atReread cnt0 with
+  -- D-076: a hangup or termination signal while the command is read stores `linebuf`
+  match ← withHupVis .cmd (vmDecode atReread cnt0) with
   | none =>
     vmFonfon
     return false

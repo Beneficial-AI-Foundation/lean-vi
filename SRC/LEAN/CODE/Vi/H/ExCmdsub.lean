@@ -8,6 +8,7 @@ ex_cmdsub.c:94 but declared `extern` in ex.h) is in `Vi.G.Ex`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

@@ -10,6 +10,7 @@ ex_put.c and declared in `Vi.H.ExPut`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

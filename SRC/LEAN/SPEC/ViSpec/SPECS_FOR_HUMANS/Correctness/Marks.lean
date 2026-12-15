@@ -21,13 +21,7 @@ number it keeps, ignoring the flag the `:g` command sets on lines, its line numb
 that line came before the run and goes down by the run's length if it came after. A mark whose
 number, ignoring that flag, belongs to a line of the run and to no other line is then not found.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
-proved that the editor's Delete command does this. A mark set with the `m` command is found as the
-first line with the storage number it keeps, the `:g` flag set aside in every comparison here. A run
-of one or more lines anywhere from line 1 to the last line, in a list with an entry for every line,
-is moved behind the other lines, which alone are searched. A mark found above the run keeps its line
-number, one found below it gets its line number minus the run's length, and one whose number belongs
-to a line of the run and to no other line is not found.
+Not covered: the editor's own table of lines, and that its Delete command makes this change.
 
 The statement is the conjunction of 2 parts, in this order:
 
@@ -60,16 +54,7 @@ keeps, anywhere from line 1 to one after the last line, which needs an entry beh
 and drops it, raises the mark's line number by one if its line was at or after that place, and
 leaves it unchanged otherwise.
 
-This is about the simplified list of lines used in the proofs, not the editor's own table. It is not
-proved that the editor's commands make these changes. A mark set with the `m` command is found by
-the storage number it keeps, the `:g` flag set aside in every comparison here. This needs exactly
-one line with the mark's number, an entry in the list for every line and, for putting in a line, an
-entry behind the last line, which is dropped. Exchanging two neighbouring runs of lines (either may
-be empty) anywhere from line 1 to the last line raises the mark's line number by the second run's
-length if its line was in the first run, lowers it by the first run's length if in the second, and
-leaves it unchanged otherwise. Putting in a line without the mark's number anywhere from line 1 to
-one after the last line raises the mark's line number by one if its line was at or below that place,
-and leaves it unchanged otherwise.
+Not covered: the editor's own table of lines, and that its commands make these changes.
 
 The statement is the conjunction of 2 parts, in this order:
 

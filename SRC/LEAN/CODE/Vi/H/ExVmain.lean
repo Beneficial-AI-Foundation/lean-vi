@@ -16,6 +16,7 @@ the converted string (trimmed); store it with `cellcpy`/`cellcat`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

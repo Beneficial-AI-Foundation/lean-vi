@@ -7,9 +7,6 @@ import CODE.Vi.Basic
 
 namespace Vi
 
-/-- `b!"text"` is the `ByteArray` of the (UTF-8/ASCII) literal. -/
-macro:max "b!" s:str : term => `(String.toUTF8 $s)
-
 /-- Byte at index `i`, or 0 at/after the end (the C NUL terminator). -/
 @[inline] def cget (b : ByteArray) (i : Nat) : UInt8 :=
   if h : i < b.size then b[i] else 0

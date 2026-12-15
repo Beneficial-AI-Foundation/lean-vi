@@ -264,6 +264,11 @@ private def readwc (fd : Int) : ViM (Option (Int × Int)) := do
         match ← ttyread fd with
         | .jumped => return none
         | .fail c' =>
+          -- D-076: the terminal is gone in the middle of a character: store the line
+          -- with the text typed before it (not for an interrupted read, as in `getbr`)
+          if (← errno.get) != Sys.EINTR.toInt then
+            hupSaveLine
+            hupdone.set true
           c := c'
           s := { s with incompl := true }
           break
@@ -313,6 +318,9 @@ private partial def getbrAgain : ViM (Option Int) := do
     if rc < 1 then
       if (← errno.get) == Sys.EINTR.toInt then
         return none
+      -- D-076: the terminal is gone (the hangup signal may come later): store the line
+      hupSaveLine
+      hupdone.set true
       error (b!"Input read error")
     let mut c := chv &&& (← TRIM.get)
 

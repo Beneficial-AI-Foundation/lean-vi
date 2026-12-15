@@ -4,6 +4,7 @@ Header of `ex_version.c` — the version string.
 Conventions: see the module comment of `Vi.H.ExSubr`.
 -/
 import CODE.Vi.Basic
+import CODE.Vi.Syntax
 
 namespace Vi
 

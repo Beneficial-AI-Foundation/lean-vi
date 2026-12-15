@@ -8,6 +8,7 @@ values are the raw bytes produced by `Sys.tcgetattr` (`Termios` of
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

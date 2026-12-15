@@ -27,6 +27,7 @@ Conventions shared by all visual-layer headers (`Vi.H.ExV*`):
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

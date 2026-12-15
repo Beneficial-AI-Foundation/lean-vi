@@ -14,6 +14,7 @@ editor's own format strings are `%s %d %ld %c %o %4d %6d %%`.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.CStr
+import CODE.Vi.Syntax
 
 namespace Vi
 

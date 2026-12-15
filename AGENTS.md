@@ -31,8 +31,13 @@ apply to every later change, whoever or whatever makes it.
   description, full Lean name of the proof), ordered Security, Privacy, Stability, Correctness.
   It is generated: `python3 SRC/TOOLS/make_specs_csv.py` writes it from the docstrings, so the
   docstrings and `specs.csv` say the same thing. Regenerate it whenever specs change.
+- `SRC/LEAN/SPEC/Challenge.lean` and `SRC/LEAN/SPEC/Challenge/` state the claims of the certificate:
+  every PRIMARY spec once more as a theorem without its proof (`:= sorry`), with the first paragraph
+  of its docstring. They are generated too (`python3 SRC/TOOLS/make_challenge.py`): do not edit
+  them, regenerate them whenever specs change, and keep them out of the Lake libraries.
 - Never weaken a statement to make it provable; never describe a guarantee as proved without a
-  checked proof; no `sorry`/`admit`; only the axioms `propext`, `Classical.choice`, `Quot.sound`
+  checked proof; no `sorry`/`admit` (the generated claims in `SPEC/Challenge` are the one
+  exception: their `sorry` stands for the proof in `PROOF`, and no library contains them); only the axioms `propext`, `Classical.choice`, `Quot.sound`
   (`SRC/packaging/check_axioms.py`; there is no `allowed-axioms.txt`).
 - `veriapps-build.toml` builds offline from pinned `[[source]]` files only; no URLs, no downloads,
   no `git` in any step.
@@ -46,11 +51,17 @@ apply to every later change, whoever or whatever makes it.
   that the editor does not crash: where the original, as measured, dies from a signal at a
   fixed point, it ends itself with the same signal (and where the original's behaviour is not
   stable from run to run, nothing is claimed).
-- **A deliberate difference (since 1.0.1).** Before it stores a line, or places a block of the
+- **A deliberate difference from the original (since 1.0.1).** Before it stores a line, or places a block of the
   line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
   large", where the original stores over other data in its temp file without a message (README,
-  "A deliberate difference from the original"). Keep it: do not make the editor follow the
-  original there, and do not add other differences without the owner.
+  "Deliberate differences from the original").
+- **A second one (since 1.0.2).** When a hangup or termination signal, or a failed read of the
+  terminal, ends `vi` or open mode while it waits for a command or for typed text, it first
+  tries to store the line under the cursor (`hupSaveLine`, `withHupVis`; decision D-076), where the
+  original leaves the change out of its recovery copy (same README section). The recorded cases
+  hold the original's result, so some of them fail on 1.0.2 by design (`docs/TESTING.md`).
+- **Keep both**: do not make the editor follow the original there, and do not add other
+  differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
   module; no native code standing in for a proved definition; the unit test `implequiv`; `#print

@@ -934,4 +934,49 @@ fails — unreachable in the port, see the allocator note.
 [original prototype: `void grow(char *, char **, char **, char **, char **)`] -/
 add_decl_doc grow
 
+/-- D-076 (lean-vi only: the original has no such state).  While visual or open
+mode waits for a key, this says what the line under the cursor holds that is not
+yet stored, so that `onhup_` can store it before it makes the recovery copy:
+
+* `cmd`: waiting for a command (`vmain`, from the top of its loop to the
+  decoded command character), or at the end of `vappend`; `linebuf` is line
+  `dot`, perhaps changed.
+* `ins gcursor commch`: waiting for a key of text being typed (`vgetline` for
+  the command `commch`, in the text area); `genbuf` up to `gcursor` holds the
+  text typed so far, which goes into `linebuf` at `cursor`, as Esc would put it
+  there (`vappend`). -/
+inductive HupVis where
+  | cmd
+  | ins (gcursor : Nat) (commch : Int)
+  deriving Inhabited
+
+/-- D-076: the state of `HupVis` in force, `none` outside those waits. -/
+initialize hupvis : Cell (Option HupVis) ← Cell.new none
+
+/-- D-076: `hupSaveLine` has stored (or tried to store) the line once, or a read
+of the terminal has failed (in any wait, also one where `hupvis` is not set);
+`hupSaveLine` does nothing after that, so that what is handled after the
+terminal is gone (half a multibyte character, say after `r`) is not stored. -/
+initialize hupdone : Cell Bool ← Cell.new false
+
+/-- D-076: run `act` (a wait for a key) with `hupvis` set to `v`; the value
+before is put back afterwards, also when `act` leaves with an error. -/
+def withHupVis {α : Type} (v : HupVis) (act : ViM α) : ViM α := do
+  let old ← hupvis.get
+  hupvis.set (some v)
+  try
+    let r ← act
+    hupvis.set old
+    return r
+  catch e =>
+    hupvis.set old
+    throw e
+
+forward_decl hupSaveLine : ViM Unit
+/-- D-076 (lean-vi only): while `hupvis` is set, store the line under the cursor
+as Esc would leave it (see `HupVis`); `onhup_` calls it before the recovery
+copy, and `getbr`/`readwc` when the terminal read fails (the terminal was
+closed: the hangup signal may come only later).  Clears `hupvis`; acts once. -/
+add_decl_doc hupSaveLine
+
 end Vi
