@@ -19,12 +19,12 @@ open Vi
 /-- PRIMARY SPEC
 When the editor's routines swap two neighbouring runs of lines in its table of lines (its list of
 where each line's text is kept), or insert a line there, its search routine still finds a mark (a
-bookmark) on the line it was on, at that line's new number. This holds for runs from line 1 through
-the last (either may be empty) and for a new line anywhere from line 1 to one past the last, if
-every line has an entry and exactly one line's entry equals the mark's number, ignoring the flag the
-`:g` command sets on lines. An insertion also needs an entry after the last line that can be
-dropped, and the new entry must differ from the mark's number, when first cut to its remainder on
-division by 4,294,967,296 and then compared ignoring that flag.
+bookmark) on the line it was on, at that line's new number. This holds for runs anywhere from line
+1 through the last (either may be empty) and for a new line anywhere from line 1 to one past the
+last, if every line has an entry and exactly one line's entry equals the mark's number, ignoring
+the flag the `:g` command sets on lines. An insertion also needs an entry after the last line that
+can be dropped, and the entry stored for the new line must differ from the mark's number, again
+ignoring that flag.
 
 Not covered: which commands call these routines and with which positions, whether the conditions
 always hold when a command runs, changes to the marks' numbers, or whether Delete, Undo, Move or
@@ -58,7 +58,8 @@ def table_marks_follow_moved_and_inserted_lines : Prop :=
 /-- PRIMARY SPEC
 The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through the
 last, behind all later ones in its table of lines (its list of where each line's text is kept),
-which must have an entry for every line. If its search routine then leaves out the moved lines, it
+which must have an entry for every line. This is how Delete sets lines aside when saving for Undo
+is on (read in the code, not proved here). If its search routine then leaves out the moved lines, it
 finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
 lines, at that number minus the number of moved lines if it was after them, and nowhere if the only
 line carrying it was moved. A line carries the mark if its entry equals the mark's number, ignoring

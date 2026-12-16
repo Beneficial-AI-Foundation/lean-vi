@@ -31,7 +31,7 @@ Seven statements also use definitions written only for the proofs.
 ## Delete and Undo
 
 Start with the table after the previous save is cleared, with an entry for every line and
-saving for Undo on. Choose one or more consecutive lines from line 1 through the last.
+saving for Undo on. Choose one or more consecutive lines anywhere from line 1 through the last.
 Delete's table steps keep the remaining lines in order. The removed entries follow them
 immediately in their original order. The last line number falls by the number removed.
 The table keeps its size and every entry outside the rearranged range.

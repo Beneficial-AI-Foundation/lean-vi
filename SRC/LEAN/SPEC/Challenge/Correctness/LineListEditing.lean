@@ -8,17 +8,18 @@ namespace ViProofs
 line's text is kept) remove exactly the chosen lines: the other lines stay, in order, and the last
 line number goes down by the number of lines removed. The entries of the removed lines then stand
 directly behind the remaining lines, in their order, and the table keeps its size and all other
-entries. This holds for one or more consecutive lines from line 1 through the last, if every line
-has an entry, saving for Undo is on, and the lines saved for an earlier Undo were cleared first. -/
+entries. This holds for one or more consecutive lines anywhere from line 1 through the last, if
+every line has an entry, saving for Undo is on, and the lines saved for an earlier Undo were cleared
+first. -/
 theorem delete_steps_remove_exactly_the_lines : ViSpec.delete_steps_remove_exactly_the_lines := sorry
 
 /-- Taken after the steps of Delete, the steps with which the editor's Undo changes its table of
 lines (its list of where each line's text is kept) give back exactly the table and the last line
 number from before, and make the first removed line the current line. This holds for one or more
-consecutive lines from line 1 through the last, if every line has an entry, saving for Undo is on,
-no line was added, and the table and the positions Delete remembered are unchanged. "Before" means
-once the lines saved for an earlier Undo were cleared, and the command's final check of the current
-line is not included. -/
+consecutive lines anywhere from line 1 through the last, if every line has an entry, saving for Undo
+is on, no line was added, and the table and the positions Delete remembered are unchanged. "Before"
+means after the lines saved for an earlier Undo were cleared. The command's final check of the
+current line is not included. -/
 theorem undo_steps_after_delete_restore : ViSpec.undo_steps_after_delete_restore := sorry
 
 /-- The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list
