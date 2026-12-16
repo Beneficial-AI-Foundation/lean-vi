@@ -227,11 +227,11 @@ theorems in `Vi.LineTab`. The search compares a fixed number
 | Spec | Theorems | Guarantee and conditions |
 | --- | --- | --- |
 | `table_undo_of_delete_restores_lines_and_marks` (SECONDARY) | `undo_of_delete_restores_table`, `mark_restored_undo` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, moving the run behind the other lines and back restores the entire table. A search for `v` through `dol` that returned `some p` returns it again. |
-| `table_insert_then_delete_restores` | `delete_after_insert` | For `rdot ≤ top < size`, opening a place at `rdot`, storing any number and copying back preserves size and restores all entries before `top`. When `rdot = top`, the copy still writes once at `top`. |
 | `table_block_swap` | `block_swap` | For `lo ≤ mid ≤ hi ≤ size`, exchanging the two adjacent runs preserves size, the order within each run and every outside entry. Either run may be empty. |
 | `table_open_slot` | `open_slot` | For `rdot ≤ top < size`, the size stays fixed. A zero replaces entry `rdot`, the original entries from `rdot` up to but excluding `top` shift one place along and the old entry at `top` drops out. All other entries stay in place. |
-| `table_marks_after_delete` | `mark_survives_delete`, `mark_lost_delete` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, move that run to the end and search only the rest. A first match before the run stays put and one after it moves down by its length. A unique match inside the run is lost. |
+| `table_insert_then_delete_restores` | `delete_after_insert` | For `rdot ≤ top < size`, opening a place at `rdot`, storing any number and copying back preserves size and restores all entries before `top`. When `rdot = top`, the copy still writes once at `top`. |
 | `table_marks_follow_moved_and_inserted_lines` | `mark_follows_move`, `mark_follows_append` | A unique match in lines 1 through `dol` follows its line through a swap within those lines or an insertion at 1 through `dol + 1`. The table must contain these lines. Insertion also requires `dol < top < size` and a different new number after storage and removal of the flag. |
+| `table_marks_after_delete` | `mark_survives_delete`, `mark_lost_delete` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, move that run to the end and search only the rest. A first match before the run stays put and one after it moves down by its length. A unique match inside the run is lost. |
 
 The proof of whole-table equality uses `cget_rotate` to track every byte, including any
 trailing bytes too few for a complete entry. No alignment hypothesis is needed. The
@@ -293,12 +293,12 @@ below connect the packed operations to the model and the recovery reader.
 
 | theorem | statement | hypotheses | spec that wraps it |
 | --- | --- | --- | --- |
+| `ptrAt_ptrBytes_getD` | `ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0`: the bytes `synctmp` lays out, read with the reader of `Exrecover.lineAt`, are the table's entries | `k < n` | `saved_line_table_reads_back` (PRIMARY) |
 | `toArray_rotate`, `toArray_reverseRange`, `toArray_openSlot`, `toArray_copyDown`, `toArray_copyAsc`, `toArray_copyDesc`, `toArray_clearMarks` | each block operation gives, read with `toArray`, the same operation of the model: `(rotate t lo mid hi).toArray = LineTable.rotate t.toArray lo mid hi`, and likewise for the other six | — | `table_block_operations_match_model` (PRIMARY) |
 | `findMarked_eq`, `findLine_eq` | the two searches return what the model's searches return on `t.toArray` | — | `table_searches_match_model` (PRIMARY) |
 | `get!_eq`, `toArray_push_of_reachable`, `toArray_single`, `toArray_lt` | `t.get! i = t.toArray.getD i 0`; `(t.push v).toArray = t.toArray.push (v % 2^32)`; `(single v).toArray = #[v % 2^32]`; every entry of `t.toArray` is below `2^32` | for `push` only: `Reachable t` (built from `empty`/`single` by the table's operations; not proved for the editor's table) | `table_reads_and_appends_match_model` (PRIMARY) |
 | `rd_wr_self`, `rd_wr_other` | a 4-byte store followed by a load gives `v % 2^32`; a store does not change an entry it does not overlap | the entries lie inside the byte array | `table_entry_store_and_read` (PRIMARY) |
 | `ptrBytes_eq` | `LineTab.ptrBytes t a n = TempFile.ptrBytes t.toArray a n` | — | `table_saved_image_matches_model` (SECONDARY) |
-| `ptrAt_ptrBytes_getD` | `ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0`: the bytes `synctmp` lays out, read with the reader of `Exrecover.lineAt`, are the table's entries | `k < n` | `saved_line_table_reads_back` (PRIMARY) |
 | `getD_toArray` | `t.toArray.getD i d = t.getD i d` | — | `table_entry_read_matches_model` (SECONDARY) |
 | `toArray_setIfInBounds`, `toArray_set!`, `toArray_modify` | At an existing index `i` of the model, `setIfInBounds` and `set!` store `v % 2^32` and `modify` applies `fun x => f x % 2^32`. An index outside the table leaves the table unchanged. | — | `table_set_if_in_bounds_matches_model`, `table_set_matches_model`, `table_modify_matches_model` (SECONDARY) |
 

@@ -4,15 +4,6 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.Marks
 
 namespace ViProofs
 
-/-- The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through
-the last, behind all later ones in its table of lines (its list of where each line's text is kept),
-which must have an entry for every line. If its search routine then leaves out the moved lines, it
-finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
-lines, at that number minus the number of moved lines if it was after them, and nowhere if the only
-line carrying it was moved. A line carries the mark if its entry equals the mark's number, ignoring
-the flag the `:g` command sets on lines. -/
-theorem table_marks_after_delete : ViSpec.table_marks_after_delete := sorry
-
 /-- When the editor's routines swap two neighbouring runs of lines in its table of lines (its list
 of where each line's text is kept), or insert a line there, its search routine still finds a mark (a
 bookmark) on the line it was on, at that line's new number. This holds for runs from line 1 through
@@ -22,5 +13,14 @@ every line has an entry and exactly one line's entry equals the mark's number, i
 dropped, and the new entry must differ from the mark's number, when first cut to its remainder on
 division by 4,294,967,296 and then compared ignoring that flag. -/
 theorem table_marks_follow_moved_and_inserted_lines : ViSpec.table_marks_follow_moved_and_inserted_lines := sorry
+
+/-- The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through
+the last, behind all later ones in its table of lines (its list of where each line's text is kept),
+which must have an entry for every line. If its search routine then leaves out the moved lines, it
+finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
+lines, at that number minus the number of moved lines if it was after them, and nowhere if the only
+line carrying it was moved. A line carries the mark if its entry equals the mark's number, ignoring
+the flag the `:g` command sets on lines. -/
+theorem table_marks_after_delete : ViSpec.table_marks_after_delete := sorry
 
 end ViProofs

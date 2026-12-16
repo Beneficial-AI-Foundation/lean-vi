@@ -69,17 +69,6 @@ they cover.
 
 **Correctness (27)**
 
-* *Recovery file (8):* from the information block that the editor builds at the start of its scratch
-  file, the time, the user's ID number, the number of lines, the file's name and the list of block
-  numbers read back as they were put in, each within the range its description names (for example, a
-  user's ID from 0 to 4,294,967,295, and a name shorter than 256 bytes, read up to its first byte of
-  value zero). Two more: a run of entries of the editor's table of lines, laid out as bytes for the
-  scratch file, reads back entry by entry with the routine the recovery program uses; and finding
-  the end marker (a byte of value zero) behind a line's text. Not proved: the writing of the file,
-  and that recovering your text with `ex -r` works.
-* *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
-  the memory holding the line being edited, and cutting a piece out of a line's bytes, give
-  exactly the bytes their descriptions name.
 * *Line list editing (5) and Marks (2).* Two statements are about the steps with which Delete and
   Undo change the editor's table of lines (its list of where each line's text is kept), for one or
   more consecutive lines, with saving for Undo on and an entry for every line. Delete's steps remove
@@ -92,13 +81,17 @@ they cover.
   there and copying the later entries back restores the table's size and the entries before the
   chosen end position. The last two say where a search for a mark (a bookmark) finds it, or when it
   finds nothing, after a run is set aside, two runs are exchanged or a line is inserted.
-* *Line table storage (4):* the editor's compact table of lines (its list of where each line's
-  text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
-  give the same results as the same steps on the simplified list (adding at the end: only for
-  tables built by the table's own routines, and a larger number added is moved into that
-  range). This shows only that the two agree, not that either is right. Storing a number in
-  four bytes of memory and reading them back gives the number, moved into that range, when
-  the bytes lie inside the memory.
+* *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
+  the memory holding the line being edited, and cutting a piece out of a line's bytes, give
+  exactly the bytes their descriptions name.
+* *Recovery file (8):* from the information block that the editor builds at the start of its scratch
+  file, the time, the user's ID number, the number of lines, the file's name and the list of block
+  numbers read back as they were put in, each within the range its description names (for example, a
+  user's ID from 0 to 4,294,967,295, and a name shorter than 256 bytes, read up to its first byte of
+  value zero). Two more: a run of entries of the editor's table of lines, laid out as bytes for the
+  scratch file, reads back entry by entry with the routine the recovery program uses; and finding
+  the end marker (a byte of value zero) behind a line's text. Not proved: the writing of the file,
+  and that recovering your text with `ex -r` works.
 * *Temp file addresses (5):* a storage number (where a line's text is kept) below 33,554,432, taken
   apart and put together again by a rule written for the proofs, comes back the same; the flag the
   `:g` command sets on lines does not change where a line's text is found; at even storage numbers
@@ -110,6 +103,13 @@ they cover.
   every earlier accepted one (accepted: its storage number and block numbers pass the editor's
   checks). From the editor's own starting number these places leave free the first 8,192 bytes of
   the file. This is about the calculation; the writing itself is not proved.
+* *Line table storage (4):* the editor's compact table of lines (its list of where each line's
+  text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
+  give the same results as the same steps on the simplified list (adding at the end: only for
+  tables built by the table's own routines, and a larger number added is moved into that
+  range). This shows only that the two agree, not that either is right. Storing a number in
+  four bytes of memory and reading them back gives the number, moved into that range, when
+  the bytes lie inside the memory.
 * *Fast routines (1):* for three jobs, a routine written to run faster gives the same result as
   the simple definition, for every input. This does not show that either is right.
 

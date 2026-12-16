@@ -17,39 +17,6 @@ namespace ViSpec
 open Vi
 
 /-- PRIMARY SPEC
-The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through the
-last, behind all later ones in its table of lines (its list of where each line's text is kept),
-which must have an entry for every line. If its search routine then leaves out the moved lines, it
-finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
-lines, at that number minus the number of moved lines if it was after them, and nowhere if the only
-line carrying it was moved. A line carries the mark if its entry equals the mark's number, ignoring
-the flag the `:g` command sets on lines.
-
-Not covered: which commands call these routines and with which positions, whether the conditions
-always hold when a command runs, changes to the marks' numbers, or whether Delete, Undo, Move or
-a jump to a mark works as a whole.
-
-For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, swap lines `a1 ..= a2` with the lines after them through
-`dol`. Search from line 1 through `dol - (a2 + 1 - a1)` in the result.
-
-1. If the original search through `dol` found `p` outside the run, the new search returns
-   `p` before the run and `p - (a2 + 1 - a1)` after it.
-2. If `p` in the run was the only line in `1 ..= dol` whose entry rounded down to an even
-   number equalled `v`, the new search returns `none`.
--/
-def table_marks_after_delete : Prop :=
-  (∀ (a : LineTab) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
-     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hr : a.findLine v 1 dol = some p)
-     (_hp : p < a1 ∨ a2 < p),
-     (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) =
-       some (if p < a1 then p else p - (a2 + 1 - a1))) ∧
-  (∀ (a : LineTab) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
-     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hp1 : a1 ≤ p) (_hp2 : p ≤ a2)
-     (_hpv : a.getD p 0 - a.getD p 0 % 2 = v)
-     (_huniq : ∀ j, 1 ≤ j → j ≤ dol → a.getD j 0 - a.getD j 0 % 2 = v → j = p),
-     (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) = none)
-
-/-- PRIMARY SPEC
 When the editor's routines swap two neighbouring runs of lines in its table of lines (its list of
 where each line's text is kept), or insert a line there, its search routine still finds a mark (a
 bookmark) on the line it was on, at that line's new number. This holds for runs from line 1 through
@@ -87,5 +54,38 @@ def table_marks_follow_moved_and_inserted_lines : Prop :=
      (_hw : w % 2 ^ 32 - w % 2 ^ 32 % 2 ≠ v),
      ((t.openSlot rdot top).setIfInBounds rdot w).findLine v 1 (dol + 1) =
        some (if p < rdot then p else p + 1))
+
+/-- PRIMARY SPEC
+The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through the
+last, behind all later ones in its table of lines (its list of where each line's text is kept),
+which must have an entry for every line. If its search routine then leaves out the moved lines, it
+finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
+lines, at that number minus the number of moved lines if it was after them, and nowhere if the only
+line carrying it was moved. A line carries the mark if its entry equals the mark's number, ignoring
+the flag the `:g` command sets on lines.
+
+Not covered: which commands call these routines and with which positions, whether the conditions
+always hold when a command runs, changes to the marks' numbers, or whether Delete, Undo, Move or
+a jump to a mark works as a whole.
+
+For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, swap lines `a1 ..= a2` with the lines after them through
+`dol`. Search from line 1 through `dol - (a2 + 1 - a1)` in the result.
+
+1. If the original search through `dol` found `p` outside the run, the new search returns
+   `p` before the run and `p - (a2 + 1 - a1)` after it.
+2. If `p` in the run was the only line in `1 ..= dol` whose entry rounded down to an even
+   number equalled `v`, the new search returns `none`.
+-/
+def table_marks_after_delete : Prop :=
+  (∀ (a : LineTab) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
+     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hr : a.findLine v 1 dol = some p)
+     (_hp : p < a1 ∨ a2 < p),
+     (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) =
+       some (if p < a1 then p else p - (a2 + 1 - a1))) ∧
+  (∀ (a : LineTab) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
+     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hp1 : a1 ≤ p) (_hp2 : p ≤ a2)
+     (_hpv : a.getD p 0 - a.getD p 0 % 2 = v)
+     (_huniq : ∀ j, 1 ≤ j → j ≤ dol → a.getD j 0 - a.getD j 0 % 2 = v → j = p),
+     (a.rotate a1 (a2 + 1) (dol + 1)).findLine v 1 (dol - (a2 + 1 - a1)) = none)
 
 end ViSpec
