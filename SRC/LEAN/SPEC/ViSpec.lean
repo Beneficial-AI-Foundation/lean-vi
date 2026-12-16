@@ -21,6 +21,7 @@ import SPEC.ViSpec.SECONDARY_SPECS.LineListModelOps
 import SPEC.ViSpec.SECONDARY_SPECS.SearchResultCheck
 import SPEC.ViSpec.SECONDARY_SPECS.RecoveryHeaderLayout
 import SPEC.ViSpec.SECONDARY_SPECS.SavedLineTable
+import SPEC.ViSpec.SECONDARY_SPECS.SwapAndBack
 
 /-!
 # ViSpec: the specifications of lean-vi

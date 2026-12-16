@@ -6,7 +6,7 @@ axioms propext, Classical.choice and Quot.sound, or an axiom that allowed-axioms
 
 Arguments: specs.csv, the proof namespace, then the modules to import (enough to reach every proof).
 Run it from the Lake project folder: it calls `lake env lean`. A name in column D that contains a dot
-is used as written (recommended: the full proof name, e.g. ViProofs.recovery_header_roundtrip); a
+is used as written (recommended: the full proof name, e.g. ViProofs.recovery_header_time_read_back); a
 short name is looked up as <proof namespace>.<name>.
 
 allowed-axioms.txt (optional, next to this script): one line per exception, "<full proof name>

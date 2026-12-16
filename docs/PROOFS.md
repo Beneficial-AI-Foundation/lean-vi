@@ -17,11 +17,11 @@ Check with `SRC/scripts/proofs-check.sh`.  It
 
 Last run (version 1.0.3, Linux)
 
-The gate reported `366 theorems checked (0 with forbidden axioms) / 72 functions
+The gate reported `365 theorems checked (0 with forbidden axioms) / 72 functions
 executed as proved (4 of them through a proved @[csimp] equation) / 0
 functions executed through an unproved Lean implementation
-(equivalence-tested) / 0 native` and `PROOFS OK`. The 366 comprise 274 lemmas,
-47 spec proofs and 45 theorems in `CODE`. Two more theorems are in the unit test.
+(equivalence-tested) / 0 native` and `PROOFS OK`. The 365 comprise 274 lemmas,
+46 spec proofs and 45 theorems in `CODE`. Two more theorems are in the unit test.
 The gate counts definitions by name in the modules it checks. It counts names found
 in the proof sources and definitions with a `@[csimp]` equation. It does not inspect
 call sites. Only the unit test runs `TempFile.ptrBytes`.
@@ -32,10 +32,10 @@ Every guarantee meant for readers is a *spec*: a
 `def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
 proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
-tuple of the existing theorems. There are 30 PRIMARY specs (Stability 1, Correctness 29)
-and 17 SECONDARY ones. All 30 PRIMARY specs concern routines the editor or its recovery
-programs run. Eight also use definitions written only for the proofs. The Correctness
-README lists those eight and explains the 12 promotions.
+tuple of the existing theorems. There are 28 PRIMARY specs (Stability 1, Correctness 27)
+and 18 SECONDARY ones. All 28 PRIMARY specs concern routines the editor or its recovery
+programs run. Seven also use definitions written only for the proofs. The Correctness
+README lists those seven and explains the 6 promotions.
 `specs.csv` gives the English descriptions. `SRC/LEAN/SPEC/Challenge/` repeats the
 PRIMARY claims without proofs. `SRC/LEAN/SPEC/DEPENDENCIES.md` gives the graph.
 The category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` describe the open
@@ -219,14 +219,14 @@ in lines 1 through `dol`.
 
 ### Compact line table (`CODE.Vi.Core.LineTab`, proofs in `PROOF/ViProofs/Lemmas/LineTab.lean`)
 
-Six PRIMARY specs describe individual operations and combinations of operations on the
-editor's table of lines. Two more cover the steps in `Vi.EditSteps` below. The six use
+Five PRIMARY specs and one SECONDARY spec (the first in the table) describe individual
+operations and combinations of operations on the editor's table of lines. Two more cover the steps in `Vi.EditSteps` below. The six use
 theorems in `Vi.LineTab`. The search compares a fixed number
 `v` to each entry rounded down to an even number, ignoring the flag used by `:g`.
 
-| PRIMARY spec | Theorems | Guarantee and conditions |
+| Spec | Theorems | Guarantee and conditions |
 | --- | --- | --- |
-| `table_undo_of_delete_restores_lines_and_marks` | `undo_of_delete_restores_table`, `mark_restored_undo` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, moving the run behind the other lines and back restores the entire table. A search for `v` through `dol` that returned `some p` returns it again. |
+| `table_undo_of_delete_restores_lines_and_marks` (SECONDARY) | `undo_of_delete_restores_table`, `mark_restored_undo` | For `1 ≤ a1 ≤ a2 ≤ dol < size`, moving the run behind the other lines and back restores the entire table. A search for `v` through `dol` that returned `some p` returns it again. |
 | `table_insert_then_delete_restores` | `delete_after_insert` | For `rdot ≤ top < size`, opening a place at `rdot`, storing any number and copying back preserves size and restores all entries before `top`. When `rdot = top`, the copy still writes once at `top`. |
 | `table_block_swap` | `block_swap` | For `lo ≤ mid ≤ hi ≤ size`, exchanging the two adjacent runs preserves size, the order within each run and every outside entry. Either run may be empty. |
 | `table_open_slot` | `open_slot` | For `rdot ≤ top < size`, the size stays fixed. A zero replaces entry `rdot`, the original entries from `rdot` up to but excluding `top` shift one place along and the old entry at `top` drops out. All other entries stay in place. |

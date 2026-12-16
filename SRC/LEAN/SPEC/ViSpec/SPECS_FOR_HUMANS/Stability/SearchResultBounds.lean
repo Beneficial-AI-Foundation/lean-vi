@@ -18,12 +18,12 @@ namespace ViSpec
 open Vi Vi.Regex
 
 /-- PRIMARY SPEC
-When the editor's search routine is asked for at least one entry and reports a match, it always says
-where the whole match lies: the first entry of its answer starts at or after the place where the
-search began, does not end before it starts, and ends at or before the end of the memory handed to
-the routine, which can reach past the end of the line. The place it reports for a group (a part of
-the pattern marked to be remembered) lies inside the whole match and does not end before it starts.
-This does not show that the match is the right one.
+If the editor's search routine, asked for at least one entry, reports a match, the first entry of
+its answer says where the whole match lies: it starts at or after the place where the search began,
+does not end before it starts, and does not go past the end of the memory handed to the routine
+(which can reach past the end of the line). If the answer also gives a place for a group (a part of
+the pattern marked to be remembered), that place lies inside the whole match and does not end before
+it starts. This does not show that the match is the right one.
 
 Not covered: whether the match ends inside the line, and whether a match is found when there is
 one. Read in the code, not proved: the editor always asks for at least one entry.

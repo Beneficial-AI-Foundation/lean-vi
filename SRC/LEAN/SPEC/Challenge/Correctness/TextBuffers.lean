@@ -4,18 +4,18 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.TextBuffers
 
 namespace ViProofs
 
-/-- The editor's routine that stores a text into the memory holding the line it is working on leaves
-that memory, whatever it held before and however long it was, reading as the text, then a byte of
-value zero as an end marker, then at each later place what it held there before (a byte of value
-zero at or past the old memory's end). If the text contains no byte of value zero, reading the
-memory up to its first byte of value zero then gives exactly the text. -/
+/-- After the editor's routine stores a text in the memory that holds the line it is working on,
+that memory reads as the text followed by a byte of value zero as an end marker, whatever it held
+before and however long it was. Every later place reads as it did before, which is a byte of value
+zero at or past the end of the old memory. If the text contains no byte of value zero, reading the
+memory up to its first byte of value zero gives exactly the text. -/
 theorem stored_text_reads_back : ViSpec.stored_text_reads_back := sorry
 
-/-- The editor's routine that cuts a piece out of a line's bytes, given where the cut begins, where
-kept bytes begin again and where they end, returns exactly the bytes before the first place followed
-by those from the second place up to, not including, the third (reading at or past its end gives a
-byte of value zero), if the first and third places are within the bytes or at their end and the
-second is not after the third. -/
+/-- The editor's routine that cuts a piece out of a line's bytes is given three places: where the
+cut begins, where the bytes to keep begin again, and where those end. It returns exactly the bytes
+before the first place, followed by those from the second place up to, but not including, the third;
+reading at or past the end of the result gives a byte of value zero. This holds if the first and
+third places are within the line's bytes or at their end, and the second is not after the third. -/
 theorem cut_and_split_keep_text : ViSpec.cut_and_split_keep_text := sorry
 
 end ViProofs

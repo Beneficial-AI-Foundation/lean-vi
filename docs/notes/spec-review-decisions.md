@@ -146,3 +146,25 @@ The Delete proof uses `table_block_swap`. The Undo proof uses
 
 There are now 30 PRIMARY specs (Stability 1, Correctness 29), including 12 promoted,
 and 17 SECONDARY specs. Review of all nine new or replaced statements is pending.
+
+## 16 December 2026
+
+The owner took `table_undo_of_delete_restores_lines_and_marks` off the list. It says nearly the same
+as `undo_steps_after_delete_restore`, which is about the steps Undo takes, and the proof of that spec
+uses it. So it is SECONDARY now (`SECONDARY_SPECS/SwapAndBack.lean`). Its name, statement and proof
+did not change.
+
+The owner also unlisted `recovery_header_roundtrip`, which the review of 14 December had kept. It
+used a reader that takes the whole information block apart and that no program runs, and its
+condition left out the block the running editor builds (it gives the name all 256 bytes). The six
+specs about single fields are about the readers the recovery programs run, and stay. Five of them
+are no longer promoted, because no other spec's proof uses them now. The theorem stays in PROOF
+(`Vi.Header.decode_encode`).
+
+There are now 28 PRIMARY specs (Stability 1, Correctness 27), including 6 promoted, and 18
+SECONDARY specs. Review of the other eight new or replaced statements is pending.
+
+The first paragraphs of 27 of the 28 PRIMARY specs (all but `table_open_slot`), the ones `specs.csv`
+and the claims files show, were written again in shorter sentences: since 16 December the store asks
+for one to three sentences that someone who has never programmed understands. No name, statement or
+proof changed.

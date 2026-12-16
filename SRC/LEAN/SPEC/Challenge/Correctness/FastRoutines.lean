@@ -4,12 +4,11 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.FastRoutines
 
 namespace ViProofs
 
-/-- For each of three jobs, the editor's two routines, a simple definition and a second routine
-written to run faster, give the same result for every input: counting the bytes from a given place
+/-- For three jobs the editor has a simple definition and a second routine written to run faster,
+and the two give the same result for every input. The jobs are counting the bytes from a given place
 that come before the first byte of value zero or the end of the memory, copying a given number of
-bytes, and producing the information block at the start of its scratch file (the temporary file
-holding your text while you edit). This does not show that either is right, or anything about speed.
--/
+bytes, and building the block of information for the start of the temporary file (which holds your
+text while you edit). This does not show that either is right, or anything about speed. -/
 theorem fast_routines_equal_simple_definitions : ViSpec.fast_routines_equal_simple_definitions := sorry
 
 end ViProofs

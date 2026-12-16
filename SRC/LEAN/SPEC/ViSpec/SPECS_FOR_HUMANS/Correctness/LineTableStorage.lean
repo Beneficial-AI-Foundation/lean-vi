@@ -15,12 +15,12 @@ namespace ViSpec
 open Vi Vi.LineTab
 
 /-- PRIMARY SPEC
-Seven routines of the editor that change its compact table of lines (its list of where each line's
-text is kept) give the same entries as the same steps on the simplified list of lines (a plain list
-written for the proofs, which the editor does not run), for every table and all positions and counts
-(even past the table's end), which shows that the two agree, not that either is right. The routines
-are written to exchange two neighbouring runs of entries, reverse a run, open a place holding 0,
-copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
+Seven routines of the editor change its compact table of lines (its list of where each line's text
+is kept): they are written to swap two neighbouring runs of entries, reverse a run, open a place
+holding 0, copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
+Each gives the same entries as the same step on a simplified list of the table's numbers, for every
+table and all positions and counts, even past the table's end. The list was written for the proofs
+and the editor does not run it, so this shows only that the two agree, not that either is right.
 
 Not covered: which commands of the editor use these routines, and with which positions.
 
@@ -58,13 +58,13 @@ def table_block_operations_match_model : Prop :=
      (clearMarks t lo hi).toArray = LineTable.clearMarks t.toArray lo hi)
 
 /-- PRIMARY SPEC
-Two look-up routines of the editor for its compact table of lines (its list of where each line's
-text is kept) give the same answers as the same look-ups on the simplified list of lines (a plain
-list written for the proofs, which the editor does not run), which shows that the two agree, not
-that either is right. One finds the first entry carrying the flag the `:g` command sets on lines,
-the other the first position whose entry, ignoring that flag, equals a given number (a missing entry
-counts as 0), and each gives the same answer as its counterpart on the list, a position or none, for
-every table, range of positions (both ends included, even past the table's end) and number.
+Two routines of the editor search its compact table of lines (its list of where each line's text is
+kept): one for the first entry carrying the flag the `:g` command sets on lines, the other for the
+first position whose entry, ignoring that flag, equals a given number (a missing entry counts as 0).
+Each gives the same answer, a position or none, as the same search of a simplified list of the
+table's numbers, for every table, number and range of positions (both ends included, even past the
+table's end). The list was written for the proofs and the editor does not run it, so this shows only
+that the two agree, not that either is right.
 
 Not covered: that an answer is a position with an entry. Both look-ups read a missing entry as 0, so
 a look-up for the number 0 that reaches past the table's end can give a position with no entry;
@@ -85,14 +85,14 @@ def table_searches_match_model : Prop :=
      ft.findLine v addr d = LineTable.findLine ft.toArray v addr d)
 
 /-- PRIMARY SPEC
-The editor's routine that reads an entry of its compact table of lines (its list of where each
-line's text is kept) gives the entry at that place in the table seen as a plain list of numbers
-(through a view written for the proofs), or 0 if there is none, and every entry of that list is
-below 4,294,967,296. Making a table of one number gives a table holding just that number, and adding
-a number at the end keeps the other entries and puts the number after them, in both cases moved into
-the range 0 to 4,294,967,295 by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes
-0); adding at the end is covered only for tables built from an empty table or a table of one number
-by the table's own changing routines and by adding entries that hold 0.
+Seen as a plain list of numbers (through a view written for the proofs), the editor's compact table
+of lines (its list of where each line's text is kept) holds only numbers below 4,294,967,296, and
+the editor's reading routine gives the number at the place asked for, or 0 if there is none. Making
+a table of one number gives a table holding just that number, and adding a number at the end keeps
+the others and puts it after them; in both cases a larger number is first moved below 4,294,967,296
+by subtracting a multiple of it (so 4,294,967,296 itself becomes 0). Adding at the end is covered
+only for tables built from an empty table or a table of one number by the table's own changing
+routines and by adding entries that hold 0.
 
 Not covered: that the editor's table is always built in the way the fact about adding at the end
 needs, and whether the editor ever asks for a missing entry. Read in the code, not proved: for a
@@ -115,12 +115,13 @@ def table_reads_and_appends_match_model : Prop :=
   (∀ (t : LineTab), ∀ x ∈ t.toArray, x < 2 ^ 32)
 
 /-- PRIMARY SPEC
-Two routines of the editor, one storing a number in four consecutive bytes of memory and one reading
-four bytes back as a number, used for the entries of its compact table of lines (its list of where
-each line's text is kept), give back the stored number moved into the range 0 to 4,294,967,295 by
-subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0), when the four stored bytes lie
-inside the memory after the store; reading four other bytes, inside the memory before and after the
-store and sharing no position with the stored ones, gives the same as before.
+Two routines of the editor, used for its compact table of lines (its list of where each line's text
+is kept), store a whole number from 0 upwards in four consecutive bytes of memory and read four
+consecutive bytes back as a number. Reading the four stored bytes gives back the number, if they all
+lie inside the memory after the store; a number of 4,294,967,296 or more comes back moved below that
+by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). Reading four others gives
+the same as before the store, if they lie inside the memory before and after it and share no
+position with the stored ones.
 
 The fact about four other bytes holds wherever the store was. Not covered: what is read back when
 the four stored bytes do not all lie inside the memory.

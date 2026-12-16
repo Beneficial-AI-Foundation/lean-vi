@@ -30,7 +30,7 @@ tests and hashes is about the Linux executables, unless it says macOS; see
 
 ## What is proved
 
-**Lean checks 30 statements. All are about some of lean-vi's internal routines (pieces of the
+**Lean checks 28 statements. All are about some of lean-vi's internal routines (pieces of the
 program) that the editor or its recovery programs run; none covers a whole editing command.** They
 include the arithmetic the editor uses to find each line's text in its scratch file.
 [`specs.csv`](specs.csv) gives each in plain words, `SRC/LEAN/SPEC/Challenge/` repeats them as the
@@ -50,12 +50,11 @@ New in 1.0.3, in the editor itself and not only in the statements:
   saved for an earlier Undo are cleared). The statements name the conditions; the commands as a
   whole are not proved.
 
-Eight of the 30 statements also use definitions written only for the proofs. One uses a
-reader that takes the whole information block of the scratch file apart. Three use rules for
+Seven of the 28 statements also use definitions written only for the proofs. Three use rules for
 putting a line's storage number together or finding its place in the file. One uses the rule for the
-place in the file and a model of a sequence of lines and table blocks to be stored. Three describe the
-editor's table of lines as a simplified list of numbers. The editor and its recovery programs
-do not run these definitions.
+place in the file and a model of a sequence of lines and table blocks to be stored. Three describe
+the editor's table of lines as a simplified list of numbers. The editor and its recovery programs do
+not run these definitions.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
 that the running editor always meets them. Stability and Correctness below are the store's
@@ -70,34 +69,31 @@ they cover.
   the routine, which can reach past the end of the line. Every group of the pattern that is reported
   lies inside the whole match. Not proved: that the match is the right one.
 
-**Correctness (29)**
+**Correctness (27)**
 
-* *Recovery file (9):* from the information block that the editor builds at the start of its scratch
+* *Recovery file (8):* from the information block that the editor builds at the start of its scratch
   file, the time, the user's ID number, the number of lines, the file's name and the list of block
   numbers read back as they were put in, each within the range its description names (for example, a
   user's ID from 0 to 4,294,967,295, and a name shorter than 256 bytes, read up to its first byte of
-  value zero). One of these statements uses a reading written only for the proofs and does not cover
-  the block the running editor builds. Two more: a run of entries of the editor's table of lines,
-  laid out as bytes for the scratch file, reads back entry by entry with the routine the recovery
-  program uses; and finding the end marker (a byte of value zero) behind a line's text. Not proved:
-  the writing of the file, and that recovering your text with `ex -r` works.
+  value zero). Two more: a run of entries of the editor's table of lines, laid out as bytes for the
+  scratch file, reads back entry by entry with the routine the recovery program uses; and finding
+  the end marker (a byte of value zero) behind a line's text. Not proved: the writing of the file,
+  and that recovering your text with `ex -r` works.
 * *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
   the memory holding the line being edited, and cutting a piece out of a line's bytes, give
   exactly the bytes their descriptions name.
-* *Line list editing (6) and Marks (2).* Two statements are about the steps with which Delete and
+* *Line list editing (5) and Marks (2).* Two statements are about the steps with which Delete and
   Undo change the editor's table of lines (its list of where each line's text is kept), for one or
   more consecutive lines, with saving for Undo on and an entry for every line. Delete's steps remove
   exactly the chosen lines, keep the others in order, put the entries of the removed lines behind
   them and lower the last line number by the number removed; all other entries stay. Undo's steps
   give back exactly the table and the last line number from before, if no line was added and the
   table and the remembered positions are unchanged; the first removed line becomes the current line.
-  "Before" is the table after an earlier Undo save was cleared. Moving a run of lines behind the
-  others and back with the swap routine restores the table exactly, and a search for the same mark
-  (a bookmark) finds it at the same line number as before. Two statements say where each entry goes
-  when the editor's routines swap two runs or open a place. Opening a place, writing a number there
-  and copying the later entries back restores the table's size and the entries before the chosen end
-  position. The last two say where a search for a mark finds it, or when it finds nothing, after a
-  run is set aside, two runs are exchanged or a line is inserted.
+  "Before" is the table after an earlier Undo save was cleared. Two statements say where each entry
+  goes when the editor's routines swap two runs or open a place. Opening a place, writing a number
+  there and copying the later entries back restores the table's size and the entries before the
+  chosen end position. The last two say where a search for a mark (a bookmark) finds it, or when it
+  finds nothing, after a run is set aside, two runs are exchanged or a line is inserted.
 * *Line table storage (4):* the editor's compact table of lines (its list of where each line's
   text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
   give the same results as the same steps on the simplified list (adding at the end: only for
@@ -150,8 +146,10 @@ second person reviewed all 32 in the wording before the last revision that day a
 the changes that brought the count to 27
 ([`docs/notes/spec-review-decisions.md`](docs/notes/spec-review-decisions.md)).
 Nine statements were written on 15 December 2026: the six on line list editing and marks, which
-replace older ones, and the three on storing a line, Delete and Undo. Neither the owner nor the
-second person has reviewed them yet.
+replace older ones, and the three on storing a line, Delete and Undo. One of the six is no longer
+on the list; neither the owner nor the second person has reviewed the other eight yet. On 16
+December another statement was taken off the list too, and the descriptions were written again in
+shorter sentences; no statement changed.
 
 ## Deliberate differences from the original
 
