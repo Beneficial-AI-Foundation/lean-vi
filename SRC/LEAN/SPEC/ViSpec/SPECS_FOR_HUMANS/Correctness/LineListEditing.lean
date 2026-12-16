@@ -53,10 +53,10 @@ def delete_steps_remove_exactly_the_lines : Prop :=
 Taken after the steps of Delete, the steps with which the editor's Undo changes its table of lines
 (its list of where each line's text is kept) give back exactly the table and the last line number
 from before, and make the first removed line the current line. This holds for one or more
-consecutive lines anywhere from line 1 through the last, if every line has an entry, saving for
-Undo is on, no line was added, and the table and the positions Delete remembered are unchanged.
-"Before" means after the lines saved for an earlier Undo were cleared. The command's final check
-of the current line is not included.
+consecutive lines anywhere from line 1 through the last, if every line has an entry, saving for Undo
+is on, no line was added, and the table and the positions Delete remembered are unchanged. "Before"
+means after the lines saved for an earlier Undo were cleared; the command's final check of the
+current line is not included.
 
 Not covered: clearing the previous save (`squish`), a global command or macro in which undo
 saving is off, the final range check, or either command as a whole. Read in the code, with

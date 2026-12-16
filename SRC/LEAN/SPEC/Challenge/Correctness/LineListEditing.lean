@@ -18,7 +18,7 @@ lines (its list of where each line's text is kept) give back exactly the table a
 number from before, and make the first removed line the current line. This holds for one or more
 consecutive lines anywhere from line 1 through the last, if every line has an entry, saving for Undo
 is on, no line was added, and the table and the positions Delete remembered are unchanged. "Before"
-means after the lines saved for an earlier Undo were cleared. The command's final check of the
+means after the lines saved for an earlier Undo were cleared; the command's final check of the
 current line is not included. -/
 theorem undo_steps_after_delete_restore : ViSpec.undo_steps_after_delete_restore := sorry
 

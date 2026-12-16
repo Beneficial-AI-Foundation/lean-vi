@@ -16,7 +16,7 @@ theorem table_marks_follow_moved_and_inserted_lines : ViSpec.table_marks_follow_
 
 /-- The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through
 the last, behind all later ones in its table of lines (its list of where each line's text is kept),
-which must have an entry for every line. This is how Delete sets lines aside when saving for Undo is
+which must have an entry for every line; this is how Delete sets lines aside when saving for Undo is
 on (read in the code, not proved here). If its search routine then leaves out the moved lines, it
 finds a mark (a bookmark) at the same line number if the first line carrying it was before the moved
 lines, at that number minus the number of moved lines if it was after them, and nowhere if the only

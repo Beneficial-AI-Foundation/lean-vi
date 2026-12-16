@@ -29,3 +29,9 @@ was added, removed or moved, and `specs.csv` and `SPEC/Challenge` are regenerate
 - `table_open_slot`
 - `table_insert_then_delete_restores`
 - `stored_places_do_not_overlap`
+
+## After the review
+
+The store asks for one to three sentences in a description. To keep to that, the new sentences of
+`undo_steps_after_delete_restore` and `table_marks_after_delete` are joined to the sentence before
+them with a semicolon. No other word changed.
