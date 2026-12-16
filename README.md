@@ -394,7 +394,9 @@ code and, where its text differs, in the machine code).
 
 ## Install and run
 
-As of this commit there is no download: `lean-vi-linux-x86_64.tar.gz` below is the archive
+Version 1.0.2 can be downloaded for Linux and macOS from its
+[page on VeriApps](https://veriapps.org/apps/lean-vi). Version 1.0.3, the one in this repository, has
+no download yet (16 December 2026): `lean-vi-linux-x86_64.tar.gz` below is the archive
 you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.zip`, installed with
 the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
 
@@ -445,9 +447,12 @@ The release archive is built by one script, offline and reproducibly (this is wh
     SOURCE_DATE_EPOCH=<seconds> sh SRC/packaging/linux/build-release.sh <lean prefix> <out>/lean-vi-linux-x86_64.tar.gz
     SOURCE_DATE_EPOCH=<seconds> bash SRC/packaging/macos/build-release.sh <out>     # on macOS
 
-As of this commit no release exists, so no certified commit can be named here. Once VeriApps has
-certified a commit, this section will name it; build from that commit, not from a later one, to get
-the code that was certified. The tests are about executables, not about a commit: a build is covered
+VeriApps has certified version 1.0.2: commit `1e41ae4be46f83c71f81566c23692f4445388d02`, with 27
+claims ([certificate 5530](https://verilib.org/cert/5530)). Version 1.0.3 is not certified yet (16
+December 2026); once it is, this section will name its commit. To get code that was certified, build
+from the certified commit, not from a later one.
+
+The tests are about executables, not about a commit: a build is covered
 by them only if the sha256 of its three executables are the ones listed under "What is only tested";
 the script prints them at the end. A build with other tools than the Debian 12 environment named
 there can give other executables (the C adapter is compiled by the system's `cc`).
