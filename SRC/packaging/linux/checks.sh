@@ -54,11 +54,13 @@ if toml is not None:
     t = re.search(r'^lean_toolchain\s*=\s*"([^"]+)"', toml, re.M)
     if not t or t.group(1) != toolchain:
         problems.append(f"veriapps-build.toml lean_toolchain {t.group(1) if t else None} != {toolchain}")
-for p in ("SRC/packaging/files/README", "SRC/packaging/files/NOTICE"):
+for p in ("SRC/packaging/files/README", "SRC/packaging/files/NOTICE",
+          "SRC/packaging/macos/files/README", "SRC/packaging/macos/files/NOTICE"):
     if not read(p).startswith(f"lean-vi {lake} "):
         problems.append(f"{p} does not start with 'lean-vi {lake} '")
-if toolchain not in read("SRC/packaging/files/NOTICE"):
-    problems.append("SRC/packaging/files/NOTICE does not name the toolchain")
+for p in ("SRC/packaging/files/NOTICE", "SRC/packaging/macos/files/NOTICE"):
+    if toolchain not in read(p):
+        problems.append(f"{p} does not name the toolchain")
 for p in problems:
     print("FAILED:", p)
 if problems:
@@ -74,12 +76,13 @@ echo "== one environment"
 # two of them may declare the same name, and there is one `main`.  (The other programs' roots
 # have their own `main`; they are not default targets and are not loaded.  Nor are the claims in
 # SPEC/Challenge: they declare the names of the proofs again and belong to no library.)
-one=$(mktemp --suffix=.lean)
+onedir=$(mktemp -d)
+one=$onedir/one.lean
 (cd "$root/SRC/LEAN" && { find CODE/Vi SPEC PROOF -name '*.lean' ! -path 'SPEC/Challenge*' | sed 's|/|.|g; s|\.lean$||' | LC_ALL=C sort | sed 's/^/import /'
   echo "import CODE.Main"; } >"$one"
  if lake env lean "$one" >"$one.log" 2>&1; then echo "ok: $(wc -l <"$one") modules load into one environment"
- else head -5 "$one.log"; echo "FAILED: the default-target modules do not load into one environment" >&2; rm -f "$one" "$one.log"; exit 1; fi)
-rm -f "$one" "$one.log"
+ else head -5 "$one.log"; echo "FAILED: the default-target modules do not load into one environment" >&2; rm -rf "$onedir"; exit 1; fi)
+rm -rf "$onedir"
 
 echo "== layering"
 # CODE imports neither SPEC nor PROOF; SPEC imports only CODE and SPEC and holds no theorem; no

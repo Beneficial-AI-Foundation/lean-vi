@@ -20,10 +20,23 @@ no library.
 package «leanvi» where
   version := v!"1.0.3"
 
-/-- Native OS adapter (termios, signals, processes, terminfo access, locale). -/
+/-- The terminal capability library, which every program links: `libtinfo` (ncurses) on Linux,
+the system's `libncurses` on macOS (through the stub file of the Command Line Tools' SDK). -/
+def termLibArgs : Array String :=
+  if System.Platform.isOSX then
+    #["/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib/libncurses.tbd"]
+  else
+    #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+
+/-- Native OS adapter (termios, signals, processes, terminfo access, locale): `lvplat.c`, on macOS
+through `lvplat_darwin.c`, which includes it. -/
 target lvplat.o pkg : FilePath := do
   let oFile := pkg.buildDir / "native" / "lvplat.o"
-  let srcJob ← inputTextFile <| pkg.dir / "native" / "lvplat.c"
+  let common ← inputTextFile <| pkg.dir / "native" / "lvplat.c"
+  let srcJob ← if System.Platform.isOSX then do
+      let darwin ← inputTextFile <| pkg.dir / "native" / "lvplat_darwin.c"
+      pure <| common.zipWith (fun _ d => d) darwin
+    else pure common
   let inc := (← getLeanIncludeDir).toString
   -- -ffile-prefix-map: lean.h's assert() strings would otherwise embed the
   -- toolchain path and make the binary depend on where the toolchain is
@@ -63,27 +76,27 @@ lean_lib PROOF where
 @[default_target]
 lean_exe ex where
   root := `CODE.Main
-  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+  moreLinkArgs := termLibArgs
 
 /-- Recovery helper (port of exrecover.c): `exrecover -r` lists saved files,
     `exrecover dir file` writes the recovered text to stdout. -/
 lean_exe exrecover where
   root := `CODE.ExrecoverMain
-  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+  moreLinkArgs := termLibArgs
 
 /-- Preservation helper (port of expreserve.c): copies a temp file (stdin, or
     all of /var/tmp with an argument) into the preserve directory. -/
 lean_exe expreserve where
   root := `CODE.ExpreserveMain
-  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+  moreLinkArgs := termLibArgs
 
 /-- Differential-test driver of the regex engine. -/
 lean_exe retest where
   root := `CODE.RegexTest
-  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+  moreLinkArgs := termLibArgs
 
 /-- Equivalence test of the compiled line-table and strlen code against the
 specifications (run by `SRC/scripts/proofs-check.sh`). -/
 lean_exe implequiv where
   root := `Tests.ImplEquiv
-  moreLinkArgs := #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+  moreLinkArgs := termLibArgs

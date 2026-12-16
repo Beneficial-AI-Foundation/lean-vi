@@ -106,6 +106,12 @@ apply to every later change, whoever or whatever makes it.
   same executables and another archive (a comment, a packaged document), only the checks of
   the archive are repeated. A change elsewhere (specs, proofs, documents,
   `SRC/packaging/linux/checks.sh`) changes neither.
+- **macOS**: `SRC/LEAN/native/lvplat_darwin.c` includes `lvplat.c` and redirects its library calls.
+  A new call, constant or structure in `lvplat.c` needs a look there: does it return an error number,
+  take a signal or a flag, or fill a structure that differs on macOS? `SRC/packaging/macos/sessions.py`
+  compares with results of the Linux executables; after a change of the editor record them again
+  (`--record`, on Linux). Nothing under `SRC/packaging/macos` and not `lvplat_darwin.c` goes into the
+  Linux executables.
 - The version is set in `SRC/LEAN/lakefile.lean` (and the package's README and NOTICE); nothing
   derives a version from git. `veriapps-build.toml` has no version: VeriLib's builder refuses the key.
 - No personal identity in any file: no user name, home path or host name. Use paths relative to

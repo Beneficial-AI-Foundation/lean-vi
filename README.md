@@ -24,7 +24,9 @@ places (see "Deliberate differences from the original"):
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
 
-Linux x86-64 only.
+It builds for Linux x86-64 and for macOS 14 or later on Apple silicon. Everything below about
+tests and hashes is about the Linux executables, unless it says macOS; see
+[Platforms](#platforms).
 
 ## What is proved
 
@@ -372,10 +374,31 @@ only because some notation of our own, which Lean uses while it compiles the sou
 of its own; the functions they run are the same (compared in the generated C
 code and, where its text differs, in the machine code).
 
+## Platforms
+
+* **Linux x86-64**: the platform the tests above were made on.
+* **macOS on Apple silicon**: the same Lean code with the same proofs. The adapter to the operating
+  system is `SRC/LEAN/native/lvplat_darwin.c`, which translates between the Linux numbers and
+  structures the Lean code uses (errors, signals, open flags, terminal modes) and those of macOS,
+  and includes the Linux adapter `lvplat.c` unchanged. The recorded comparison with the original
+  (44,679 cases) was **not** run on macOS. What was run there is a fixed set of sessions, compared
+  with what the Linux executables do: 36 in every release build (`SRC/packaging/macos/sessions.py`).
+  Differences from Linux: macOS has no `/bin/mail`, so no mail is sent about a preserved buffer (the
+  shell prints an error, the copy is made); macOS's ncurses sends no padding characters, which only
+  hardware terminals need; which characters are letters and how wide they are on the screen, and the
+  texts of system errors, come from macOS; `wvi` needs an xterm, which macOS does not bring.
+* **Windows**: no build. The editor is a Unix terminal program. It sets terminal modes through
+  termios, gets its signals from the terminal (interrupt, stop, window size, hangup), starts `/bin/sh`
+  and its helpers with fork and exec for `:!`, filters, `:preserve` and recovery, draws through the
+  terminfo library, and has Unix paths and file modes compiled in. Windows has none of these, and
+  without them little but line editing of files would be left. On Windows, the Linux build is the one
+  to use, in the Windows Subsystem for Linux (not tested).
+
 ## Install and run
 
 As of this commit there is no download: `lean-vi-linux-x86_64.tar.gz` below is the archive
-you build yourself as described under "Build".
+you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.zip`, installed with
+the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
 
 The installation paths are fixed and compiled into the programs:
 
@@ -389,7 +412,7 @@ signal ends it while the buffer has changes that were not written (`vi -r` lists
 file` recovers one; text that had no file name is listed as `LOST`). The package brings the
 original's manual pages (`man -M /opt/lean-vi/share/man vi`). At run time the editor needs glibc,
 `libtinfo.so.6` (ncurses) with a terminfo database, and `/bin/sh` for shell commands. It needs no
-network, no account and no Lean.
+network, no account and no Lean. On macOS it needs nothing that the system does not bring.
 
 Like the original, the editor runs the commands you give it (`:!command`, filters) and keeps the
 text you are editing in a scratch file in the directory named by its `directory` option (`/var/tmp`
@@ -411,8 +434,8 @@ buffer answers "Preserve failed!".
 ## Build
 
 Needs the Lean toolchain named in `SRC/LEAN/lean-toolchain` (v4.36.0), a C compiler and
-`/lib/x86_64-linux-gnu/libtinfo.so.6` (the release recipe also needs python3 and binutils).
-There is no other dependency.
+`/lib/x86_64-linux-gnu/libtinfo.so.6` (the release recipe also needs python3 and binutils); on macOS
+the toolchain and Apple's Command Line Tools. There is no other dependency.
 
     cd SRC/LEAN
     lake build                          # the libraries CODE, SPEC, PROOF (every proof) and the editor
@@ -421,8 +444,8 @@ There is no other dependency.
 The release archive is built by one script, offline and reproducibly (this is what
 `veriapps-build.toml` runs):
 
-SOURCE_DATE_EPOCH=<seconds> sh SRC/packaging/linux/build-release.sh <lean prefix>
-<out>/lean-vi-linux-x86_64.tar.gz
+    SOURCE_DATE_EPOCH=<seconds> sh SRC/packaging/linux/build-release.sh <lean prefix> <out>/lean-vi-linux-x86_64.tar.gz
+    SOURCE_DATE_EPOCH=<seconds> bash SRC/packaging/macos/build-release.sh <out>     # on macOS
 
 As of this commit no release exists, so no certified commit can be named here. Once VeriApps has
 certified a commit, this section will name it; build from that commit, not from a later one, to get
@@ -438,7 +461,7 @@ there can give other executables (the C adapter is compiled by the system's `cc`
 | `SRC/LEAN/CODE/` | the editor (modules `CODE.Vi.*`) |
 | `SRC/LEAN/SPEC/` | the specs: `ViSpec/SPECS_FOR_HUMANS/<Category>/` (PRIMARY, with a README per category), `ViSpec/SECONDARY_SPECS/`, `ViSpec/Definitions/`, the dependency graph `DEPENDENCIES.md` |
 | `SRC/LEAN/PROOF/` | the proofs |
-| `SRC/LEAN/native/lvplat.c` | the adapter to the operating system (terminal, signals, processes, files, locale) |
+| `SRC/LEAN/native/` | the adapter to the operating system (terminal, signals, processes, files, locale): `lvplat.c`, on macOS through `lvplat_darwin.c` |
 | `SRC/LEAN/Tests/` | a unit test of the compiled table and string routines |
 | `SRC/TOOLS/` | the spec graph tool and the generators of `specs.csv` and `SPEC/Challenge` |
 | `SRC/packaging/` | the release recipe, its checks and the files the package ships |
