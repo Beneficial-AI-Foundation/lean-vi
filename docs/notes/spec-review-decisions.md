@@ -162,7 +162,8 @@ are no longer promoted, because no other spec's proof uses them now. The theorem
 (`Vi.Header.decode_encode`).
 
 There are now 28 PRIMARY specs (Stability 1, Correctness 27), including 6 promoted, and 18
-SECONDARY specs. Review of the other eight new or replaced statements is pending.
+SECONDARY specs. Review of the other eight new or replaced statements is pending
+(the second reviewer did it later that day: `spec-review-2-decisions.md`).
 
 The first paragraphs of 27 of the 28 PRIMARY specs (all but `table_open_slot`), the ones `specs.csv`
 and the claims files show, were written again in shorter sentences: since 16 December the store asks

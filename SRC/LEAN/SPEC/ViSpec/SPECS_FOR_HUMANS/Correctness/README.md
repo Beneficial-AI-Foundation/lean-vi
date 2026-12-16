@@ -150,7 +150,9 @@ A third covers the places accepted in the scratch file calculation. Review of th
 by the owner and the second reviewer was pending when, on 16 December 2026, the owner took
 `table_undo_of_delete_restores_lines_and_marks` off the list: `undo_steps_after_delete_restore`
 says nearly the same about the steps Undo takes. It is a SECONDARY spec now, with the same
-statement. Review of the other eight is pending. The same day the owner also took
+statement. The second reviewer went through the other eight later that day and reworded the
+descriptions of four (`docs/notes/spec-review-2-decisions.md` at the repository root); no statement
+changed. The owner's review of these eight is pending. The same day the owner also took
 `recovery_header_roundtrip` off the list. It used a reader that no program runs, and its
 condition left out the block the running editor builds. The specs about the single fields,
 which are about the readers the recovery programs run, stay. Its theorem is still proved
