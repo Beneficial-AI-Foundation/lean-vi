@@ -6,6 +6,13 @@ namespace ViProofs
 
 /-- The editor builds a block of information for the start of its temporary file (which holds your
 text while you edit), and both recovery programs (which save that file and bring your text back) use
+the same routine to read the name of the edited file from it. That routine gives back the part of
+the name put in that comes before its first byte of value zero, or the whole name if there is none.
+This holds if that part has fewer than 256 bytes, whatever else the block holds. -/
+theorem recovery_header_file_name_read_back : ViSpec.recovery_header_file_name_read_back := sorry
+
+/-- The editor builds a block of information for the start of its temporary file (which holds your
+text while you edit), and both recovery programs (which save that file and bring your text back) use
 the same routine to read the time from it. That routine gives back exactly the time put in when the
 block was built, if it is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, whatever
 else the block holds. -/
@@ -26,6 +33,20 @@ in when the block was built, if it is from -2,147,483,648 to 2,147,483,647, what
 holds. -/
 theorem recovery_header_line_count_read_back : ViSpec.recovery_header_line_count_read_back := sorry
 
+/-- Take a line's text (what comes before its first newline or byte of value zero, or all of it if
+there is neither), copy it to the start of a stretch of memory that is longer than the text, and put
+a byte of value zero behind it as an end marker. A search for the marker from the start of that
+stretch to its end finds it directly behind the text, and what comes before it is exactly the text.
+This is about these steps on their own, not about a program that takes them. -/
+theorem line_text_block_roundtrip : ViSpec.line_text_block_roundtrip := sorry
+
+/-- The editor turns runs of entries of its table of lines (its list of where each line's text is
+kept) into bytes for its temporary file (which holds your text while you edit). The routine with
+which the recovery program reads these bytes gives back every entry of the run exactly as it was in
+the table, or 0 for a place past the table's end. This is about these two routines, not about the
+file on disk. -/
+theorem saved_line_table_reads_back : ViSpec.saved_line_table_reads_back := sorry
+
 /-- The editor builds a block of information for the start of its temporary file (which holds your
 text while you edit); a list in it, with places 0 to 899, holds the block numbers that tell where in
 that file its table of lines (its list of where each line's text is kept) is stored. Read from this
@@ -42,26 +63,5 @@ block as a number from -32,768 to 32,767, each place of the list gives exactly t
 there, if that is in this range, and 0 if the list put in was too short to have that place. This is
 so whatever else the block holds. -/
 theorem recovery_header_block_number_read_back : ViSpec.recovery_header_block_number_read_back := sorry
-
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit), and both recovery programs (which save that file and bring your text back) use
-the same routine to read the name of the edited file from it. That routine gives back the part of
-the name put in that comes before its first byte of value zero, or the whole name if there is none.
-This holds if that part has fewer than 256 bytes, whatever else the block holds. -/
-theorem recovery_header_file_name_read_back : ViSpec.recovery_header_file_name_read_back := sorry
-
-/-- The editor turns runs of entries of its table of lines (its list of where each line's text is
-kept) into bytes for its temporary file (which holds your text while you edit). The routine with
-which the recovery program reads these bytes gives back every entry of the run exactly as it was in
-the table, or 0 for a place past the table's end. This is about these two routines, not about the
-file on disk. -/
-theorem saved_line_table_reads_back : ViSpec.saved_line_table_reads_back := sorry
-
-/-- Take a line's text (what comes before its first newline or byte of value zero, or all of it if
-there is neither), copy it to the start of a stretch of memory that is longer than the text, and put
-a byte of value zero behind it as an end marker. A search for the marker from the start of that
-stretch to its end finds it directly behind the text, and what comes before it is exactly the text.
-This is about these steps on their own, not about a program that takes them. -/
-theorem line_text_block_roundtrip : ViSpec.line_text_block_roundtrip := sorry
 
 end ViProofs

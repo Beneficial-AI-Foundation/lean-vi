@@ -16,73 +16,6 @@ They do not establish which calls a command makes or what the command does as a 
 namespace ViSpec
 open Vi
 
-/-- PRIMARY SPEC
-One routine of the editor opens a place in its table of lines (its list of where each line's text is
-kept) by moving the entries from there to just before a chosen end position one place later, and
-another copies later entries back by one place. Opening a place, writing any whole number from 0
-upwards there and then copying the later entries back leaves the table's size and every entry before
-the end position as they were. Both positions must be in the table, with the opening at or before
-the end position.
-
-Not covered: entries at or after the end position, which commands call these routines and with
-which positions, whether the conditions always hold when a command runs, or whether Delete,
-Undo, Move or a jump to a mark works as a whole.
-
-For `rdot ≤ top < t.size`, apply `openSlot`, store `v` (kept modulo 2^32) at `rdot` and apply
-`copyDown` from `rdot + 1` to `rdot` with stop `top + 1`. The size and all entries at `i < top`
-are restored.
-When `rdot = top`, `copyDown` still copies once, into `top` itself.
--/
-def table_insert_then_delete_restores : Prop :=
-  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size) (v : Nat),
-    let t' := (t.openSlot rdot top).setIfInBounds rdot v
-    let t'' := t'.copyDown rdot (rdot + 1) (top + 1)
-    t''.size = t.size ∧ ∀ i < top, t''.getD i 0 = t.getD i 0
-
-/-- PRIMARY SPEC
-The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list of
-where each line's text is kept) puts the second run before the first and keeps the order within each
-run, every other entry and the size of the table. It is given three positions, counted from 0: where
-the first run starts, where the second run starts, and the first position after both. They must be
-in this order, with the last at most the number of entries; they may be equal, so either run or both
-may be empty.
-
-Not covered: which commands call this routine and with which positions, whether the conditions
-always hold when a command runs, or whether Delete, Undo, Move or a jump to a mark works as a whole.
-
-For `lo ≤ mid ≤ hi ≤ a.size`, `rotate` preserves the size and leaves positions outside
-`lo ..< hi` unchanged. Starting at `lo`, the result takes `hi - mid` entries from `mid`
-and then `mid - lo` entries from `lo`. Reads past the table's end give 0.
--/
-def table_block_swap : Prop :=
-  ∀ (a : LineTab) {lo mid hi : Nat} (_h1 : lo ≤ mid) (_h2 : mid ≤ hi) (_h3 : hi ≤ a.size),
-    let b := a.rotate lo mid hi
-    b.size = a.size ∧ ∀ i, b.getD i 0 =
-      if i < lo ∨ hi ≤ i then a.getD i 0
-      else if i < lo + (hi - mid) then a.getD (i - lo + mid) 0
-      else a.getD (i - (hi - mid)) 0
-
-/-- PRIMARY SPEC
-The editor's routine that opens a place in its table of lines (its list of where each line's text
-is kept) puts 0 there, moves the entries from there to just before a chosen end position one place
-later, drops the old entry at the end position and keeps all other entries and the size of the
-table. Both positions must be in the table, with the opening at or before the end position.
-
-Not covered: whether the dropped entry is spare, which commands call this routine and with
-which positions, whether the conditions always hold when a command runs, or whether Delete,
-Undo, Move or a jump to a mark works as a whole.
-
-For `rdot ≤ top < t.size`, `openSlot` preserves the size, sets entry `rdot` to 0 and puts
-the old entry `i - 1` at each `rdot < i ≤ top`. All other positions are unchanged, including
-reads past the table's end, which give 0.
--/
-def table_open_slot : Prop :=
-  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size),
-    let b := t.openSlot rdot top
-    b.size = t.size ∧ ∀ i, b.getD i 0 =
-      if i < rdot ∨ top < i then t.getD i 0
-      else if i = rdot then 0 else t.getD (i - 1) 0
-
 open Vi.EditSteps
 
 /-- PRIMARY SPEC
@@ -148,5 +81,72 @@ def undo_steps_after_delete_restore : Prop :=
     let shifted := undoSavedUndap1 a1 last dol target
     let saved := undoSavedPos added last dol target shifted
     restored = t ∧ saved.newdol = dol ∧ saved.dot = a1
+
+/-- PRIMARY SPEC
+The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list of
+where each line's text is kept) puts the second run before the first and keeps the order within each
+run, every other entry and the size of the table. It is given three positions, counted from 0: where
+the first run starts, where the second run starts, and the first position after both. They must be
+in this order, with the last at most the number of entries; they may be equal, so either run or both
+may be empty.
+
+Not covered: which commands call this routine and with which positions, whether the conditions
+always hold when a command runs, or whether Delete, Undo, Move or a jump to a mark works as a whole.
+
+For `lo ≤ mid ≤ hi ≤ a.size`, `rotate` preserves the size and leaves positions outside
+`lo ..< hi` unchanged. Starting at `lo`, the result takes `hi - mid` entries from `mid`
+and then `mid - lo` entries from `lo`. Reads past the table's end give 0.
+-/
+def table_block_swap : Prop :=
+  ∀ (a : LineTab) {lo mid hi : Nat} (_h1 : lo ≤ mid) (_h2 : mid ≤ hi) (_h3 : hi ≤ a.size),
+    let b := a.rotate lo mid hi
+    b.size = a.size ∧ ∀ i, b.getD i 0 =
+      if i < lo ∨ hi ≤ i then a.getD i 0
+      else if i < lo + (hi - mid) then a.getD (i - lo + mid) 0
+      else a.getD (i - (hi - mid)) 0
+
+/-- PRIMARY SPEC
+The editor's routine that opens a place in its table of lines (its list of where each line's text
+is kept) puts 0 there, moves the entries from there to just before a chosen end position one place
+later, drops the old entry at the end position and keeps all other entries and the size of the
+table. Both positions must be in the table, with the opening at or before the end position.
+
+Not covered: whether the dropped entry is spare, which commands call this routine and with
+which positions, whether the conditions always hold when a command runs, or whether Delete,
+Undo, Move or a jump to a mark works as a whole.
+
+For `rdot ≤ top < t.size`, `openSlot` preserves the size, sets entry `rdot` to 0 and puts
+the old entry `i - 1` at each `rdot < i ≤ top`. All other positions are unchanged, including
+reads past the table's end, which give 0.
+-/
+def table_open_slot : Prop :=
+  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size),
+    let b := t.openSlot rdot top
+    b.size = t.size ∧ ∀ i, b.getD i 0 =
+      if i < rdot ∨ top < i then t.getD i 0
+      else if i = rdot then 0 else t.getD (i - 1) 0
+
+/-- PRIMARY SPEC
+One routine of the editor opens a place in its table of lines (its list of where each line's text is
+kept) by moving the entries from there to just before a chosen end position one place later, and
+another copies later entries back by one place. Opening a place, writing any whole number from 0
+upwards there and then copying the later entries back leaves the table's size and every entry before
+the end position as they were. Both positions must be in the table, with the opening at or before
+the end position.
+
+Not covered: entries at or after the end position, which commands call these routines and with
+which positions, whether the conditions always hold when a command runs, or whether Delete,
+Undo, Move or a jump to a mark works as a whole.
+
+For `rdot ≤ top < t.size`, apply `openSlot`, store `v` (kept modulo 2^32) at `rdot` and apply
+`copyDown` from `rdot + 1` to `rdot` with stop `top + 1`. The size and all entries at `i < top`
+are restored.
+When `rdot = top`, `copyDown` still copies once, into `top` itself.
+-/
+def table_insert_then_delete_restores : Prop :=
+  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size) (v : Nat),
+    let t' := (t.openSlot rdot top).setIfInBounds rdot v
+    let t'' := t'.copyDown rdot (rdot + 1) (top + 1)
+    t''.size = t.size ∧ ∀ i < top, t''.getD i 0 = t.getD i 0
 
 end ViSpec
