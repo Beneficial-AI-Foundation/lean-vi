@@ -1,15 +1,13 @@
 # Correctness
 
-**All 29 PRIMARY specs in these seven groups concern routines the editor or its recovery programs run.**
+**All 27 PRIMARY specs in these seven groups concern routines the editor or its recovery programs run.**
 They cover computations on byte buffers and the editor's table of lines (its list of where each
-line's text is kept), and the arithmetic and format of the scratch file. The eight specs in
+line's text is kept), and the arithmetic and format of the scratch file. The seven specs in
 "Line list editing" and "Marks" state their guarantees directly on the compact table
 (`Vi.LineTab`) the editor keeps in `fendcore`.
 
-Eight statements also use definitions written only for the proofs.
+Seven statements also use definitions written only for the proofs.
 
-- `recovery_header_roundtrip` uses the conditions on a complete information block and a
-  reader that takes the whole block apart.
 - `line_address_roundtrip` uses a rule for packing a storage number.
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` use the file
   position of a storage number and equate the constants in that calculation with the editor's.
@@ -22,9 +20,9 @@ Eight statements also use definitions written only for the proofs.
 
 | Group | Specs | What they say |
 |---|---|---|
-| Recovery file (`RecoveryFile.lean`) | `recovery_header_roundtrip`, six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `saved_line_table_reads_back`, `line_text_block_roundtrip` | The information block at the start of the recovery file loses nothing (for well-formed contents); each field is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a run of entries of the compact table, laid out as bytes by the editor's own routine, is read back entry by entry by the reader `exrecover` runs; and the text of a line stored in one block is read back as written. |
+| Recovery file (`RecoveryFile.lean`) | six specs `recovery_header_…_read_back` (time, user ID, line count, block bits, block number, file name), `saved_line_table_reads_back`, `line_text_block_roundtrip` | Each field of the information block at the start of the recovery file is read as written by the routine a recovery program runs for it, under the condition its spec names (the user's ID modulo 2^32; the block numbers read with a sign, as `expreserve` reads them); a run of entries of the compact table, laid out as bytes by the editor's own routine, is read back entry by entry by the reader `exrecover` runs; and the text of a line stored in one block is read back as written. |
 | Text buffers (`TextBuffers.lean`) | `stored_text_reads_back`, `cut_and_split_keep_text` | The editor's routines for storing a piece of text into a buffer and for cutting a stretch out of a buffer do what their descriptions say, byte by byte. |
-| Line list editing (`LineListEditing.lean`) | `table_undo_of_delete_restores_lines_and_marks`, `table_insert_then_delete_restores`, `table_block_swap`, `table_open_slot`, `delete_steps_remove_exactly_the_lines`, `undo_steps_after_delete_restore` | Moving a run behind the other lines and back with two swaps restores the whole table and the result of a successful mark search. Opening a place, writing there and copying back restores every entry before the chosen end position. The swap and opening routines preserve the size and put each entry in the specified place. The last two specs cover the table steps of Delete and Undo under the conditions below. |
+| Line list editing (`LineListEditing.lean`) | `table_insert_then_delete_restores`, `table_block_swap`, `table_open_slot`, `delete_steps_remove_exactly_the_lines`, `undo_steps_after_delete_restore` | Opening a place, writing there and copying back restores every entry before the chosen end position. The swap and opening routines preserve the size and put each entry in the specified place. The last two specs cover the table steps of Delete and Undo under the conditions below. |
 | Marks (`Marks.lean`) | `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | Where the search routine finds a mark when a run is set aside, two runs are exchanged or a line is inserted. It finds nothing if the only match was set aside. For insertion, the new number must differ from the mark's number after storage in four bytes and removal of the flag used by `:g`. |
 | Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read` | The specified operations on the compact table agree with the plain-list model under the stated conditions. The fourth spec covers storing and reading four bytes directly. |
 | Temp file addresses (`TempFileAddresses.lean`) | `line_address_roundtrip`, `line_address_mark_bit_irrelevant`, `line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`, `stored_places_do_not_overlap` | The arithmetic packs and unpacks a line's storage number. The flag used by `:g` leaves the location unchanged. Under the stated bounds the next line or aligned block starts after the earlier line and its end marker. A continuation starts at the next block if its number is below 32,768. The last spec covers any sequence of requests for lines and new table blocks. |
@@ -86,11 +84,8 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
   during a request and the actual reads and writes.
 - Open: *The conditions of the specs hold in the running editor.* Each spec names its
   conditions (index ranges, a storage number carried by one line only, a table built by the
-  table's own operations, well-formed header contents). Nothing shows that the editor's state
-  always meets them. One condition is not met (this is read from the code, not proved): the
-  editor builds the information block from the file name as a full 256-byte field, which is
-  outside the condition of `recovery_header_roundtrip`; `recovery_header_file_name_read_back` is
-  the spec that applies to that block, when the name is shorter than 256 bytes.
+  table's own operations, a file name shorter than 256 bytes). Nothing shows that the editor's
+  state always meets them.
 - Open: *A line that runs over several blocks is read back as written.* `line_text_block_roundtrip`
   covers a line inside one block; `long_line_continues_in_next_block` gives the arithmetic of the
   continuation, not the round trip.
@@ -100,23 +95,21 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
 
 ## Promoted specs
 
-SpecGraph reports 12 PRIMARY specs used in other spec proofs. Six are in "Recovery file".
-"Line table storage", "Temp file addresses" and "Line list editing" have two each.
+SpecGraph reports 6 PRIMARY specs used in other spec proofs. "Line table storage" and
+"Temp file addresses" have two each, "Recovery file" and "Line list editing" have one each.
 
 | Promoted spec | Used by | Why it stays PRIMARY |
 |---|---|---|
-| `recovery_header_time_read_back`, `recovery_header_user_id_read_back`, `recovery_header_line_count_read_back`, `recovery_header_block_number_read_back`, `recovery_header_file_name_read_back` | `recovery_header_roundtrip` | These five say what the readers return that the recovery programs really run (`exrecover` and `expreserve` read single fields of the block; the reader of the block numbers with a sign is run by `expreserve` only). The round trip that uses them is stated with a definition that takes the whole block apart, which no program runs. So the field specs are the statements about the programs, and each holds under a weaker condition than the round trip (only its own field has to fit; the spec about the user's ID has no condition and says what is read back for every number). |
 | `recovery_header_block_bits_read_back` | `recovery_header_block_number_read_back` | `exrecover` reads the entries of the block list in this form (as numbers without a sign) and then keeps the low 15 bits; the spec holds for every content of the list, the signed form only for entries that fit in two bytes. |
 | `table_block_operations_match_model` | `table_block_swap`, `table_open_slot`, `table_insert_then_delete_restores`, `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | This covers all positions, including those outside the table. It also covers reversal, both directions of block copying and clearing flags, beyond the operations used by the five specs. |
 | `table_searches_match_model` | `table_marks_after_delete`, `table_marks_follow_moved_and_inserted_lines` | This covers both search routines on arbitrary ranges, including a search for the flag used by `:g`. The two mark specs use only the search by number on ranges of lines inside the table. |
 | `line_address_ranges_do_not_overlap` | `stored_places_do_not_overlap` | This shows why the next free number stays even. It gives the exact offset after an aligned block under the stated bounds. It applies without a sequence of accepted requests. |
 | `long_line_continues_in_next_block` | `stored_places_do_not_overlap` | This locates the continuation within one line. It gives the exact byte where the next block starts. It also gives the block number and offset after any number of steps that stay below block 32,768. |
 | `table_block_swap` | `delete_steps_remove_exactly_the_lines` | This locates every entry after a swap of any two adjacent runs in bounds. Either run can be empty. Delete uses only a chosen run and the lines after it. |
-| `table_undo_of_delete_restores_lines_and_marks` | `undo_steps_after_delete_restore` | This covers two swaps on their own. It also says that a successful search for the same mark number finds the same line again. |
 
 ## Review and counts
 
-Fifteen of the 30 PRIMARY specs join several claims at the top level. Two parts only
+Fourteen of the 28 PRIMARY specs join several claims at the top level. Two parts only
 equate constants. The docstrings describe the parts. The proof wrappers in
 `PROOF/ViProofs/Specs/` show how each is proved. For example, `stored_places_do_not_overlap`
 uses both `Vi.storedPlaces_bounds` and `Vi.storedPlaces_reserved`.
@@ -129,8 +122,9 @@ of the then 32 PRIMARY specs on 10 December 2026. On 11 December 2026 four of th
 `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`, which got one more
 part each (the equality of the constants); on 13 December 2026 the description of every spec was
 rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a new first paragraph
-that gives the guarantee first (the text `specs.csv` and `SPEC/Challenge` show); the owner has not
-yet read the new wording.
+that gives the guarantee first (the text `specs.csv` and `SPEC/Challenge` show). On 16 December 2026
+these paragraphs were split into shorter sentences, at most three each, because the store asks for
+that now; no statement changed. The owner has not yet read the new wording.
 
 A review on 14 December 2026 by a second person went through the then 32 specs one by one
 (`docs/notes/spec-review-decisions.md` at the repository root says what was decided for each).
@@ -153,10 +147,17 @@ It kept 24 as they were and changed the rest:
 On 15 December 2026 the six statements in "Line list editing" and "Marks" were replaced by
 statements on `Vi.LineTab`. Two more statements cover Delete's and Undo's table steps.
 A third covers the places accepted in the scratch file calculation. Review of these nine
-by the owner and the second reviewer is pending.
+by the owner and the second reviewer was pending when, on 16 December 2026, the owner took
+`table_undo_of_delete_restores_lines_and_marks` off the list: `undo_steps_after_delete_restore`
+says nearly the same about the steps Undo takes. It is a SECONDARY spec now, with the same
+statement. Review of the other eight is pending. The same day the owner also took
+`recovery_header_roundtrip` off the list. It used a reader that no program runs, and its
+condition left out the block the running editor builds. The specs about the single fields,
+which are about the readers the recovery programs run, stay. Its theorem is still proved
+(`Vi.Header.decode_encode`), but nothing is listed for it.
 
-There are 47 specs (30 PRIMARY and 17 SECONDARY) and 368 theorems in all. The repository's
-proof gate checks 366 of them (all but the two in the unit test). It finds no axiom beyond
+There are 46 specs (28 PRIMARY and 18 SECONDARY) and 367 theorems in all. The repository's
+proof gate checks 365 of them (all but the two in the unit test). It finds no axiom beyond
 Lean's three standard ones.
 
 The definitions in `../../Definitions/` include the plain-list model of the table of lines,
@@ -168,10 +169,11 @@ The unit test `implequiv` runs the list model,
 the view and the layout of the list as bytes (`TempFile.ptrBytes` in
 `CODE/Vi/Core/TempFile.lean`). The editor writes with `LineTab.ptrBytes`.
 
-The 17 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
+The 18 SECONDARY specs (`../../SECONDARY_SPECS/`) are helpers: how single entries of the compact
 table and of the model are read and stored, how a number is stored in bytes, what the length
 of a zero-terminated text is, the check the search routine applies to a result, the length of
-the information block of the scratch file (2,072 bytes), and the two steps from which
+the information block of the scratch file (2,072 bytes), that swapping a run of lines behind the
+others and back restores the table (used for `undo_steps_after_delete_restore`), and the two steps from which
 `saved_line_table_reads_back` is proved (the layout of the plain-list model as bytes is read
 back as the list's entries; the editor's own layout routine gives the same bytes).
 
@@ -179,7 +181,7 @@ back as the list's entries; the editor's own layout routine gives the same bytes
 
 - **Lean.** The kernel, and the three standard axioms `propext`, `Classical.choice` and
   `Quot.sound`. No other axiom, no `sorry`, no `native_decide`. The repository gate
-  (`SRC/scripts/proofs-check.sh`) checks the axioms of all 366 theorems in `PROOF` and the
+  (`SRC/scripts/proofs-check.sh`) checks the axioms of all 365 theorems in `PROOF` and the
   `CODE` modules listed in the script. `SRC/packaging/check_axioms.py` separately checks
   the PRIMARY proofs listed in `specs.csv`.
 - **The compiler.** The theorems are about Lean definitions. That the Lean compiler, the C

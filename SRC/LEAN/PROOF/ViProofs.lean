@@ -21,6 +21,7 @@ import PROOF.ViProofs.Specs.LineListModelOps
 import PROOF.ViProofs.Specs.SearchResultCheck
 import PROOF.ViProofs.Specs.RecoveryHeaderLayout
 import PROOF.ViProofs.Specs.SavedLineTable
+import PROOF.ViProofs.Specs.SwapAndBack
 
 /-!
 # ViProofs: the proofs of lean-vi

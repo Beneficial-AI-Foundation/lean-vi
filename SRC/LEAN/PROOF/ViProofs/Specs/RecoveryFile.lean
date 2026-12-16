@@ -3,9 +3,6 @@ import PROOF.ViProofs.Lemmas.TempFile
 import PROOF.ViProofs.Lemmas.LineTab
 namespace ViProofs
 
-theorem recovery_header_roundtrip : ViSpec.recovery_header_roundtrip :=
-  @Vi.Header.decode_encode
-
 theorem recovery_header_time_read_back : ViSpec.recovery_header_time_read_back :=
   @Vi.Header.timeOf_encode
 

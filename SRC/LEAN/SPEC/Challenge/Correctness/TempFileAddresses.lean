@@ -4,52 +4,49 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.TempFileAddresses
 
 namespace ViProofs
 
-/-- The editor's arithmetic that takes a storage number (a number it keeps for each line, from which
-it finds the line's text) apart into a block number, a starting place inside the block and the flag
-the `:g` command sets on lines, and a rule written for the proofs (which the editor does not run)
-that puts them together again, undo each other within these bounds: a block number below 32,768, an
-even starting place below 1,024 and a flag of 0 or 1, put together and taken apart, come back the
-same, and every storage number below 33,554,432, taken apart and put together, comes back the same.
-The blocks are the 2,048-byte pieces of the editor's scratch file (the temporary file holding your
-text while you edit). -/
+/-- The editor keeps a storage number for each line and takes it apart into the number of a
+2,048-byte block of its temporary file (which holds your text while you edit), a starting place
+inside that block and the flag the `:g` command sets on lines. For every storage number below
+33,554,432, a rule written for the proofs, which the editor does not run, puts these three together
+again to the same number. The other way round, a block number below 32,768, an even starting place
+below 1,024 and a flag of 0 or 1, put together by that rule, are taken apart into the same three. -/
 theorem line_address_roundtrip : ViSpec.line_address_roundtrip := sorry
 
-/-- In the editor's arithmetic, the flag the `:g` command sets on lines, which is held in every
-storage number (a number it keeps for each line, from which it finds the line's text), has no effect
-on where that number points in its scratch file (the temporary file holding your text while you
-edit): for every storage number, setting the flag to 0 or to 1 changes neither the block (the
-2,048-byte piece of the file) nor the starting place inside it that the number gives. -/
+/-- The editor keeps a storage number for each line, from which it works out where the line's text
+is in its temporary file (which holds your text while you edit): in which 2,048-byte block, and at
+which starting place inside it. The number also holds the flag the `:g` command sets on lines. For
+every storage number, setting this flag to 0 or to 1 changes neither the block nor the starting
+place. -/
 theorem line_address_mark_bit_irrelevant : ViSpec.line_address_mark_bit_irrelevant := sorry
 
-/-- In the editor's arithmetic for its scratch file (the temporary file holding your text while you
-edit), one line's text is not placed over an earlier line's: if the earlier line is shorter than
-2,147,483,646 bytes and at an even storage number (a number it keeps for each line, from which it
-finds the line's text), its next free number (its storage number plus its length plus one, rounded
-up to an even number) is even, and another line at an even number from that next free number on and
-below 33,554,432 starts in the file after the earlier line's text and its end marker (a byte of
-value zero). If an even number from that next free number on, rounded up to a multiple of 1,024,
-plus 1,024 is below 33,554,432, that multiple starts a block after the same text and end marker, and
-the sum lies 2,048 bytes after the block's start. The 2,048 bytes and 1,024 storage numbers per
-block used in this arithmetic are the editor's own. -/
+/-- In the editor's arithmetic for its temporary file (which holds your text while you edit), a line
+of fewer than 2,147,483,646 bytes at an even storage number (a number from which the editor finds
+the line's text) is followed by a next free number, which is even too: the storage number plus the
+line's length plus one, rounded up to an even number. A line at any even number from there on and
+below 33,554,432 starts in the file (its place worked out by a rule written for the proofs) after
+the earlier line's text and its end marker, a byte of value zero. If such a number is rounded up to
+a multiple of 1,024, and that multiple plus 1,024 is below 33,554,432, then a 2,048-byte block
+starts at the multiple, also after that text and marker, and the multiple plus 1,024 points just
+past the block's end; both sizes are the editor's own. -/
 theorem line_address_ranges_do_not_overlap : ViSpec.line_address_ranges_do_not_overlap := sorry
 
-/-- In the arithmetic the editor uses for a line too long for the rest of its block, adding 1,024 to
-the storage number (a number it keeps for each line, from which it finds the line's text) of the
-block's start gives the start of the next block, which lies in its scratch file (the temporary file
-holding your text while you edit) right where the line's block ends, if the line's block number plus
-1 is below 32,768. Adding 1,024 any number of times gives the start of the block that many numbers
-higher, if that block's number is below 32,768; the 2,048-byte block and the step of 1,024 used here
-are the editor's own. -/
+/-- When a line is too long for the rest of its 2,048-byte block in the temporary file (which holds
+your text while you edit), the editor goes on from the storage number of the block's start (a number
+from which it finds text) plus 1,024. That is the start of the next block, which lies in the file
+(its place worked out by a rule written for the proofs) right where the line's block ends, if the
+line's block number plus 1 is below 32,768. Adding 1,024 any number of times gives the start of the
+block that many numbers higher, if that block's number is below 32,768; both sizes are the editor's
+own. -/
 theorem long_line_continues_in_next_block : ViSpec.long_line_continues_in_next_block := sorry
 
-/-- However many lines and blocks of the editor's table of lines (its list of where each line's text
-is kept) the editor's calculation places one after another in its temporary file, each accepted one
-starts after the last byte of every one accepted before it. This holds from any even starting
-number, for lines of any length and in any order; accepted means that its starting number and the
-numbers of the blocks it needs pass the editor's checks, for a long line also those partway through.
-From the editor's own starting number, 4,096, all accepted places also leave free the first 8,192
-bytes of the file, which are kept for information about the file and for the first two blocks of the
-table. -/
+/-- In a sequence written for the proofs, the editor's calculation places any number of lines and
+new blocks of its table of lines (its list of where each line's text is kept) one after another in
+its temporary file (which holds your text while you edit), and each accepted one starts after the
+last byte of every one accepted before it. This holds from any even starting number, for lines of
+any length and in any order; accepted means that the starting number and the numbers of all the
+blocks needed pass the editor's checks, leaving out its limit on how many blocks the table can have.
+From the editor's own starting number, 4,096, the first 8,192 bytes of the file also stay free,
+which are kept for information about the file and for the first two blocks of the table. -/
 theorem stored_places_do_not_overlap : ViSpec.stored_places_do_not_overlap := sorry
 
 end ViProofs

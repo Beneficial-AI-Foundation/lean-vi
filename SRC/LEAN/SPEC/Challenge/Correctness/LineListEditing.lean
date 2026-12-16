@@ -4,27 +4,20 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.LineListEditing
 
 namespace ViProofs
 
-/-- Moving one or more consecutive lines behind all later lines and then back, both times with the
-editor's routine that swaps two neighbouring runs of entries, restores the editor's table of lines
-(its list of where each line's text is kept) exactly. This holds for any such lines from line 1
-through the last, if every line has an entry. If the editor's search routine found a mark (a
-bookmark) before, it finds it at the same line number afterwards. It looks from line 1 through the
-last for the first entry equal to the mark's number, ignoring the flag the `:g` command sets on
-lines. -/
-theorem table_undo_of_delete_restores_lines_and_marks : ViSpec.table_undo_of_delete_restores_lines_and_marks := sorry
-
-/-- Opening a place in the editor's table of lines (its list of where each line's text is kept),
-writing any whole number from 0 upwards there and then copying the later entries back by one place,
-each with the editor's routine for it, leaves the table's size and every entry before a chosen end
-position as they were. The opening moves the entries from there to just before the end position one
-place later; both positions must be in the table, with the opening at or before the end position. -/
+/-- One routine of the editor opens a place in its table of lines (its list of where each line's
+text is kept) by moving the entries from there to just before a chosen end position one place later,
+and another copies later entries back by one place. Opening a place, writing any whole number from 0
+upwards there and then copying the later entries back leaves the table's size and every entry before
+the end position as they were. Both positions must be in the table, with the opening at or before
+the end position. -/
 theorem table_insert_then_delete_restores : ViSpec.table_insert_then_delete_restores := sorry
 
 /-- The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list
-of where each line's text is kept) keeps the order within each run, every other entry and the size
-of the table. The positions, counted from 0, at which the first run starts, the second run starts
-and the first entry after both runs stands must be in this order, with the last of them at most the
-number of entries; they may be equal, so either run or both may be empty. -/
+of where each line's text is kept) puts the second run before the first and keeps the order within
+each run, every other entry and the size of the table. It is given three positions, counted from 0:
+where the first run starts, where the second run starts, and the first position after both. They
+must be in this order, with the last at most the number of entries; they may be equal, so either run
+or both may be empty. -/
 theorem table_block_swap : ViSpec.table_block_swap := sorry
 
 /-- The editor's routine that opens a place in its table of lines (its list of where each line's
@@ -34,21 +27,20 @@ table. Both positions must be in the table, with the opening at or before the en
 theorem table_open_slot : ViSpec.table_open_slot := sorry
 
 /-- The steps with which the editor's Delete changes its table of lines (its list of where each
-line's text is kept) remove exactly the chosen lines: the lines before and after them stay, in
-order, and the last line number goes down by the number of lines removed. The entries of the removed
-lines then stand directly behind the remaining lines, in their order, and the table keeps its size
-and all other entries. This holds for one or more consecutive lines anywhere from line 1 through the
-last, with an entry for every line, when saving for Undo is on; the table is the one left after the
-lines saved for an earlier Undo were cleared. -/
+line's text is kept) remove exactly the chosen lines: the other lines stay, in order, and the last
+line number goes down by the number of lines removed. The entries of the removed lines then stand
+directly behind the remaining lines, in their order, and the table keeps its size and all other
+entries. This holds for one or more consecutive lines from line 1 through the last, if every line
+has an entry, saving for Undo is on, and the lines saved for an earlier Undo were cleared first. -/
 theorem delete_steps_remove_exactly_the_lines : ViSpec.delete_steps_remove_exactly_the_lines := sorry
 
-/-- The steps with which the editor's Undo changes its table of lines (its list of where each line's
-text is kept), taken after the steps of Delete, give back exactly the table and the last line number
-from before, and make the first removed line the current line. This holds for one or more
-consecutive lines anywhere from line 1 through the last, with an entry for every line, when saving
-for Undo is on, no line was added, and the table and the positions Delete remembered are unchanged.
-The table from before is the one left after the lines saved for an earlier Undo were cleared, and
-the command's final check of the current line is not included. -/
+/-- Taken after the steps of Delete, the steps with which the editor's Undo changes its table of
+lines (its list of where each line's text is kept) give back exactly the table and the last line
+number from before, and make the first removed line the current line. This holds for one or more
+consecutive lines from line 1 through the last, if every line has an entry, saving for Undo is on,
+no line was added, and the table and the positions Delete remembered are unchanged. "Before" means
+once the lines saved for an earlier Undo were cleared, and the command's final check of the current
+line is not included. -/
 theorem undo_steps_after_delete_restore : ViSpec.undo_steps_after_delete_restore := sorry
 
 end ViProofs

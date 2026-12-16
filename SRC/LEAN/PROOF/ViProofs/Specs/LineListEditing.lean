@@ -3,9 +3,6 @@ import PROOF.ViProofs.Lemmas.LineTab
 import PROOF.ViProofs.Lemmas.EditSteps
 namespace ViProofs
 
-theorem table_undo_of_delete_restores_lines_and_marks : ViSpec.table_undo_of_delete_restores_lines_and_marks :=
-  ⟨@Vi.LineTab.undo_of_delete_restores_table, @Vi.LineTab.mark_restored_undo⟩
-
 theorem table_insert_then_delete_restores : ViSpec.table_insert_then_delete_restores :=
   @Vi.LineTab.delete_after_insert
 

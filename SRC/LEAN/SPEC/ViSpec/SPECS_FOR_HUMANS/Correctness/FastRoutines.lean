@@ -12,10 +12,10 @@ namespace ViSpec
 open Vi Vi.Header
 
 /-- PRIMARY SPEC
-For each of three jobs, the editor's two routines, a simple definition and a second routine written
-to run faster, give the same result for every input: counting the bytes from a given place that come
-before the first byte of value zero or the end of the memory, copying a given number of bytes, and
-producing the information block at the start of its scratch file (the temporary file holding your
+For three jobs the editor has a simple definition and a second routine written to run faster, and
+the two give the same result for every input. The jobs are counting the bytes from a given place
+that come before the first byte of value zero or the end of the memory, copying a given number of
+bytes, and building the block of information for the start of the temporary file (which holds your
 text while you edit). This does not show that either is right, or anything about speed.
 
 Read in the code, not proved: the code marks each equality (`@[csimp]`) to tell the compiler (the
