@@ -218,15 +218,24 @@ exactly as read (plus `LOST`), `exrecover` writes only `"LOST\0"`.
 | UB-7 | `exrecover.c:441` `xfprintf(xstderr, &cp[11])`: time text used as format | harmless: `hh:mm` contains no `%` | formatted as a format string without arguments | compared |
 | UB-8 | `exrecover.c:826, 828` `tl += INCRMT` signed overflow | wraps; only bits 10–24 are used | `Int32` arithmetic | compared (negative pointers) |
 
-## 6. Reference behaviour that looks wrong but is defined — reproduced as is
+## 6. Reference behaviour that looks wrong but is defined
+
+The port follows the reference here except for the two changes to `scrapbad` below.
 
 * A lost line is replaced by the pointer 4088, which decodes to file offset 7160 (block 3,
   offset 1016), not to the `LOST` text at offset 4088.
-* `scrapbad` computes the end of the file in 1024-byte units while blocks are 2048 bytes:
-  some dangling pointers are not flagged (→ short read → ` Bad file descriptor`, exit 1),
-  and a valid line can be reported lost: an image written by the reference editor with a
-  6000-byte or a 20000-byte line followed by one more line gives ` [Lost line(s): 4]` in
-  both helpers (report part U; the *text* output differs there only because of UB-4).
+* `scrapbad` can report a valid line as lost.  In the tests of the port (report part U), the
+  reference editor wrote an image with a 6000-byte or a 20000-byte line followed by one more
+  line.  Both helpers gave ` [Lost line(s): 4]`.  The *text* output differed only because of UB-4.
+  **Read in the code, since 1.0.3.**  The port differs from the reference in two places in
+  `scrapbad`.  The reference starts its search at the file size divided by 1024, keeping only
+  15 bits.  The port limits the block number to 32767 so it no longer wraps at 33,554,432 bytes.
+  The reference uses `(bno << 10) | cnt`, where `cnt` is the position of the last zero byte in
+  the block (0 to 2047).  In an odd-numbered block `|` loses bit 10 of `cnt`.  If `cnt` is 1024
+  or more there, the port counts all possible line starts in the block.
+  In an even-numbered block a position of 1024 or more can still let some pointers into the
+  next block pass the check.  If that block is missing, the read fails (exit 1, see §3 for
+  ` Bad file descriptor`).
 * An image with `Flines <= -1` is "recovered" as nothing and removed (exit 0).
 * `exrecover -r x` is a recovery of file `x` from directory `-r`.
 * `-a` is not parsed: any argument selects the collector.

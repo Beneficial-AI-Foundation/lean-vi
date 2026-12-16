@@ -1,15 +1,25 @@
-lean-vi 1.0.2 (macos-arm64)
+lean-vi 1.0.3 (macos-arm64)
 ===========================
 
 A Lean 4 re-implementation of the Heirloom ex/vi editor (reference: Heirloom
 ex/vi, git commit 3f1e9786d249d18012600ae21175eb3521579402).  It differs from
-the reference on purpose in two places: since 1.0.1 it stops with an error
+the reference on purpose in four places.  Since 1.0.1 it stops with an error
 where the reference stores text over other data in its scratch file without
-a message, and since 1.0.2, at a hangup, a termination signal or a closed
+a message.  Since 1.0.2, at a hangup, a termination signal or a closed
 terminal while vi waits for a command or for typed text, it first stores the
-line being changed, if it can, so that the recovery copy keeps it.  See the
-section "Deliberate differences from the original" in the README of the
-source repository.
+line being changed, if it can, so that the recovery copy keeps it.
+
+Since 1.0.3, exrecover corrects two mistakes in finding the end of the
+text.  The reference can report lines as lost even in a complete recovery
+copy.  Recovery can still stop early if the copy was cut short.
+
+In visual mode, paging in the reference can make the next :w write one
+line over another.  Even Ctrl-B without a count can do this in a file of
+short lines.  Since 1.0.3, vi beeps and stays on the current line if
+Ctrl-F with a count would land exactly on the last line or Ctrl-B with a
+count on the first.  It also checks before each retry of Ctrl-B.  Open
+mode is unchanged.  See the example with 100 short lines in "Deliberate
+differences from the original" in the source repository's README.
 
 Installation (the paths are compiled into the programs; install exactly here):
 

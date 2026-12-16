@@ -2,6 +2,7 @@ import CODE.Vi.Core.TempFile
 import CODE.Vi.G.Tune
 import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.LineAddress
+import SPEC.ViSpec.Definitions.StoredPlaces
 /-!
 # Temp file addresses
 
@@ -11,12 +12,10 @@ one flag bit (0 or 1) that the `:g` command uses.  The specs of this group are a
 about packing and unpacking these numbers and about the places in the file that follow from them.
 The packing rule (`mkLine`: block number times 1,024 plus starting place plus flag bit) and the
 rule for a place in the file (`fileOff`: block number times 2,048 plus starting place) are
-definitions of `SPEC/ViSpec/Definitions/`, written down only to state these specs; the editor
-does not run them.  What the editor itself runs here is: taking the block number and the
-starting place out of a number (`lineBlock`, `lineOff`) and working out the start of a block, the
-next free place and the next block boundary (`blockStart`, `tlineNext`, `alignBlock`).  Each spec
-holds in the ranges it names; that the editor only ever uses numbers in these ranges, and that it
-stores and reads lines the way the arithmetic suggests, is not proved.
+definitions in `SPEC/ViSpec/Definitions/`. So is `storedPlaces`, which models a sequence of
+requests for lines and new blocks of the line table. The editor uses the address calculations
+in `CODE/Vi/Core/TempFile.lean` and `CODE/Vi/Core/StorePlace.lean`. The proofs leave open
+whether the editor always supplies the right numbers and reads and writes the calculated bytes.
 -/
 namespace ViSpec
 open Vi Vi.TempFile
@@ -97,15 +96,20 @@ and `INCRMT` (1024) are the constants of `SPEC/ViSpec/Definitions/TempFileModel.
 4. For an even address `tl` and a line length `len` with `len + 2 < 2147483648`, the next allocation
    address `tlineNext tl len` is even.
 
-Read in the code, not proved: since version 1.0.1 the editor stops with "Tmp file too large" before
-it stores a line, or places a block of its table of lines, at a storage number of 33,554,432 or more
-(`pastTempEnd` in `CODE/Vi/ExTemp.lean`; that this test is true exactly for those numbers is proved,
-`Vi.pastTempEnd_iff`). For a line, this is the condition above that the second
-line's storage number be below 33,554,432. For a block of the table, the condition above asks for
-one block less, and the editor, like the original, can still place a block of the table at storage
-number 33,553,408 (block 32,767): the original's own check in `synctmp` refuses a block numbered
-above 32,760 only after recording it, so a later sync writes the block there. The other conditions
-(even numbers, the length of a line) are not checked by the editor.
+Since 1.0.1 the editor reports "Tmp file too large" if `pastTempEnd` is true. This is exactly
+when the storage number is at least 33,554,432 (`Vi.pastTempEnd_iff`). In 1.0.3 every WRITE
+request from `putline` to `getblock` requires a `CheckedPlace`, even for a continuation.
+Its type requires proof that this number passes the check. In `synctmp`, `CheckedPlace.block`
+computes the new block number to record from a checked number.
+
+Part 3 also requires the number one block further on to be below the limit. This follows
+for an accepted table block (`Vi.checked_pointer_block`). The line length bound follows
+from the checks through the end marker (`Vi.checked_line_length`).
+
+We read in `CODE/Vi/ExTemp.lean` that stored line text enters a block only through a buffer
+from `getblock`. We also read there that `synctmp` records the block number before refusing
+numbers above 32,760. A later sync can still use such a number, even 32,767. The proofs
+do not cover that use or show that callers always supply the right values.
 -/
 def line_address_ranges_do_not_overlap : Prop :=
   (Vi.BUFSIZ = Vi.TempFile.BUFSIZ ∧ Vi.INCRMT = Vi.TempFile.INCRMT) ∧
@@ -156,5 +160,40 @@ def long_line_continues_in_next_block : Prop :=
   (∀ {p k : Nat} (_hp : lineBlock p + k < 32768),
      lineOff (blockStart p + k * Vi.TempFile.INCRMT) = 0 ∧
      lineBlock (blockStart p + k * Vi.TempFile.INCRMT) = lineBlock p + k)
+
+/-- PRIMARY SPEC
+However many lines and blocks of the editor's table of lines (its list of where each line's text is
+kept) the editor's calculation places one after another in its temporary file, each accepted one
+starts after the last byte of every one accepted before it. This holds from any even starting
+number, for lines of any length and in any order; accepted means that its starting number and the
+numbers of the blocks it needs pass the editor's checks, for a long line also those partway
+through. From the editor's own starting number, 4,096, all accepted places also leave free the
+first 8,192 bytes of the file, which are kept for information about the file and for the first two
+blocks of the table.
+
+Not covered: the editor's limit on how many blocks the table can have (the information block has
+900 places for their numbers; past them the editor refuses too), the actual reads and writes,
+changes to the free number during a request, or later use of a block number recorded before a
+refusal. Read in the code, a failed line can already have copied some bytes, and `synctmp` records
+a block number before its second check.
+
+`storedPlaces` runs through the requests in order. A line starts at the free number and takes
+its length plus one byte. A new table block starts at the free number rounded up to a multiple
+of 1,024 and reserves 2,048 bytes. Both starts must be below 33,554,432 (`pastTempEnd` is false).
+Every block needed for a line through its end marker must have number below 32,760. A table
+block may also use 32,760.
+On success the next free number is `tlineNext` for a line or the aligned number plus 1,024 for
+a table block. A refusal contributes no range and leaves the free number unchanged for a line
+or rounded up for a table block.
+
+For each pair of accepted places in order, the first one's `fileOff` plus its byte count is
+at most the second one's `fileOff`. From `firstFree` every accepted range starts at or beyond
+the end of the `HBLKS + 2` reserved blocks.
+-/
+def stored_places_do_not_overlap : Prop :=
+  (∀ (p : Nat) (steps : List StoreRequest) (_he : p % 2 = 0),
+    (storedPlaces p steps).Pairwise (fun a b => fileOff a.1 + a.2 ≤ fileOff b.1)) ∧
+  (∀ (steps : List StoreRequest) (r : Nat × Nat), r ∈ storedPlaces firstFree steps →
+    (Vi.HBLKS + 2) * Vi.BUFSIZ ≤ fileOff r.1)
 
 end ViSpec

@@ -4,7 +4,7 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It also differs on purpose in two
+does not always do the same (see "What is only tested"). It also differs on purpose in four
 places (see "Deliberate differences from the original"):
 
 * since version 1.0.1, where a long line makes the original's scratch file (the temporary file
@@ -13,7 +13,13 @@ places (see "Deliberate differences from the original"):
 * since version 1.0.2, when the connection to your terminal is lost while `vi` waits for a command
   or for text you are typing, it first stores the line you are changing, if it can, so that the
   recovery copy has it. The original's copy has that line only as it was last stored, or is not made
-  at all.
+  at all;
+* since version 1.0.3, recovery (`vi -r`, `ex -r`) gives back lines that the original reports as
+  lost although the recovery copy contains them. One line of about 1,100 bytes or more in the file
+  can be enough for that, and so can a file of about 17 MB;
+* since version 1.0.3, paging with Ctrl-F or Ctrl-B near the end or the start of the file no longer
+  makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
+  and with Ctrl-B alone.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -24,22 +30,32 @@ tests and hashes is about the Linux executables, unless it says macOS; see
 
 ## What is proved
 
-**Lean checks 27 statements: about some of lean-vi's internal routines (pieces of the program)
-and arithmetic, and about a simplified model of its list of lines written for the proofs.**
+**Lean checks 30 statements. All are about some of lean-vi's internal routines (pieces of the
+program) that the editor or its recovery programs run; none covers a whole editing command.** They
+include the arithmetic the editor uses to find each line's text in its scratch file.
 [`specs.csv`](specs.csv) gives each in plain words, `SRC/LEAN/SPEC/Challenge/` repeats them as the
 claims a certificate is about (the proofs are in `SRC/LEAN/PROOF/`), and the files under
 `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` give the exact statements. All are about computations
-that use no files, no terminal and no operating system, and none is about an editing command as
-a whole:
+that use no files, no terminal and no operating system.
 
-* 21 are about routines that the editor or its recovery programs run, including the arithmetic
-  the editor uses to find each line's text in its scratch file. Seven of these are stated partly
-  with definitions written only for the proofs, which neither the editor nor its recovery
-  programs run: four with a reading that takes the whole information block of the scratch file
-  apart, or the rules that pack a line's storage number and give its place in the file; three
-  by comparing the editor's table of lines with the simplified list through a view of the table
-  written for the proofs.
-* 6 are only about the simplified list of lines, which the editor does not run.
+New in 1.0.3, in the editor itself and not only in the statements:
+
+* *Storing a line.* The routine that gives the editor a place to write a line's text takes only a
+  storage number that has passed the check added in 1.0.1 (it is below 33,554,432); Lean does not
+  accept the program otherwise. Proved as well: as the editor works out the places, no accepted line
+  or block of its table of lines overlaps an earlier accepted one.
+* *Delete and Undo.* The steps with which these commands change the editor's table of lines are
+  functions of their own now. Proved: the steps of Delete remove exactly the chosen lines, and the
+  steps of Undo, right after them, give back exactly the table from before (as it is once the lines
+  saved for an earlier Undo are cleared). The statements name the conditions; the commands as a
+  whole are not proved.
+
+Eight of the 30 statements also use definitions written only for the proofs. One uses a
+reader that takes the whole information block of the scratch file apart. Three use rules for
+putting a line's storage number together or finding its place in the file. One uses the rule for the
+place in the file and a model of a sequence of lines and table blocks to be stored. Three describe the
+editor's table of lines as a simplified list of numbers. The editor and its recovery programs
+do not run these definitions.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
 that the running editor always meets them. Stability and Correctness below are the store's
@@ -54,7 +70,7 @@ they cover.
   the routine, which can reach past the end of the line. Every group of the pattern that is reported
   lies inside the whole match. Not proved: that the match is the right one.
 
-**Correctness (26, of them 6 only about the simplified list of lines)**
+**Correctness (29)**
 
 * *Recovery file (9):* from the information block that the editor builds at the start of its scratch
   file, the time, the user's ID number, the number of lines, the file's name and the list of block
@@ -68,11 +84,20 @@ they cover.
 * *Text buffers (2):* two routines, not the editing commands that use them: storing a text into
   the memory holding the line being edited, and cutting a piece out of a line's bytes, give
   exactly the bytes their descriptions name.
-* *Line list editing (4) and Marks (2):* only about the simplified list of lines, which the
-  editor does not run. In it, moving a run of lines behind the others and back gives back the
-  list, three basic steps rearrange the entries as described, and the descriptions say where a
-  mark set with `m` (a bookmark) is found, or that it is not found, after lines are moved or
-  put in. Not proved: that the editor's commands take these steps.
+* *Line list editing (6) and Marks (2).* Two statements are about the steps with which Delete and
+  Undo change the editor's table of lines (its list of where each line's text is kept), for one or
+  more consecutive lines, with saving for Undo on and an entry for every line. Delete's steps remove
+  exactly the chosen lines, keep the others in order, put the entries of the removed lines behind
+  them and lower the last line number by the number removed; all other entries stay. Undo's steps
+  give back exactly the table and the last line number from before, if no line was added and the
+  table and the remembered positions are unchanged; the first removed line becomes the current line.
+  "Before" is the table after an earlier Undo save was cleared. Moving a run of lines behind the
+  others and back with the swap routine restores the table exactly, and a search for the same mark
+  (a bookmark) finds it at the same line number as before. Two statements say where each entry goes
+  when the editor's routines swap two runs or open a place. Opening a place, writing a number there
+  and copying the later entries back restores the table's size and the entries before the chosen end
+  position. The last two say where a search for a mark finds it, or when it finds nothing, after a
+  run is set aside, two runs are exchanged or a line is inserted.
 * *Line table storage (4):* the editor's compact table of lines (its list of where each line's
   text is kept) holds numbers from 0 to 4,294,967,295, and the routines the descriptions name
   give the same results as the same steps on the simplified list (adding at the end: only for
@@ -80,12 +105,17 @@ they cover.
   range). This shows only that the two agree, not that either is right. Storing a number in
   four bytes of memory and reading them back gives the number, moved into that range, when
   the bytes lie inside the memory.
-* *Temp file addresses (4):* in the same arithmetic, every storage number below 33,554,432,
-  taken apart and put together again by a rule written for the proofs, comes back the same;
-  the flag the `:g` command sets on lines does not change where a line's text is found; at
-  even storage numbers below 33,554,432, a line stored after another starts after the first
-  one's text; and a long line continues at the start of the next block, if that block's number
-  is below 32,768. Not proved: that the editor stores lines this way.
+* *Temp file addresses (5):* a storage number (where a line's text is kept) below 33,554,432, taken
+  apart and put together again by a rule written for the proofs, comes back the same; the flag the
+  `:g` command sets on lines does not change where a line's text is found; at even storage numbers
+  below 33,554,432 and for lines shorter than 2,147,483,646 bytes, a line or a new block of the
+  table of lines stored after a line starts after that line's text (for a block, the number one
+  block further on must be below the limit too); a long line continues at the start of the next
+  block, if that block's number is below 32,768; and from any even starting number, however many
+  lines and table blocks are placed one after another, each accepted one starts after the end of
+  every earlier accepted one (accepted: its storage number and block numbers pass the editor's
+  checks). From the editor's own starting number these places leave free the first 8,192 bytes of
+  the file. This is about the calculation; the writing itself is not proved.
 * *Fast routines (1):* for three jobs, a routine written to run faster gives the same result as
   the simple definition, for every input. This does not show that either is right.
 
@@ -95,23 +125,33 @@ What is not proved:
 
 * Tested, not proved: that lean-vi behaves like the original editor (see "What is only
   tested").
-* Open: that the editor's commands use these routines, the arithmetic and the simplified list
-  as the statements describe, or always meet the statements' conditions.
+* Not proved, only read in the code: which routines the commands call and which positions and other
+  arguments they use. Nothing shows that the conditions always hold. Also left out are clearing an
+  earlier Undo save, changes while saving for Undo is off, Undo after lines were added or moved, and
+  Undo's final check of the current line. So it is not proved that Delete, Undo, Move or a jump to a
+  mark works as a whole.
+* Not proved: the actual writes to the scratch file. A line that is refused partway can already have
+  been copied in part, and a block number refused for the table of lines can already be recorded and
+  be used later, as in the original.
 * Open: anything about files on disk, the terminal or the operating system; for example, that
   saving a file and reading it again gives back the text.
 * Open: that the editor never hangs or never asks for more memory than there is. That it never
   crashes is not proved and not true: where the original, as measured, dies from a signal at a
   fixed point, lean-vi ends itself with the same signal.
 
-The statements and their descriptions were written by an AI system; AI reviewers checked each
-description against its statement. The owner reviewed the descriptions of the then 32 statements on
-10 December 2026, but not the rewording of all of them on 13 and 14 December. On 14 December a
-second person reviewed the 32 statements one by one, in the wording before the last rewording, and
-proposed the changes that left the 27 above
+The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what
+is open. The Correctness README also lists what the proofs trust and leave out, including the
+C adapter to the operating system. [`docs/PROOFS.md`](docs/PROOFS.md) gives the proofs in detail.
+
+An AI system wrote the statements and their descriptions. AI reviewers checked each description
+against its statement. The owner reviewed the descriptions of the then 32
+statements on 10 December 2026, before the revisions on 13 and 14 December. On 14 December a
+second person reviewed all 32 in the wording before the last revision that day and proposed
+the changes that brought the count to 27
 ([`docs/notes/spec-review-decisions.md`](docs/notes/spec-review-decisions.md)).
-The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what is
-open; the Correctness README also lists what the proofs trust and leave out (among it the C
-adapter to the operating system), and `docs/PROOFS.md` gives the proofs in detail.
+Nine statements were written on 15 December 2026: the six on line list editing and marks, which
+replace older ones, and the three on storing a line, Delete and Undo. Neither the owner nor the
+second person has reviewed them yet.
 
 ## Deliberate differences from the original
 
@@ -149,6 +189,10 @@ What 1.0.2 stores (read in the code: `hupSaveLine` in `SRC/LEAN/CODE/Vi/ExSubr.l
 * when the line cannot be stored, for example because the scratch file is full (run with a line of
   33,554,432 bytes in the file: no copy was made).
 
+If a read of the terminal fails, a hangup signal can interrupt the editor as it stores the
+line. This can still lose the change (read in the code). The tests on 1.0.3 did not reproduce
+this sequence of events (see [`docs/TESTING.md`](docs/TESTING.md)).
+
 Storing the line does not change the file you are editing. `vi -r` lists recovery copies and
 `vi -r file` recovers one. If the copy cannot be made because, for example, `/var/preserve` does
 not exist, the editor ends with exit status 1 and leaves its scratch file, and `vi -r file` can
@@ -156,19 +200,51 @@ still recover the text from that. If the helper program that makes the copy is i
 editor does not notice, as in the original, and removes the scratch file (read in the code).
 
 **Check a recovered text, and write it under another name first:** recovering it removes the copy.
-Two faults can spoil it. The original has both, and lean-vi has kept them:
 
-* *A wrong line.* When you page forward or back with a count (`2` and then Ctrl-F or Ctrl-B) and
-  land exactly on the last or first line, `vi` beeps and goes on with the line you came from as if
-  it stood at the new place. The original's next `:w` writes it over that line: on a terminal of
-  24 lines, `2` Ctrl-F on the first screen of a file of 45 short lines, then `:w`, writes line 1
-  over line 45 (measured on the original and on 1.0.1). In that state a hangup makes 1.0.2 store
-  the same wrong line, and it then makes a copy even if you changed nothing, where the original
-  makes none.
-* *A lost line.* With a very long line in the file, the recovery program can fail to find another
-  line: in a file with a line of 30,000,000 bytes it printed "Lost line(s): 1", and the changed
-  line came back empty, also when it had been stored before the hangup. The original's recovery
-  program printed the same and gave back no text at all.
+### Since 1.0.3: recovering lines reported as lost
+
+**The original's recovery can report lines as lost, and give back an empty line or other text for
+them, even when the recovery copy holds all your text.** lean-vi 1.0.0 to 1.0.2 did the same.
+Version 1.0.3 corrects the two mistakes in how the recovery program finds the end of the text:
+
+* after a long line it could put the end too early. The lines stored last were then lost, which can
+  be the line you just changed. The shortest long line with which this happened in our tests had
+  1,097 bytes;
+* once the temporary file had reached 32 MiB, it could miss most or all of the text. An ordinary
+  file of about 17 MB is enough for that, or a smaller one after many changes.
+
+In these tests `:preserve` made a complete copy. The table shows what `ex -r` gave back.
+
+| File | Original | 1.0.2 | 1.0.3 |
+|---|---|---|---|
+| 3 lines, the third of 4,000 bytes, line 1 changed | line 1 lost | line 1 lost | complete |
+| 400 random files with random changes, lines of up to 30,000 bytes | 127 not complete | 30 not complete | all complete |
+| 212,500 lines of 80 bytes (17 MB), one changed | 196,219 lines lost | 196,219 lines lost | complete |
+| 20,000 lines of 80 bytes, each changed 14 times | no line | no line | complete |
+
+(With lines of 4,096 bytes or more the original also fails for another reason: its recovery
+program writes past the space it has for a line. lean-vi never did.) If a copy was cut short, what
+is missing from it stays lost, and in all three programs recovery can stop with an error up to a
+few dozen lines before the cut.
+
+### Since 1.0.3: saving after paging in visual mode
+
+**After you paged, `vi` could save one line over another even if you made no edit.**
+
+A number before Ctrl-F or Ctrl-B tells `vi` how many pages to move. If that would take
+you exactly to the last line going forward or the first line going back, 1.0.3 beeps
+and stays on the current line.
+
+Even without a count, Ctrl-B can scroll the screen back but leave the cursor on the
+same line. Before trying again, `vi` now checks that there is still a line above the window.
+
+In a test with 100 short lines, `22z<Enter>` put line 22 at the top of the screen.
+Then `j` moved the cursor to line 23. The next keys were Ctrl-B, `x` to delete a letter
+and `:wq` to save and quit. The original replaced line 22 with the text of line 23
+minus its first letter. Version 1.0.3 deleted that letter and left line 22 intact.
+There was one fewer beep.
+
+The change applies only in visual mode. Open mode is unchanged.
 
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
@@ -185,10 +261,13 @@ whose second line has 34,000,000 bytes is read without an error, and `:w` writes
 891,026 bytes instead of 34,000,012. lean-vi 1.0.0 did the same.
 
 Before it stores a line, or places a block of its table of lines, at a storage number of 33,554,432
-or more, lean-vi 1.0.1 stops with the original's message "Tmp file too large". Proved: the test it
-uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
-(`Vi.pastTempEnd_iff`). Read in the code, not proved: the editor runs this test on the number before
-each of these two stores (`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
+or more, lean-vi stops, since 1.0.1, with the original's message "Tmp file too large". Proved: the
+test it uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
+(`Vi.pastTempEnd_iff`). Since 1.0.3 Lean also makes sure that the editor cannot ask for a place to
+write a line's text without a number that passed this test (the type `CheckedPlace`), and each block
+that `synctmp` adds to the table of lines gets its block number from a number that passed it. Read
+in the code, not proved: a line's text reaches the scratch file only through such a place
+(`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
 
 * While a file is read, the lines up to and including the long one are kept, an empty line
   stands in place of the next, and the rest is not read. `:w` refuses to write over the file;
@@ -210,6 +289,10 @@ got the whole text back, and where lean-vi recovered text, it held lines or byte
 in the file. [`docs/TESTING.md`](docs/TESTING.md) gives these results in more detail, the builds
 they ran on and how the fault was found. They were run on 1.0.1; 1.0.2 does not change this code.
 
+On 15 December 2026 the 24 cases were run again on 1.0.3. The editor behaved as 1.0.1 did in all of
+them. In three of the six `ex -r` tests, 1.0.3 now gives back the whole text the editor held. In the
+other three there is no copy to recover, because the editor refuses to make one as described above.
+
 ## What is only tested
 
 **That lean-vi behaves like the original editor is tested, not proved.** A separate evidence
@@ -217,20 +300,33 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
-* On version 1.0.2 (the executables below), run on 15 December 2026 with a local copy of that
+* On 15 December 2026, version 1.0.3 passed 44,663 of 44,679 recorded cases and all 2,357
+  cases of the second set. For 82 of those passes (76 and 6), the tests used the original
+  C program with the hangup change of 1.0.2 (D-076: 69 and 6) or with the independent paging
+  fix (D-077: 7), because the original alone differs there on purpose. The separate scenarios
+  for the hangup change were not run again.
+  Of the other 16 cases, six needed a block device and could not run. Three failed on the test
+  machine with the original too. Seven did not finish in time, or were looked at too early, while
+  the machine was busy; each passed all five times when repeated.
+  The recovery fix changed no recorded result.
+* In 4,000 random paging tests without edits, the original wrote a changed file five times
+  and version 1.0.3 never did. The original crashed in 34 trials before it wrote the file, and
+  1.0.3 in none. In 660 tests with counts, the original and 1.0.2 each wrote 76 damaged files.
+  Version 1.0.3 wrote none.
+* On version 1.0.2, run on 15 December 2026 with a local copy of that
   repository's tests: 44,599 of the 44,679 recorded cases pass, and 2,351 of the 2,357 cases of a
   second corpus, written without looking at the implementation. 75 cases (69 and 6) differ because
   of the change of 1.0.2: a hangup, a termination signal or a closed terminal ends the editor, and
   there is now a recovery copy where the original makes none (46 cases) or the copy has other text
   (29). Of the other 11, 6 could not run on the test machine, 3 fail there with the original too,
-  and 2 failed once and passed in all of 5 repeats. The cases record what the original does, so they
+  and 2 failed once and passed in all of 5 repeats. The initial recordings of the original
   cannot show that the new result is right. To check it, the same change was made to the original's
   C code: 1.0.2 and this changed original gave the same result in every case that ran, apart from 16
   whose result varied from run to run; lean-vi passed all 16 when they were repeated.
 * On version 1.0.1: all 44,679 recorded cases and all 2,357 cases of the second corpus passed,
   and every item of the benchmark was inside its limit (at least 95 of 100 keystrokes are
   answered in under 2 ms on the test machine; the limit is 50 ms). The benchmark was not run again
-  on 1.0.2.
+  on 1.0.2 or 1.0.3.
 * On version 1.0.0 only, not run again since: 66,739 generated command sequences passed; when 2,818
   choices in the editor's code that the recorded cases reach were reversed on purpose, one at a
   time, the cases noticed 2,716 of them (the other 102 were examined one by one); and on a freshly
@@ -251,23 +347,27 @@ inputs on which the original's result was found not to be stable from run to run
 writes over memory it goes on using or runs on until it is stopped, where lean-vi is not claimed to
 do what the original did (for example, on some search patterns that make the original run on,
 lean-vi stops at a limit of its own with the original's message "Regular expression too
-complicated"); and everything beyond the one platform and the one build of the original on which the
-cases were recorded (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
+complicated"); and everything beyond the one platform and build of the unchanged original
+used for the initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals
+of the corpus).
+No match of the screen or the cursor is claimed where the original reads past its table of screen
+lines, as it can with long lines in the window, for example after `30` Ctrl-D.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
-The 1.0.2 results ran on the executables of the release archive built by this repository's recipe in
-a Debian 12 environment: Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
-2.36-9+deb12u14. A download is covered by them only if the sha256 of its three executables are
-these:
+The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment
+as 1.0.2. The tests on the final build cover a download only if all three executables have
+the SHA-256 values below. The archive hash also depends on `SOURCE_DATE_EPOCH=1796742526`.
 
-| file | sha256 |
+| 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `263bd8442ad18043bf7b7f8edf8ed2fd8808798c3c565c69cd36b99194102ddd` |
-| `libexec/exrecover` | `697ebf513607704360d608dcc80a608b7a3eb2438a666aae70759bdf3b3ab7ec` |
+| `bin/ex` | `024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` (packed with `SOURCE_DATE_EPOCH=1796742526`) | `74c24adfd8a7b48659eef1d4637b7b77b97da0e05755b401726444b7896fc2c6` |
+| `lean-vi-linux-x86_64.tar.gz` | `69524b170a78bd6eb2e7894a7bdf170d0d60290de1937751146bfc97e51610dc` |
 
-(The archive's own hash also depends on the time it was packed with.) The 1.0.1 results were
+That environment is Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
+2.36-9+deb12u14. The 1.0.2 results ran on `bin/ex` sha256 `263bd844…`, `exrecover` `697ebf51…` and
+the same `expreserve`; [`docs/TESTING.md`](docs/TESTING.md) has the full values. The 1.0.1 results were
 measured on `bin/ex` sha256 `6c34bbb3…` and the 1.0.0 results on `9d2c4621…`, both with the
 helpers `exrecover` `fb47b9b6…` and `expreserve` `61966c30…`. In 1.0.2 the helpers have new hashes
 only because some notation of our own, which Lean uses while it compiles the source, moved to a file
@@ -322,8 +422,9 @@ were not written, or on `:preserve`, it has its helper program write a recovery 
 original's does. On a system without that program, the shell prints an error on the screen (on
 Debian and Ubuntu: "sh: 1: /bin/mail: not found"); the copy is still made. A signal makes no copy if
 the editor has recorded no change. It can have recorded one although you changed nothing, for
-example after `A`, Esc and then `j` or `:` with nothing typed, or after the paging fault described
-above. Since 1.0.2 the editor also stores a change to the line the cursor is still on, if the signal
+example after `A`, Esc and then `j` or `:` with nothing typed.
+
+Since 1.0.2 the editor also stores a change to the line the cursor is still on, if the signal
 comes while `vi` waits for a command or for typed text; at other moments that change can be missing
 (see "Deliberate differences from the original"). Moving to another line stores it (on the last line
 `j` only beeps and stores nothing), and so does typing `:`; `:preserve` makes a copy at once. A

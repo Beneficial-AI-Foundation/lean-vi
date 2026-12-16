@@ -1,19 +1,22 @@
-import CODE.Vi.ExTemp
+import CODE.Vi.Core.StorePlace
 import CODE.Vi.G.Tune
 import SPEC.ViSpec.Definitions.TempFileModel
 import SPEC.ViSpec.Definitions.LineAddress
+import SPEC.ViSpec.Definitions.StoredPlaces
 import PROOF.ViProofs.Lemmas.TempFile
 
 /-!
 # The end check of lean-vi 1.0.1 (D-075)
 
-`Vi.pastTempEnd` (`CODE/Vi/ExTemp.lean`) is the check that `putline` runs on the storage number
+`Vi.pastTempEnd` (`CODE/Vi/Core/StorePlace.lean`) is the check that `putline` runs on the storage number
 at which it is about to store a line, and that `synctmp` runs on the storage number at which it is
 about to place a block of the line table; when it is true, both stop with " Tmp file too large".
-The theorems below are about that function, and about the arithmetic of the storage numbers that
-pass it.  That `putline` and `synctmp` run it on exactly the number they then store at, and that
-`getblock` stops on a block number of `Vi.NMBLKS` or more, is read in the code (both are `IO`
-code of the engine, which no theorem is about).
+In 1.0.3 the type of `getblock` requires a `CheckedPlace` for every write, including each
+continuation in `putline`. In `synctmp`, `CheckedPlace.block` computes the new block number
+to record from a checked number. The theorems cover the check and the places accepted in
+the model `storedPlaces`. We read in the code that all stored line text goes through buffers
+from `getblock` and that `getblock` refuses block numbers at or above `Vi.NMBLKS`. The proofs
+do not cover the actual writes or the choice of arguments by the running editor.
 -/
 
 namespace Vi
@@ -108,6 +111,29 @@ theorem checked_continuation {p k : Nat} (hg : pastTempEnd p = false)
     unfold TempFile.BUFSIZ
     omega
 
+/-- If `getblock` accepted the blocks through `k`, even the next block passes
+`pastTempEnd`. The first block `getblock` can refuse is 32,760, below 32,768. -/
+theorem next_block_checked {p k : Nat} (hg : pastTempEnd p = false)
+    (hk : ∀ j, j ≤ k → lineBlock (blockStart p + j * Vi.INCRMT) < Vi.NMBLKS) :
+    pastTempEnd (nextBlock (blockStart p + k * Vi.INCRMT)) = false := by
+  have hn := (checked_continuation hg hk).1
+  rw [(checked_line_address hg).2.1] at hn
+  unfold Vi.NMBLKS Vi.INCRMT at hn
+  rw [pastTempEnd_eq_false_iff]
+  unfold nextBlock blockStart TempFile.OFFMSK Vi.INCRMT
+  omega
+
+/-- The last block needed by `putline` holds the end marker at byte `lineOff p + len`
+counted from the start of the first block. Passing every block check through that one
+implies the length bound for `tlineNext`, even when the marker starts a new block. -/
+theorem checked_line_length {p len : Nat} (hg : pastTempEnd p = false)
+    (hk : ∀ j, j ≤ (lineOff p + len) / Vi.BUFSIZ →
+      lineBlock (blockStart p + j * Vi.INCRMT) < Vi.NMBLKS) :
+    len + 2 < 2147483648 := by
+  have hn := (checked_continuation hg hk).1
+  unfold Vi.NMBLKS Vi.BUFSIZ at hn
+  omega
+
 /-- `alignBlock` gives a block boundary, so aligning again changes nothing. -/
 theorem alignBlock_alignBlock (tl : Nat) : alignBlock (alignBlock tl) = alignBlock tl := by
   rw [alignBlock_eq, alignBlock_eq]
@@ -148,5 +174,91 @@ theorem checked_pointer_block {p tl len : Nat} (hp2 : p % 2 = 0)
       (Nat.le_trans hpt htq) (by rw [alignBlock_alignBlock]; exact hb)
     rw [alignBlock_alignBlock] at hpb
     exact ⟨hb, hpb.2.2⟩
+
+/-- The number after an accepted table block points exactly one block
+further on in the file, including when the table is placed before any line. -/
+theorem checked_table_span {p : Nat} (hg : pastTempEnd (alignBlock p) = false)
+    (hb : ¬ CheckedPlace.block ⟨alignBlock p, hg⟩ > Vi.NMBLKS) :
+    fileOff (nextBlock (alignBlock p)) = fileOff (alignBlock p) + Vi.BUFSIZ := by
+  change ¬ lineBlock (alignBlock p) > Vi.NMBLKS at hb
+  unfold Vi.NMBLKS at hb
+  have hs := (span_next (p := alignBlock p) (by omega)).2.2
+  have hoff : lineOff (alignBlock p) = 0 := by rw [lineOff_eq, alignBlock_eq]; omega
+  have hstart : blockStart (alignBlock p) = alignBlock p := by
+    rw [alignBlock_eq]
+    unfold blockStart TempFile.OFFMSK
+    omega
+  rw [hstart, hoff, Nat.sub_zero] at hs
+  exact hs
+
+/-- Every accepted place is even, checked and at least the initial free number.
+Keep these bounds with the ordering of the byte ranges so an accepted step can
+be compared with every later one, even across refusals. The free number itself
+need not pass the check. -/
+theorem storedPlaces_bounds (steps : List StoreRequest) {p : Nat} (hp : p % 2 = 0) :
+    (∀ r ∈ storedPlaces p steps, p ≤ r.1 ∧ r.1 % 2 = 0 ∧ pastTempEnd r.1 = false) ∧
+    (storedPlaces p steps).Pairwise (fun a b => fileOff a.1 + a.2 ≤ fileOff b.1) := by
+  induction steps generalizing p with
+  | nil => simp [storedPlaces]
+  | cons req rest ih =>
+    cases req with
+    | line len =>
+      rw [storedPlaces]
+      split
+      · exact ih hp
+      next hg =>
+        split
+        next hk =>
+          have hg := Bool.eq_false_iff.mpr hg
+          have hl := checked_line_length hg hk
+          have hnext : p ≤ tlineNext p len := Nat.le_add_right _ _
+          obtain ⟨bounds, ordered⟩ := ih (tlineNext_even hp hl)
+          rw [List.forall_mem_cons, List.pairwise_cons]
+          refine ⟨⟨⟨Nat.le_refl _, hp, hg⟩, ?_⟩, ?_, ordered⟩
+          · intro r hr
+            exact ⟨Nat.le_trans hnext (bounds r hr).1, (bounds r hr).2⟩
+          · intro r hr
+            obtain ⟨hle, he, hc⟩ := bounds r hr
+            exact text_disjoint hp he hl hle ((pastTempEnd_eq_false_iff _).mp hc)
+        · exact ih hp
+    | tableBlock =>
+      have ha : p ≤ alignBlock p := by rw [alignBlock_eq]; omega
+      have he : alignBlock p % 2 = 0 := by rw [alignBlock_eq]; omega
+      obtain ⟨bounds, ordered⟩ := ih he
+      have refused : ∀ r ∈ storedPlaces (alignBlock p) rest,
+          p ≤ r.1 ∧ r.1 % 2 = 0 ∧ pastTempEnd r.1 = false :=
+        fun r hr => ⟨Nat.le_trans ha (bounds r hr).1, (bounds r hr).2⟩
+      rw [storedPlaces]
+      dsimp only
+      split
+      · exact ⟨refused, ordered⟩
+      next hg =>
+        split
+        · exact ⟨refused, ordered⟩
+        next hb =>
+          have hn : nextBlock (alignBlock p) % 2 = 0 := by
+            unfold nextBlock Vi.INCRMT
+            omega
+          obtain ⟨bounds, ordered⟩ := ih hn
+          rw [List.forall_mem_cons, List.pairwise_cons]
+          refine ⟨⟨⟨ha, he, Bool.eq_false_iff.mpr hg⟩, ?_⟩, ?_, ordered⟩
+          · intro r hr
+            have hnext : p ≤ nextBlock (alignBlock p) := Nat.le_trans ha (Nat.le_add_right _ _)
+            exact ⟨Nat.le_trans hnext (bounds r hr).1, (bounds r hr).2⟩
+          · intro r hr
+            obtain ⟨hle, he', hc⟩ := bounds r hr
+            have hmono := fileOff_mono hle ((pastTempEnd_eq_false_iff _).mp hc) hn he'
+            change fileOff (alignBlock p) + Vi.BUFSIZ ≤ fileOff r.1
+            rw [← checked_table_span (Bool.eq_false_iff.mpr hg) hb]
+            exact Nat.le_trans (Nat.le_add_right _ _) hmono
+
+/-- From the free number of `fileinit`, all accepted places follow both the
+header and the two blocks already set aside for the line table. -/
+theorem storedPlaces_reserved (steps : List StoreRequest) (r : Nat × Nat)
+    (hr : r ∈ storedPlaces firstFree steps) :
+    (Vi.HBLKS + 2) * Vi.BUFSIZ ≤ fileOff r.1 := by
+  obtain ⟨hle, he, hc⟩ := (storedPlaces_bounds steps (p := firstFree) rfl).1 r hr
+  have hmono := fileOff_mono hle ((pastTempEnd_eq_false_iff _).mp hc) rfl he
+  exact Nat.le_trans (Nat.le_add_right _ _) hmono
 
 end Vi

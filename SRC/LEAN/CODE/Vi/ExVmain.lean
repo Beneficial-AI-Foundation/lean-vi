@@ -455,7 +455,10 @@ private def vmPageFwd (cnt : Int) : ViM VmRes := do
     -- arithmetic.
     let addr : Int := ((← dot.get : Nat) : Int) + ((← vcnt.get) - (← vcline.get)) - 2
       + cint32 ((cnt - 1) * (← basWLINES.get))
-    if addr > (← dol.get) then
+    -- Since 1.0.3 a deliberate difference (the original tests `addr > dol`): in
+    -- visual mode `vzop` beeps and returns when `dot` is the last line, so moving
+    -- `dot` there first would leave the old line in `linebuf` as that line's text.
+    if addr > (← dol.get) || (addr == (← dol.get) && (← state.get) == VISUAL) then
       return .fonfon
     -- A wrapped negative product puts `dot` below the line table; `vzop`
     -- reaches `vcontext`'s `getline(*addr)` without output in between:
@@ -470,14 +473,23 @@ private def vmPageFwd (cnt : Int) : ViM VmRes := do
 
 /-- ex_vmain.c:522-530 — the `do … while (dot == odot && --addr > zero)`
 loop of `case CTRL('b')`.  When a single line fills the entire screen, ^B
-can become a no-op without the loop. -/
-private partial def vmPageBackLoop (addr : Int) (odot : Nat) : ViM Unit := do
+can become a no-op without the loop.
+
+Since 1.0.3 a deliberate difference: in visual mode `vzop` beeps and returns
+when no line is left above the window (`addr <= one + vcline`; a redraw in
+an earlier round can have changed `vcline`).  The original has moved `dot` by
+then, and the old line stays in `linebuf` as the new line's text; here the
+test comes before the move. -/
+private partial def vmPageBackLoop (addr : Int) (odot : Nat) : ViM VmRes := do
+  if (← state.get) == VISUAL && addr <= ((← one.get : Nat) : Int) + (← vcline.get) then
+    return .fonfon
   dot.set addr.toNat
   vzop false 0 (ch '^')
   if (← dot.get) == odot then
     let addr := addr - 1
     if addr > ((← zero.get : Nat) : Int) then
-      vmPageBackLoop addr odot
+      return ← vmPageBackLoop addr odot
+  return .cont
 
 /-- ex_vmain.c:515-533 `case CTRL('b'):` of `vmain` — window backwards, with
 2 lines of continuity.  Inverse of ^F. -/
@@ -486,14 +498,18 @@ private def vmPageBack (cnt : Int) : ViM VmRes := do
   let odot ← dot.get
   if ((← one.get : Nat) : Int) + (← vcline.get) != (odot : Int) && (← vcnt.get) > 2 then
     let addr : Int := (odot : Int) - (← vcline.get) + 2 - cint32 ((cnt - 1) * (← basWLINES.get))
-    if addr <= ((← zero.get : Nat) : Int) then
+    -- Since 1.0.3 a deliberate difference (the original tests `addr <= zero`): in
+    -- visual mode `vzop` beeps and returns when `dot` is line 1, as in `vmPageFwd`.
+    let lowN : Nat ← if (← state.get) == VISUAL then one.get else zero.get
+    let low : Int := lowN
+    if addr <= low then
       return .fonfon
     vcline.set 0
     vcnt.set 0
     vmPageBackLoop addr odot
   else
     vzop false 0 (ch '^')
-  return .cont
+    return .cont
 
 /-- ex_vmain.c:547-558 `case 'z':` of `vmain` — screen adjustment, taking a
 following character: `z<CR>` current line to top, `z<NL>` like `z<CR>`, `z-`

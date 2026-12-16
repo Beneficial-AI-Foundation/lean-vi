@@ -1,98 +1,178 @@
-import SPEC.ViSpec.Definitions.LineListModel
-import SPEC.ViSpec.Definitions.Marks
+import CODE.Vi.Core.LineTab
+import CODE.Vi.Core.EditSteps
 /-!
 # Line list editing
 
-The editor keeps one storage number per line of the file, in order, in a table.  The edit
-commands rearrange this table: Delete moves lines out of the way behind the last line, Undo moves
-them back, inserting a line opens a free place.  The specs of this group describe these
-rearrangements on a plain list of numbers, the model of the table.  They are facts about the
-model's operations.  That the running commands perform exactly these operations is not proved;
-the group "Line table storage" links each operation of the table the editor really runs to the
-model, one operation at a time.
+The editor's table of lines (its list of where each line's text is kept) is a `Vi.LineTab`
+held in `fendcore`. These specs describe routines the editor runs on that table. Positions
+start at 0. When a spec speaks of lines, their entries occupy positions 1 through `dol`.
+The table can have more entries after them.
+
+Read in the code (`ExCmdsub.lean` and `ExSubr.lean`), `append` opens a place at `rdot` with
+`LineTab.openSlot` and calls `putmark rdot`. Its helper `putmk1` writes the number with
+`setIfInBounds`. The specs cover the table operations with the arguments shown below.
+They do not establish which calls a command makes or what the command does as a whole.
 -/
 namespace ViSpec
-open Vi Vi.LineTable
+open Vi
 
 /-- PRIMARY SPEC
-In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), with an entry for every line, moving a run of one or more lines anywhere from line 1 to the
-last line behind the other lines and then back gives back exactly the list as it was. A mark set
-with the `m` command (a bookmark), found as the first line whose entry equals the number the mark
-keeps, ignoring the flag the `:g` command sets on lines, is found on the same line afterwards.
+Moving one or more consecutive lines behind all later lines and then back, both times with the
+editor's routine that swaps two neighbouring runs of entries, restores the editor's table of lines
+(its list of where each line's text is kept) exactly. This holds for any such lines from line 1
+through the last, if every line has an entry. If the editor's search routine found a mark (a
+bookmark) before, it finds it at the same line number afterwards. It looks from line 1 through the
+last for the first entry equal to the mark's number, ignoring the flag the `:g` command sets on
+lines.
 
-Not covered: the editor's own table of lines, and that its Delete and Undo commands make these
-changes.
+Not covered: which commands call these routines and with which positions, whether the conditions
+always hold when a command runs, or whether Delete, Undo, Move or a jump to a mark works as a whole.
 
-The statement is the conjunction of 2 parts, in this order:
+For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, swap lines `a1 ..= a2` with the lines after them through
+`dol`, then swap the two runs back at their new boundary `dol - (a2 + 1 - a1) + 1`.
 
-1. For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, the block swap of `delete` (lines `a1 ..= a2` moved to the
-   places `dol - (a2 - a1) ..= dol`) followed by the restoring block swap of `undo` gives the line table `a` back.
-2. For `1 ≤ a1 ≤ a2 ≤ dol < a.size`, if a mark with value `v` resolves to line `p` in `a`, then
-   after `delete` of `a1 ..= a2` and the restoring step of `undo` it resolves to `p` again.
+1. The resulting table equals `a`, byte for byte.
+2. If `findLine v 1 dol` returned `some p` on `a`, it returns `some p` on the result.
 -/
-def model_undo_of_delete_restores_lines_and_marks : Prop :=
-  (∀ (a : Array Nat) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
+def table_undo_of_delete_restores_lines_and_marks : Prop :=
+  (∀ (a : LineTab) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
      (_h3 : dol < a.size),
-     rotate (rotate a a1 (a2 + 1) (dol + 1)) a1 (dol - (a2 + 1 - a1) + 1) (dol + 1) = a) ∧
-  (∀ (a : Array Nat) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
-     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hr : Resolves a v dol p),
-     findLine (rotate (rotate a a1 (a2 + 1) (dol + 1)) a1 (dol - (a2 + 1 - a1) + 1) (dol + 1)) v 1 dol =
-       some p)
+     (a.rotate a1 (a2 + 1) (dol + 1)).rotate a1 (dol - (a2 + 1 - a1) + 1) (dol + 1) = a) ∧
+  (∀ (a : LineTab) {a1 a2 dol v p : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2)
+     (_h2 : a2 ≤ dol) (_h3 : dol < a.size) (_hr : a.findLine v 1 dol = some p),
+     ((a.rotate a1 (a2 + 1) (dol + 1)).rotate a1 (dol - (a2 + 1 - a1) + 1) (dol + 1)).findLine
+       v 1 dol = some p)
 
 /-- PRIMARY SPEC
-In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), opening a free place at a chosen position (moving the entries from there up to just before a
-top position one place along), putting any number in it and closing it again (moving those entries
-back) keeps the list's length and every entry before the top position as it was, if the chosen
-position is at or before the top position and the list has an entry at the top position.
+Opening a place in the editor's table of lines (its list of where each line's text is kept),
+writing any whole number from 0 upwards there and then copying the later entries back by one place,
+each with the editor's routine for it, leaves the table's size and every entry before a chosen end
+position as they were. The opening moves the entries from there to just before the end position one
+place later; both positions must be in the table, with the opening at or before the end position.
 
-Not covered: the editor's own table of lines, that its commands make these changes, and the entries
-from the top position on (the statement does not say whether these are spare entries behind the last
-line).
+Not covered: entries at or after the end position, which commands call these routines and with
+which positions, whether the conditions always hold when a command runs, or whether Delete,
+Undo, Move or a jump to a mark works as a whole.
 
-For `rdot ≤ top < t.size`: opening a slot at `rdot`, storing `v` there, and then copying the
-entries `rdot + 1 ..= top` down by one (delete without undo saving) gives a table of the same
-size whose entries below `top` are those of `t`.
+For `rdot ≤ top < t.size`, apply `openSlot`, store `v` (kept modulo 2^32) at `rdot` and apply
+`copyDown` from `rdot + 1` to `rdot` with stop `top + 1`. The size and all entries at `i < top`
+are restored.
+When `rdot = top`, `copyDown` still copies once, into `top` itself.
 -/
-def model_insert_then_delete_restores : Prop :=
-  ∀ (t : Array Nat) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size) (v : Nat),
-    let t' := (openSlot t rdot top).setIfInBounds rdot v
-    let t'' := copyDown t' rdot (rdot + 1) (top + 1)
+def table_insert_then_delete_restores : Prop :=
+  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size) (v : Nat),
+    let t' := (t.openSlot rdot top).setIfInBounds rdot v
+    let t'' := t'.copyDown rdot (rdot + 1) (top + 1)
     t''.size = t.size ∧ ∀ i < top, t''.getD i 0 = t.getD i 0
 
 /-- PRIMARY SPEC
-In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), exchanging two neighbouring runs of entries puts them in exactly the expected order: for a
-start, a middle at or after it and an end at or after the middle and at most the number of entries
-(positions counted from 0), the result is the entries before the start, then those from the middle
-to just before the end, then those from the start to just before the middle, then those from the end
-on.
+The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list of
+where each line's text is kept) keeps the order within each run, every other entry and the size of
+the table. The positions, counted from 0, at which the first run starts, the second run starts and
+the first entry after both runs stands must be in this order, with the last of them at most the
+number of entries; they may be equal, so either run or both may be empty.
 
-Not covered: the editor's own table of lines, and that its commands make this change.
+Not covered: which commands call this routine and with which positions, whether the conditions
+always hold when a command runs, or whether Delete, Undo, Move or a jump to a mark works as a whole.
 
-For `lo ≤ mid ≤ hi ≤ a.size`, `rotate a lo mid hi` is `a` with the blocks `lo ..< mid` and
-`mid ..< hi` exchanged.
+For `lo ≤ mid ≤ hi ≤ a.size`, `rotate` preserves the size and leaves positions outside
+`lo ..< hi` unchanged. Starting at `lo`, the result takes `hi - mid` entries from `mid`
+and then `mid - lo` entries from `lo`. Reads past the table's end give 0.
 -/
-def model_block_swap : Prop :=
-  ∀ (a : Array Nat) {lo mid hi : Nat} (_h1 : lo ≤ mid) (_h2 : mid ≤ hi) (_h3 : hi ≤ a.size),
-    rotate a lo mid hi = a.extract 0 lo ++ a.extract mid hi ++ a.extract lo mid ++ a.extract hi a.size
+def table_block_swap : Prop :=
+  ∀ (a : LineTab) {lo mid hi : Nat} (_h1 : lo ≤ mid) (_h2 : mid ≤ hi) (_h3 : hi ≤ a.size),
+    let b := a.rotate lo mid hi
+    b.size = a.size ∧ ∀ i, b.getD i 0 =
+      if i < lo ∨ hi ≤ i then a.getD i 0
+      else if i < lo + (hi - mid) then a.getD (i - lo + mid) 0
+      else a.getD (i - (hi - mid)) 0
 
 /-- PRIMARY SPEC
-In the simplified list of lines (a plain list written for the proofs, which the editor does not
-run), opening a free place at a chosen position puts 0 there, moves the entries from there to just
-before a top position one place along, drops the entry at the top position and keeps all other
-entries, if the top position is at or after the chosen position and the list has an entry at the top
-position.
+The editor's routine that opens a place in its table of lines (its list of where each line's text
+is kept) puts 0 there, moves the entries from there to just before a chosen end position one place
+later, drops the old entry at the end position and keeps all other entries and the size of the
+table. Both positions must be in the table, with the opening at or before the end position.
 
-Not covered: the editor's own table of lines, that its commands make this change, and whether the
-dropped entry is a spare one behind the last line.
+Not covered: whether the dropped entry is spare, which commands call this routine and with
+which positions, whether the conditions always hold when a command runs, or whether Delete,
+Undo, Move or a jump to a mark works as a whole.
 
-For `rdot ≤ top < t.size`, `openSlot t rdot top` is `t` with a zero entry inserted at `rdot`
-and the entry at `top` dropped.
+For `rdot ≤ top < t.size`, `openSlot` preserves the size, sets entry `rdot` to 0 and puts
+the old entry `i - 1` at each `rdot < i ≤ top`. All other positions are unchanged, including
+reads past the table's end, which give 0.
 -/
-def model_open_slot : Prop :=
-  ∀ (t : Array Nat) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size),
-    openSlot t rdot top = t.extract 0 rdot ++ #[0] ++ t.extract rdot top ++ t.extract (top + 1) t.size
+def table_open_slot : Prop :=
+  ∀ (t : LineTab) {rdot top : Nat} (_h1 : rdot ≤ top) (_h2 : top < t.size),
+    let b := t.openSlot rdot top
+    b.size = t.size ∧ ∀ i, b.getD i 0 =
+      if i < rdot ∨ top < i then t.getD i 0
+      else if i = rdot then 0 else t.getD (i - 1) 0
+
+open Vi.EditSteps
+
+/-- PRIMARY SPEC
+The steps with which the editor's Delete changes its table of lines (its list of where each line's
+text is kept) remove exactly the chosen lines: the lines before and after them stay, in order, and
+the last line number goes down by the number of lines removed. The entries of the removed lines
+then stand directly behind the remaining lines, in their order, and the table keeps its size and
+all other entries. This holds for one or more consecutive lines anywhere from line 1 through the
+last, with an entry for every line, when saving for Undo is on; the table is the one left after the
+lines saved for an earlier Undo were cleared.
+
+Not covered: clearing the previous save (`squish`), a global command or macro in which undo
+saving is off, which positions the editor supplies, or the Delete command as a whole.
+Read in the code, `squish` can overwrite entries after `dol`. The input table is the one
+left by `squish`.
+
+For `1 ≤ a1 ≤ a2 ≤ dol < t.size`, let `n = a2 + 1 - a1`. In the undo-saving branch
+(`FIXUNDO`), `deleteDol` gives `dol - n`. In `deleteTable`, positions `a1` through that new
+last line take their entries from `n` places later. The next `n` positions take the original
+entries from `a1` through `a2`. Positions before `a1` and after `dol` are unchanged, including
+reads past the end, which give 0.
+-/
+def delete_steps_remove_exactly_the_lines : Prop :=
+  ∀ (t : LineTab) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
+    (_h3 : dol < t.size),
+    let n := a2 + 1 - a1
+    let last := deleteDol dol a1 a2
+    let b := deleteTable t a1 a2 dol
+    last = ((dol - n : Nat) : Int) ∧ b.size = t.size ∧ ∀ i, b.getD i 0 =
+      if i < a1 ∨ dol < i then t.getD i 0
+      else if i ≤ last.toNat then t.getD (i + n) 0
+      else t.getD (a1 + (i - (last.toNat + 1))) 0
+
+/-- PRIMARY SPEC
+The steps with which the editor's Undo changes its table of lines (its list of where each line's
+text is kept), taken after the steps of Delete, give back exactly the table and the last line
+number from before, and make the first removed line the current line. This holds for one or more
+consecutive lines anywhere from line 1 through the last, with an entry for every line, when saving
+for Undo is on, no line was added, and the table and the positions Delete remembered are unchanged.
+The table from before is the one left after the lines saved for an earlier Undo were cleared, and
+the command's final check of the current line is not included.
+
+Not covered: clearing the previous save (`squish`), a global command or macro in which undo
+saving is off, the final range check, or either command as a whole. Read in the code, with
+`FIXUNDO` on, `squish` sets `unddol` to the old `dol`, and `cmds_d` calls `appendnone` after
+`delete` to set both ends of the added range to `addr1`. The proof assumes these inputs.
+
+For `1 ≤ a1 ≤ a2 ≤ dol < t.size`, use the table, last line, remembered place and current
+line from the Delete steps. Take `unddol = dol` (the old last line) and `undap1 = undap2 = a1`.
+Apply the two non-move Undo steps for an ordinary change. Both locate the saved lines using
+the last line after Delete. The result is `t` byte for byte, with `newdol = dol` and `dot = a1`.
+-/
+def undo_steps_after_delete_restore : Prop :=
+  ∀ (t : LineTab) {a1 a2 dol : Nat} (_h0 : 1 ≤ a1) (_h1 : a1 ≤ a2) (_h2 : a2 ≤ dol)
+    (_h3 : dol < t.size),
+    let b := deleteTable t a1 a2 dol
+    let last := deleteDol dol a1 a2
+    let place := deleteUnddel a1
+    let current := deleteDot a1 last
+    let c := undoAddedTable b last a1 a1
+    let target := undoAddedUnddel place a1 a1
+    let added := undoAddedPos last current a1 a1
+    let restored := undoSavedTable c last dol target
+    let shifted := undoSavedUndap1 a1 last dol target
+    let saved := undoSavedPos added last dol target shifted
+    restored = t ∧ saved.newdol = dol ∧ saved.dot = a1
 
 end ViSpec

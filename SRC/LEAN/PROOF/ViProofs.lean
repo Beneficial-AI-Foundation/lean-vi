@@ -5,6 +5,7 @@ import PROOF.ViProofs.Lemmas.TempFile
 import PROOF.ViProofs.Lemmas.TempEnd
 import PROOF.ViProofs.Lemmas.LineTable
 import PROOF.ViProofs.Lemmas.LineTab
+import PROOF.ViProofs.Lemmas.EditSteps
 import PROOF.ViProofs.Specs.SearchResultBounds
 import PROOF.ViProofs.Specs.RecoveryFile
 import PROOF.ViProofs.Specs.TextBuffers

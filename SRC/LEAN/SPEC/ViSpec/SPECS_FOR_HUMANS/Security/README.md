@@ -24,9 +24,9 @@ theorem.
   behaviour is undefined and not stable from run to run, nothing is claimed about what it
   does. The documented cases are the reference-fault domains of the evidence repository
   (`compat/discrepancies/`).
-- Open: *A damaged recovery file is refused.* Not proved. The proved facts about the recovery
-  file (Correctness, "Recovery file") say that well-formed headers are read back as written; they
-  say nothing about ill-formed ones.
+- Open: *Whether damaged recovery files are detected or refused.* The whole-header round trip
+  (Correctness, "Recovery file") requires well-formed contents. Individual fields have weaker
+  conditions.
 - Tested: the editor's behaviour on the recorded cases, including the cases with hostile or
   damaged input that the corpus contains, is compared with the original's (the differential test
   campaign of the evidence repository). This file reports no test result; see the README at the

@@ -50,6 +50,7 @@ import CODE.Vi.H.ExVput
 import CODE.Vi.H.ExVwind
 import CODE.Vi.H.Printf
 import CODE.Vi.Core.TempFile
+import CODE.Vi.Core.StorePlace
 
 namespace Vi
 
@@ -57,16 +58,6 @@ namespace Vi
 private def READ : Int := 0
 /-- ex_temp.c:94 `WRITE`. -/
 private def WRITE : Int := 1
-
-/-- lean-vi 1.0.1, a deliberate difference from the reference (D-075; README section
-"Deliberate differences from the original"): a storage number `p` is past the end of the temp
-file when its block number `p >>> OFFBTS` is above `BLKMSK`, that is when `p ≥ 33,554,432`.
-`lineBlock` keeps only the low 15 bits of the block number and the check in `getblock` sees only
-those, so for such a `p` the reference stores a line (`putline`) or places a block of the line
-table (`synctmp`) in a block with a lower number, which can hold earlier text, part of the line
-table or the header at the start of the file, and prints no message.  Here both stop instead,
-with the message of that check.  Below 33,554,432 this is never true. -/
-def pastTempEnd (p : Nat) : Bool := (p >>> TempFile.OFFBTS) > TempFile.BLKMSK
 
 /-- ex_temp.c:99 `ATTEMPTS` — maximum number of attempts to create temporary
 file. -/
@@ -243,12 +234,12 @@ forward_impl fileinit := do
   let mypid ← Sys.getpid
   let mut attempts : Int := 0
   noteSavedfile
-  if (← tline.get) == INCRMT * (HBLKS + 2) then
+  if (← tline.get) == TempFile.firstFree then
     return
   cleanup false
   if (← tfile.get) != -1 then
     discard <| Sys.close (fdU (← tfile.get))
-  tline.set (INCRMT * (HBLKS + 2))
+  tline.set TempFile.firstFree
   blocks.modify fun b =>
     ((b.setIfInBounds 0 (HBLKS : Nat)).setIfInBounds 1 ((HBLKS + 1 : Nat) : Int)).setIfInBounds 2 (-1)
   dirtcnt.set 0
@@ -308,7 +299,7 @@ forward_impl cleanup := fun all => do
 copied so far is in `linebuf` (unterminated, as in C) while `getblock`
 fetches the next one. -/
 forward_impl getline := fun tl => do
-  let (sel0, off0) ← getblock tl READ
+  let (sel0, off0) ← getblock false tl
   let mut sel := sel0
   let mut off := off0
   let mut nl := (← nleft.get).toNat
@@ -329,7 +320,7 @@ forward_impl getline := fun tl => do
     linebuf.modify fun old => if old.size ≤ line.size then line else line.copySlice 0 old 0 line.size
     acc := some line
     tl := tl + INCRMT
-    let (s, o) ← getblock tl READ
+    let (s, o) ← getblock false tl
     sel := s
     off := o
     nl := (← nleft.get).toNat
@@ -341,9 +332,11 @@ forward_impl putline := do
   let lb ← linebuf.get
   let tl0 ← tline.get
   -- D-075 (lean-vi 1.0.1): the reference stores this line in a lower block (see `pastTempEnd`)
-  if pastTempEnd tl0 then
-    error (b!" Tmp file too large")
-  let (sel0, off0) ← getblock tl0 WRITE
+  let (sel0, off0) ←
+    if h : pastTempEnd tl0 then
+      error (b!" Tmp file too large")
+    else
+      getblock true ⟨tl0, Bool.eq_false_iff.mpr h⟩
   let mut sel := sel0
   let mut off := off0
   let mut nl := (← nleft.get).toNat
@@ -358,8 +351,14 @@ forward_impl putline := do
     off := off + n
     nl := nl - n
     if nl == 0 then
-      tl := tl + INCRMT
-      let (s, o) ← getblock tl WRITE
+      tl := TempFile.nextBlock tl
+      -- The preceding block passed getblock (< 32760), so this one is
+      -- at most 32760, still below the wrap at 32768 (next_block_checked).
+      let (s, o) ←
+        if h : pastTempEnd tl then
+          error (b!" Tmp file too large")
+        else
+          getblock true ⟨tl, Bool.eq_false_iff.mpr h⟩
       sel := s
       off := o
       nl := (← nleft.get).toNat
@@ -373,7 +372,11 @@ forward_impl putline := do
   return tl1
 
 /-! ex_temp.c:244 `getblock(atl, iof)`. -/
-forward_impl getblock := fun atl iof => do
+forward_impl getblock := fun write addr => do
+  let atl : Nat := match write, addr with
+    | false, p => p
+    | true, p => p.val
+  let iof := if write then WRITE else READ
   let bno : Int := (TempFile.lineBlock atl : Int)
   let off : Nat := TempFile.lineOff atl
   if bno ≥ (NMBLKS : Nat) then
@@ -516,15 +519,17 @@ forward_impl synctmp := do
       tline.set tl
       -- D-075 (lean-vi 1.0.1): the reference places this block in a lower block (see
       -- `pastTempEnd`); checked before `blocks` records it, so the next sync checks again
-      if pastTempEnd tl then
+      if h : pastTempEnd tl then
         error (b!" Tmp file too large")
-      let nb : Int := (TempFile.lineBlock tl : Int)
-      blocks.modify (·.setIfInBounds bi nb)
-      if nb > (NMBLKS : Nat) then
-        error (b!" Tmp file too large")
-      tline.set (tl + INCRMT)
-      oblock.set (nb + 1)
-      blocks.modify (·.setIfInBounds (bi + 1) (-1))
+      else
+        let place : CheckedPlace := ⟨tl, Bool.eq_false_iff.mpr h⟩
+        let nb : Int := place.block
+        blocks.modify (·.setIfInBounds bi nb)
+        if nb > (NMBLKS : Nat) then
+          error (b!" Tmp file too large")
+        tline.set (TempFile.nextBlock place.val)
+        oblock.set (nb + 1)
+        blocks.modify (·.setIfInBounds (bi + 1) (-1))
     seekBlk tf ((← blocks.get).getD bi 0)
     let mut cnt : Nat := (((← dol.get) - (a : Int)) + 2).toNat * 4  -- a ≤ dol in the loop
     if cnt > BUFSIZ then

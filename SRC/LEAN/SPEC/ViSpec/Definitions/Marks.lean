@@ -3,8 +3,9 @@ import SPEC.ViSpec.Definitions.LineListModel
 /-!
 # Marks
 
-A table entry without the global-command mark bit (`Vi.LineTable.clr`) and the line a mark
-resolves to (`Vi.LineTable.Resolves`), used to state how marks follow edits.  Moved from
+The model lemmas use `Vi.LineTable.clr` to remove the global-command flag and
+`Vi.LineTable.Resolves` to describe the first match. The PRIMARY specs state their
+conditions directly on the editor's table. These definitions were moved from
 `PROOF/ViProofs/Lemmas/LineTable.lean`.
 -/
 

@@ -42,4 +42,14 @@ higher, if that block's number is below 32,768; the 2,048-byte block and the ste
 are the editor's own. -/
 theorem long_line_continues_in_next_block : ViSpec.long_line_continues_in_next_block := sorry
 
+/-- However many lines and blocks of the editor's table of lines (its list of where each line's text
+is kept) the editor's calculation places one after another in its temporary file, each accepted one
+starts after the last byte of every one accepted before it. This holds from any even starting
+number, for lines of any length and in any order; accepted means that its starting number and the
+numbers of the blocks it needs pass the editor's checks, for a long line also those partway through.
+From the editor's own starting number, 4,096, all accepted places also leave free the first 8,192
+bytes of the file, which are kept for information about the file and for the first two blocks of the
+table. -/
+theorem stored_places_do_not_overlap : ViSpec.stored_places_do_not_overlap := sorry
+
 end ViProofs
