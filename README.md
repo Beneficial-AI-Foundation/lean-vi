@@ -4,25 +4,28 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It also differs on purpose in five
-places (see "Deliberate differences from the original"):
+does not always do the same (see "What is only tested"). It differs on purpose in six places.
+One change dates from 1.0.1, one from 1.0.2 and four from 1.0.3. See "Deliberate differences
+from the original" below.
 
-* since version 1.0.1, where a long line makes the original's scratch file (the temporary file
-  holding your text while you edit) overflow and the original then stores text over other data
-  without a message, lean-vi stops with the original's error "Tmp file too large";
-* since version 1.0.2, when the connection to your terminal is lost while `vi` waits for a command
+* Since version 1.0.1, lean-vi stops with "Tmp file too large" when a long line would make
+  the scratch file overflow. This file holds your text while you edit. The original can
+  write over other data in it without a message.
+* Since version 1.0.2, when the connection to your terminal is lost while `vi` waits for a command
   or for text you are typing, it first stores the line you are changing, if it can, so that the
   recovery copy has it. The original's copy has that line only as it was last stored, or is not made
-  at all;
-* since version 1.0.3, recovery (`vi -r`, `ex -r`) gives back lines that the original reports as
+  at all.
+* Since version 1.0.3, recovery (`vi -r`, `ex -r`) gives back lines that the original reports as
   lost although the recovery copy contains them. One line of about 1,100 bytes or more in the file
-  can be enough for that, and so can a file of about 17 MB;
-* since version 1.0.3, paging with Ctrl-F or Ctrl-B near the end or the start of the file no longer
+  can be enough for that, and so can a file of about 17 MB.
+* Since version 1.0.3, paging with Ctrl-F or Ctrl-B near the end or the start of the file no longer
   makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
-  and with Ctrl-B alone;
-* since version 1.0.3, `:version` prints the original's version line followed by lean-vi's release,
-  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.3)`, and `ex --version`, which the original
-  refuses as an illegal option, prints the same line.
+  and with Ctrl-B alone.
+* Since version 1.0.3, `:version` prints the original's version line followed by lean-vi's release,
+  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.3)`. The original refuses `--version`
+  as an illegal option. In lean-vi, `ex --version` prints the same line as `:version`.
+* Since version 1.0.3, a move from line 0 through the current line gives an error and leaves
+  the text unchanged. The original can crash here and lose your unsaved changes.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -134,9 +137,9 @@ What is not proved:
   be used later, as in the original.
 * Open: anything about files on disk, the terminal or the operating system; for example, that
   saving a file and reading it again gives back the text.
-* Open: that the editor never hangs or never asks for more memory than there is. That it never
-  crashes is not proved and not true: where the original, as measured, dies from a signal at a
-  fixed point, lean-vi ends itself with the same signal.
+* Open: that the editor never hangs or never asks for more memory than there is. The editor can
+  crash. Where the original, as measured, dies from a signal at a fixed point, lean-vi ends
+  itself with the same signal. The one exception is the move from line 0 described below.
 
 The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what
 is open. The Correctness README also lists what the proofs trust and leave out, including the
@@ -249,10 +252,21 @@ The change applies only in visual mode. Open mode is unchanged.
 
 ### Since 1.0.3: the version
 
-**`:version` and `ex --version` say which editor and release run.** The original's line
-"Version 4.1.3 (gritter) 11/14/16" is kept as it is and followed by lean-vi's release, as in
-`Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.3)`. The original refuses `--version` as an illegal
-option (exit status 1); lean-vi prints the line and exits with status 0.
+**`:version` and `ex --version` show which release you are running.** The original's line
+is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.3)`.
+The original refuses `--version` as an illegal option and exits with status 1.
+lean-vi prints the line and exits with status 0.
+
+### Since 1.0.3: moving from line 0
+
+**A move such as `0,.m$` can cost you all your unsaved changes in the original.**
+The range starts at line 0 and ends at the current line. Before checking the range, the
+original tries to mark the line before it. It can read before the start of the line table
+and die from SIGSEGV. This can also happen with `0,$m0` or `0,$m1` when you are on the last line.
+
+Earlier versions of lean-vi raised the same signal. Since 1.0.3, lean-vi skips that mark.
+With text in the buffer it gives the usual message "Nonzero address required on this command".
+Your text stays as it was and you can still write it with `w`.
 
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
@@ -348,8 +362,9 @@ in.
   implemented (`SRC/scripts/gen_stubs.py --check`).
 
 A test covers the cases it runs and nothing else. Where the original, as measured, dies from a
-signal at a fixed point, lean-vi ends itself with the same signal, and these cases are tested like
-the others. The recorded cases leave out behaviour that the original's source or manuals describe
+signal at a fixed point, lean-vi ends itself with the same signal. Since 1.0.3 the one exception
+is a move from line 0 through the current line (`0,.m$`). The recorded cases leave out behaviour
+that the original's source or manuals describe
 but that its build does not include (69 of the 2,542 requirements of the evidence repository);
 inputs on which the original's result was found not to be stable from run to run, or on which it
 writes over memory it goes on using or runs on until it is stopped, where lean-vi is not claimed to
@@ -360,13 +375,13 @@ used for the initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, th
 of the corpus).
 No match of the screen or the cursor is claimed where the original reads past its table of screen
 lines, as it can with long lines in the window, for example after `30` Ctrl-D.
-Nor is a match claimed for a tag in another file (`-t tag`, `:tag`): the original puts the end
+Nor is a match claimed for a tag in another file (`-t tag`, `:tag`). There the original puts the end
 marker of the file's name three bytes behind the name, in a buffer it never cleared (UB-CMDSUB-7
-in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), so the name it opens ends in up to three stray bytes,
-different from run to run. It opens an empty buffer under that name, and `ex -s -t` then exits
-with status 1. lean-vi opens the named file at the tag. A review on 15 and 16 December 2026 saw
-this on Linux and macOS with the tags line `gamma<TAB>base.txt<TAB>/^gamma$/`: lean-vi 1.0.2
-opened `base.txt` at its third line.
+in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), so the name it uses ends in up to three stray bytes,
+different from run to run. lean-vi opens the named file at the tag. On 17 December 2026, with the
+tags line `gamma<TAB>base.txt<TAB>/^gamma$/`, lean-vi opened `base.txt` at its third line. In 12 runs
+the original never did: 10 ended with status 1, with an error or an empty buffer under a wrong name,
+and 2 died from a signal.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
 The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment

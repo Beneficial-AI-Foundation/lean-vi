@@ -72,10 +72,12 @@ What the tests leave out:
   cannot be reached in, the build of the original that lean-vi follows;
 * the *reference-fault domains*: inputs on which the original itself has undefined or unstable
   behaviour (it reads memory it never wrote, or crashes). They are documented one by one in the
-  evidence repository (`compat/discrepancies/`). The project's rules for them: where the original,
-  as measured, dies from a signal at a fixed point, lean-vi ends itself with the same signal after
-  the same effects; where the original reads stale memory whose contents the session itself has
-  fixed, lean-vi keeps the same bytes; these cases are recorded and compared like the others. Where
+  evidence repository (`compat/discrepancies/`). Where the original, as measured, dies from a
+  signal at a fixed point, lean-vi ends itself with the same signal after the same effects.
+  Since 1.0.3 the one exception is a move from line 0 through the current line (`0,.m$`,
+  UB-CMDSUB-1). There lean-vi gives an error and keeps the text. Where the original reads stale
+  memory whose contents the session itself has fixed, lean-vi keeps the same bytes.
+  These cases are recorded and compared like the others. Where
   the original's result was found not to be stable from run to run, and from the point on where the
   original writes over memory that it goes on using, no expected result was recorded, and lean-vi is
   not claimed to do what the original did (example: `exrecover` on a saved file that holds a line of
@@ -87,10 +89,10 @@ What the tests leave out:
   line `host 192.168.1.1 up`; the original had given no answer after 2 minutes when it was stopped,
   and lean-vi 1.0.1 gave the message at once and left the line as it was. On others, the register
   records, lean-vi gives the result that the original gives when it has enough time and memory;
-* a tag in another file (`-t tag`, `:tag`): the original names the file with up to three bytes of a
-  buffer it never cleared behind it (UB-CMDSUB-7 in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), different on
-  every run, opens an empty buffer under that name, and `ex -s -t` exits with status 1; lean-vi
-  opens the named file at the tag;
+* a tag in another file (`-t tag`, `:tag`): the original uses the file's name with up to three bytes
+  behind it from a buffer it never cleared (UB-CMDSUB-7 in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`),
+  different from run to run. In 12 runs of one example on 17 December 2026 it never opened the named
+  file: 10 ended with status 1 and 2 died from a signal. lean-vi opens the named file at the tag;
 * everything outside the one platform and build of the unchanged original used for the
   initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
 
@@ -133,7 +135,9 @@ eight functions of the notation itself, which moved.
 
 ## The changes of 1.0.3: what was measured
 
-**Version 1.0.3 changes how `ex -r` recovers text and how `vi` pages in visual mode.**
+**Four of the six deliberate differences date from 1.0.3.** They concern recovery, paging
+in visual mode, the version line and a move from line 0. The measurements below predate
+the changes to the version line and the move command.
 Only `exrecover` changed for recovery and only `ex` for paging. The hash of `expreserve`
 is the same as in 1.0.2. The recovery, paging and terminal closure tests ran on
 15 December 2026.

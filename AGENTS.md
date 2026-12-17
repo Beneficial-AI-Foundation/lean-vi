@@ -47,10 +47,10 @@ apply to every later change, whoever or whatever makes it.
 - **Merging specs or changing a spec statement needs the owner's approval.** Write the proposal
   (old statements, new statement, English) and do not merge without it.
 - **Proved versus tested.** That the editor behaves like the original Heirloom ex/vi is tested
-  against recorded cases, not proved. Never write that the equivalence is proved, and never write
-  that the editor does not crash: where the original, as measured, dies from a signal at a
-  fixed point, it ends itself with the same signal (and where the original's behaviour is not
-  stable from run to run, nothing is claimed).
+  against recorded cases, not proved. Never write that the equivalence is proved or that the
+  editor does not crash. Where the original, as measured, dies from a signal at a fixed point,
+  lean-vi ends itself with the same signal. The one exception is the move from line 0 described
+  below. Where the original's behaviour varies from run to run, nothing is claimed.
 - **A deliberate difference from the original (since 1.0.1).** Before it stores a line, or places a block of the
   line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
   large", where the original stores over other data in its temp file without a message (README,
@@ -76,7 +76,11 @@ apply to every later change, whoever or whatever makes it.
 - **The version (fifth difference, since 1.0.3).** `:version` prints the original's line followed
   by ` (lean-vi <release>)` (`leanviVersion` in `CODE/Vi/ExVersion.lean`), and `--version` prints
   the same line and exits 0, where the original calls it an illegal option.
-- **Keep all five**: do not make the editor follow the original there, and do not add other
+- **Moving from line 0 (sixth difference, since 1.0.3).** When a move starts at line 0 and
+  ends at the current line, the original can read before the line table and die from SIGSEGV
+  (UB-CMDSUB-1). In `move` in `CODE/Vi/ExCmdsub.lean`, skip `markpr` for that range. Let
+  `nonzero` give the usual error and leave the text unchanged.
+- **Keep all six.** Do not make the editor follow the original there. Do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof

@@ -445,27 +445,19 @@ forward_impl move1 := fun cflag addrt => do
         unddel.set (addrt : Int)
         squish
 
-/-- ex_cmdsub.c:386 `move` — the `move` and `copy`/`t` commands.
+/-- ex_cmdsub.c:386 `move` handles the `move` and `copy`/`t` commands.
 
-UB-CMDSUB-1: `markpr(addr2 == dot ? addr1 - 1 : addr2 + 1)` with
-`addr1 == zero` (`0,.m$`) reads the `line` in front of the line table
-(`fendcore[-1]`, the unmapped page below the program break); the frozen
-reference dies with SIGSEGV there.  D-008 class 1: the port dies the same
-way (`Sys.crash`; cases `MISC.FAULT.MOVE0.*`, REF-UB-A1-2). -/
+For a move from line 0 through the current line (`0,.m$`), the original
+can read `fendcore[-1]` in `markpr` and die from SIGSEGV (UB-CMDSUB-1,
+`MISC.FAULT.MOVE0.*`, REF-UB-A1-2). Lean-vi used to raise the same signal.
+Since 1.0.3 it skips that mark and lets `nonzero` reject the range. -/
 forward_impl move := do
   let mut iscopy := false
   if cget (← Command.get) 0 == 0x6d then
     setdot1
     let a1 ← addr1v
     let a2 ← addr2v
-    if a2 == (← dot.get) && a1 == (← zero.get) then
-      -- markpr(zero - 1) reads `fendcore[-1]` when its guard
-      -- `(inglobal == 0 || inopen) && which <= endcore` holds.  Before
-      -- init() zero is NULL and NULL - 1 compares above endcore: no read.
-      if !(← preinit.get) && ((← inglobal.get) == 0 || (← inopen.get) != 0)
-          && (-1 : Int) ≤ (← endcore.get) then
-        Sys.crash
-    else
+    if !(a2 == (← dot.get) && a1 == (← zero.get)) then
       markpr (if a2 == (← dot.get) then a1 - 1 else a2 + 1)
   else
     iscopy := true
