@@ -311,23 +311,25 @@ forward_impl printable := fun c => do
 /-! ### ex_subr.c -/
 
 /-- A C integer division by zero.  The frozen binary is killed by SIGFPE at
-that point (probed: `:set ai sw=0`, open a line below an indented one, `^D`
-in insert mode ends the reference with wait status "signal 8", nothing is
-cleaned up).  The port ends the same way: default disposition, the signal
-unblocked, raised on the own process. -/
+that point (wait status "signal 8", nothing is cleaned up).  The port ends the
+same way: default disposition, the signal unblocked, raised on the own process.
+Since 1.0.4 only `tabcol` uses it (`backtab` does not divide by 0 any more). -/
 private def divideByZero {α : Type} : ViM α := do
   -- D-008 class 1 (`Sys.crash`: the signal is unblocked in the calling
   -- thread before it is raised, so it cannot stay pending while another
-  -- runtime thread blocks it; MISC.SW.CTRLD.ZERO)
+  -- runtime thread blocks it)
   discard <| (Sys.crash Sys.SIGFPE : IO Unit)
   throw (Unwind.exit 136)
 
 /-! ex_subr.c:106 `backtab(i)`.  `value(SHIFTWIDTH) == 0` (`:set sw=0`) makes
-`i % value(SHIFTWIDTH)` a division by zero: see `divideByZero`. -/
+`i % value(SHIFTWIDTH)` a division by zero: the original is killed by SIGFPE
+(probed: `:set ai sw=0`, open a line below an indented one, `^D` in insert
+mode).  Since 1.0.4 a deliberate difference: with a width of 0 the column
+stays as it is. -/
 forward_impl backtab := fun i => do
   let sw ← value SHIFTWIDTH
   if sw == 0 then
-    divideByZero
+    return if i < 0 then 0 else i
   let mut j := Int.tmod i sw
   if j == 0 then
     j := sw

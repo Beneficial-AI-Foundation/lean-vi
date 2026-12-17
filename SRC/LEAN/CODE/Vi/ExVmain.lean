@@ -350,6 +350,10 @@ private def vmRepeat (cnt : Int) : ViM VmRes := do
   vglobp.set (some (CellPtr.ofCells (← lastcmd.get)))
   return .reread (← lastcnt.get)
 
+/-- `cnt + lines` for a scroll, at most the largest C `int` (the original's sum wraps). -/
+private def addCount (cnt lines : Int) : Int :=
+  min (cnt + lines) 2147483647
+
 /-- ex_vmain.c:391-460 `case CTRL('u'):`, `CTRL('d')`, `CTRL('e')`,
 `CTRL('y')` of `vmain` — the scrolls.
 
@@ -358,7 +362,12 @@ private def vmRepeat (cnt : Int) : ViM VmRes := do
   logical lines).
 * ^D  Scroll down.  Like scroll up.
 * ^E  Glitch the screen down (one) line.  Cursor left on same line in file.
-* ^Y  Like ^E but up. -/
+* ^Y  Like ^E but up.
+
+Since 1.0.4 a deliberate difference: the count plus the lines on the screen stops at
+the largest `int` (`addCount`).  In the original a count near 2147483647 wraps to a
+negative number, the scroll runs off the line table and the editor dies from SIGSEGV
+(GENREG.CNT.V.CTRLD.MAX, .CTRLU.MAX). -/
 private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
   let mut cnt := cnt0
   let mut ind : Int := 0
@@ -368,7 +377,7 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     cnt ← vSCROLL.get
     if (← state.get) == VISUAL then
       ind ← vcline.get
-      cnt := cint32 (cnt + ind)
+      cnt := addCount cnt ind
     else
       ind := 0
     vmoving.set false
@@ -381,7 +390,7 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     cnt ← vSCROLL.get
     if (← state.get) == VISUAL then
       ind := (← vcnt.get) - (← vcline.get) - 1
-      cnt := cint32 (cnt + ind)
+      cnt := addCount cnt ind
     else
       ind := 0
     vmoving.set false
@@ -396,7 +405,7 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     -- Bottom line of file already on screen
     if (← lineDOL) - (← lineDOT) <= (← vcnt.get) - 1 - (← vcline.get) then
       return .fonfon
-    ind := cint32 ((← vcnt.get) - (← vcline.get) - 1 + cnt)    -- `int`: wraps
+    ind := addCount cnt ((← vcnt.get) - (← vcline.get) - 1)
     vdown ind ind true
     vnline (← cursor.get)
     return .cont
@@ -407,7 +416,7 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     cnt := 1
   if (← lineDOT) - 1 <= (← vcline.get) then    -- line 1 already there
     return .fonfon
-  ind := cint32 ((← vcline.get) + cnt)    -- `int`: wraps
+  ind := addCount cnt (← vcline.get)
   vup ind ind true
   vnline (← cursor.get)
   return .cont
@@ -460,11 +469,12 @@ private def vmPageFwd (cnt : Int) : ViM VmRes := do
     -- `dot` there first would leave the old line in `linebuf` as that line's text.
     if addr > (← dol.get) || (addr == (← dol.get) && (← state.get) == VISUAL) then
       return .fonfon
-    -- A wrapped negative product puts `dot` below the line table; `vzop`
-    -- reaches `vcontext`'s `getline(*addr)` without output in between:
-    -- SIGSEGV there (D-008 class 1, GENREG.CNT.V.CTRLF.W1).
+    -- A wrapped negative product puts `dot` below the line table; in the
+    -- original `vzop` reaches `vcontext`'s `getline(*addr)` and dies from
+    -- SIGSEGV (GENREG.CNT.V.CTRLF.W1).  Since 1.0.4 a deliberate difference:
+    -- beep, as for every count that goes past the last line.
     if addr < 0 then
-      Sys.crash
+      return .fonfon
     dot.set addr.toNat
     vcline.set 0
     vcnt.set 0
@@ -502,7 +512,10 @@ private def vmPageBack (cnt : Int) : ViM VmRes := do
     -- visual mode `vzop` beeps and returns when `dot` is line 1, as in `vmPageFwd`.
     let lowN : Nat ← if (← state.get) == VISUAL then one.get else zero.get
     let low : Int := lowN
-    if addr <= low then
+    -- Since 1.0.4 a deliberate difference: a wrapped product puts `addr` behind
+    -- the last line, where the original reads outside its line table and can die
+    -- from SIGSEGV.  Beep, as for every count that goes past the first line.
+    if addr <= low || addr > (← dol.get) then
       return .fonfon
     vcline.set 0
     vcnt.set 0

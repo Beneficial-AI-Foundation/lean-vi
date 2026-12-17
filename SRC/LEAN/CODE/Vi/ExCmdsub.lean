@@ -1325,13 +1325,34 @@ private def mapFrame (lhsb : ByteArray) (rhsb : Option ByteArray) : ByteArray ×
       hit := true
   return (f, hit || f.get! 216 != 0)
 
-/-- LIM-EX-011: `__stack_chk_fail` as `mapcmd` returns with a changed canary:
-glibc writes its message to standard error and the process dies from SIGABRT
+/-- `__stack_chk_fail` as `cmdmac` returns with a changed canary: glibc writes its message to standard error and the process dies from SIGABRT
 (D-008 class 1). -/
 private def stackSmash : ViM Unit := do
   let msg := b!"*** stack smashing detected ***: terminated\n"
   discard <| Sys.write 2 msg 0 msg.size.toUSize
   Sys.crash Sys.SIGABRT
+
+/-- `addmac` as `mapcmd` calls it.  `tooLong`: the texts went past the buffers of
+the original so far that it aborts as `mapcmd` returns (LIM-EX-011).  The errors of
+`addmac` come first, as in the original; then, instead of the abort, the mappings
+are put back and the command fails. -/
+private def addmacChecked (src dest dname : Option ByteArray) (mp : MapSel)
+    (tooLong : Bool) : ViM Unit := do
+  if !tooLong then
+    addmac src dest dname mp
+    return
+  let arrows0 ← arrows.get
+  let immacs0 ← immacs.get
+  let abbrevs0 ← abbrevs.get
+  let msnext0 ← msnext.get
+  let imsnext0 ← imsnext.get
+  addmac src dest dname mp
+  arrows.set arrows0
+  immacs.set immacs0
+  abbrevs.set abbrevs0
+  msnext.set msnext0
+  imsnext.set imsnext0
+  error (b!"Too much macro text")
 
 /-- ex_cmdsub.c:1212 `mapcmd` — map command: `map src dest`.
 
@@ -1340,10 +1361,12 @@ bounds check.  The port models the frozen binary's frame (`mapFrame`): `rhs`
 lies 112 bytes after `lhs` and the stack-protector canary 104 bytes after
 `rhs` (its first byte is NUL).  So an `lhs` of up to 111 and an `rhs` of up
 to 104 characters work, an `lhs` of 112.. characters is continued by the
-`rhs` text, and when the stores changed the canary the editor aborts as
-`mapcmd` returns normally (`stackSmash`; an `error()` before the return
-unwinds without the check, RV12.L.LX011.*).  Stores beyond the frame on an
-error path are outside the recorded domain (REF-UB-RV12-2).
+`rhs` text, and when the stores changed the canary the original aborts as
+`mapcmd` returns normally (an `error()` before the return unwinds without the
+check, RV12.L.LX011.*).  Since 1.0.4 a deliberate difference: where the original
+aborts, the port gives "Too much macro text", and the tables of mappings stay as
+they were before the command.  Stores beyond the frame on an error path are
+outside the recorded domain (REF-UB-RV12-2).
 
 A character is stored as a C `char` (`*p++ = c`), so an `EOF` read after
 `^V` becomes the byte 0377. -/
@@ -1393,9 +1416,7 @@ forward_impl mapcmd := fun un ab => do
         if un then
           newline
           let (f, smashed) := mapFrame lhsb none
-          addmac (some (cstrFrom f 0)) none none mp
-          if smashed then
-            stackSmash
+          addmacChecked (some (cstrFrom f 0)) none none mp smashed
           return
         else
           error (b!"Missing rhs")
@@ -1438,9 +1459,7 @@ forward_impl mapcmd := fun un ab => do
   if mp != .arrows && lhs.size > rhs.size && 112 + rhs.size ≥ lhs.size then
     if cstrFrom frame (112 + rhs.size - lhs.size) == lhs then
       error (b!"No tail recursion")
-  addmac (some lhs) (some rhs) (some dname) mp
-  if smashed then
-    stackSmash
+  addmacChecked (some lhs) (some rhs) (some dname) mp smashed
 
 /-- ex_cmdsub.c:1306 `intmac` (static) — create the integer version of a
 macro string, for processing in visual mode.  `imapspace` cannot overflow

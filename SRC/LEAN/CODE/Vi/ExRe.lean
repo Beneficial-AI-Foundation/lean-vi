@@ -62,8 +62,9 @@ Undefined behaviour of the reference (ids for `docs/DECISIONS.md`)
 
 * UB-RE-1 `ex_re.c:1043,1049` — `\/`, `\?`, `\&` before the first search /
   substitute dereference the null `scanre.Patbuf` / `subre.Patbuf` (the
-  reference dies with SIGSEGV).  Port (D-008 class 1): `Sys.crash` at that
-  point (cases `MISC.FAULT.NULLRE.*`).
+  reference dies with SIGSEGV).  Since 1.0.4 a deliberate difference: the
+  port gives the message of an empty pattern there (cases
+  `MISC.FAULT.NULLRE.*`).
 * UB-RE-2 `ex_re.c:1274` — `regexec(re.Expbuf, …)` with a null `Expbuf`
   (reachable through `:~`, `:&r` after a failed `regcomp` or recompilation
   followed by a `~` error inside `compile`; SIGSEGV in the reference).
@@ -1124,17 +1125,15 @@ forward_impl compile := fun eof oknl => do
   let mut mb := mb0
   if eof == ch '\\' then
     if c == ch '/' || c == ch '?' then
-      -- UB-RE-1 (D-008 class 1): `scanre.Patbuf[0]` with a null `Patbuf`
-      -- (no scanning pattern stored yet) - the reference dies from SIGSEGV.
-      if (← scanre.get).Patbuf.isNone then
-        Sys.crash
+      -- UB-RE-1: `scanre.Patbuf[0]` with a null `Patbuf` (no scanning pattern
+      -- stored yet) - the reference dies from SIGSEGV.  Since 1.0.4 a
+      -- deliberate difference: the message of an empty pattern, as here for
+      -- `none` (`patNonEmpty`); the same for `\&` below.
       if !(← patNonEmpty (← scanre.get).Patbuf) then
         error (b!"No previous scan re|No previous scanning regular expression")
       resre .scanre
       return c
     else if c == ch '&' then
-      if (← subre.get).Patbuf.isNone then
-        Sys.crash
       if !(← patNonEmpty (← subre.get).Patbuf) then
         error (b!"No previous substitute re|No previous substitute regular expression")
       resre .subre

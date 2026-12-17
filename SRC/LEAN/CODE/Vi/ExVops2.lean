@@ -522,7 +522,10 @@ private def vglBtrp (st : Vgl) : ViM VglOut := do
     if cp != st.gcursor then
       /- BUG: Don't hack ^T except right after initial white space. -/
       return .cont st
-    let iw ← backtab (c + (← value SHIFTWIDTH) + 1)
+    let sw ← value SHIFTWIDTH
+    -- `sw=0`: the original divides by 0 in `backtab`; since 1.0.4 a deliberate
+    -- difference: the indent stays.
+    let iw ← if sw == 0 then pure c else backtab (c + sw + 1)
     let ncp ← genindent iw
     ogcursor.set ncp
     return .cont (← vglBackup { st with iwhite := iw } ncp)
