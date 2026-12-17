@@ -350,6 +350,13 @@ used for the initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, th
 of the corpus).
 No match of the screen or the cursor is claimed where the original reads past its table of screen
 lines, as it can with long lines in the window, for example after `30` Ctrl-D.
+Nor is a match claimed for a tag in another file (`-t tag`, `:tag`): the original puts the end
+marker of the file's name three bytes behind the name, in a buffer it never cleared (UB-CMDSUB-7
+in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), so the name it opens ends in up to three stray bytes,
+different from run to run. It opens an empty buffer under that name, and `ex -s -t` then exits
+with status 1. lean-vi opens the named file at the tag. A review on 15 and 16 December 2026 saw
+this on Linux and macOS with the tags line `gamma<TAB>base.txt<TAB>/^gamma$/`: lean-vi 1.0.2
+opened `base.txt` at its third line.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
 The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment
@@ -410,7 +417,9 @@ The installation paths are fixed and compiled into the programs:
 `/var/preserve` is where the editor puts a recovery copy of your text when a hangup or termination
 signal ends it while the buffer has changes that were not written (`vi -r` lists the copies, `vi -r
 file` recovers one; text that had no file name is listed as `LOST`). The package brings the
-original's manual pages (`man -M /opt/lean-vi/share/man vi`). At run time the editor needs glibc,
+original's manual pages (`man -M /opt/lean-vi/share/man vi`). At run time the editor needs glibc
+(2.17 or later: the newest glibc symbol version the three programs use, by `objdump -T`, which
+`SRC/packaging/linux/checks.sh` checks; a floor read off the programs, not a tested minimum),
 `libtinfo.so.6` (ncurses) with a terminfo database, and `/bin/sh` for shell commands. It needs no
 network, no account and no Lean. On macOS it needs nothing that the system does not bring.
 

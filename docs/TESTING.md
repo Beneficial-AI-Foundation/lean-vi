@@ -87,6 +87,10 @@ What the tests leave out:
   line `host 192.168.1.1 up`; the original had given no answer after 2 minutes when it was stopped,
   and lean-vi 1.0.1 gave the message at once and left the line as it was. On others, the register
   records, lean-vi gives the result that the original gives when it has enough time and memory;
+* a tag in another file (`-t tag`, `:tag`): the original names the file with up to three bytes of a
+  buffer it never cleared behind it (UB-CMDSUB-7 in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), different on
+  every run, opens an empty buffer under that name, and `ex -s -t` exits with status 1; lean-vi
+  opens the named file at the tag;
 * everything outside the one platform and build of the unchanged original used for the
   initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
 
