@@ -49,7 +49,9 @@ Compiled-in paths:
     preserve directory  /var/preserve
     temporary files     /var/tmp (the 'directory' option default)
 
-Runtime dependencies: glibc (x86-64, >= 2.27) and libtinfo.so.6 (ncurses).
+Runtime dependencies: glibc (x86-64, >= 2.17) and libtinfo.so.6 (ncurses).
+(2.17 is the newest glibc symbol version the three programs use: a floor
+read off the programs, not a tested minimum.)
 The package does not contain or use the C reference editor.
 
 Recovery files have the reference's format.  That a buffer preserved by

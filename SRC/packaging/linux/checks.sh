@@ -26,6 +26,8 @@
 # 6. No sorry: Lean reports a sorry as the warning "declaration uses `sorry`", and Lake repeats
 #    the warnings of modules that are built already, so one more build (SRC/scripts/build.sh) of
 #    the default targets and of the three programs lists every sorry in what the release ships.
+# 7. One glibc minimum (Linux only, after the build of step 6): the packaged README and README.md
+#    name the newest glibc symbol version the three built executables use (objdump -T, binutils).
 #
 # This script only reads the tree and the build; it changes nothing that goes into the
 # archive.
@@ -169,3 +171,45 @@ if grep -E 'declaration uses .?sorry' "$slog"; then
 fi
 rm -f "$slog"
 echo "ok: no sorry in the default targets and the three programs"
+
+# 7. One glibc minimum, Linux only (the macOS recipe runs this script too, and its programs have
+#    no glibc symbols).  It reads the executables, so it comes after the build above.
+if [ "$(uname -s)" = Linux ]; then
+	echo "== glibc"
+python3 - "$root" <<'PY'
+import re, shutil, subprocess, sys
+root = sys.argv[1]
+if shutil.which("objdump") is None:
+    print("FAILED: objdump (binutils) is not on PATH")
+    sys.exit(1)
+def version(v):
+    return tuple(int(x) for x in v.split("."))
+need = None
+for exe in ("ex", "exrecover", "expreserve"):
+    path = f"{root}/SRC/LEAN/.lake/build/bin/{exe}"
+    out = subprocess.run(["objdump", "-T", path], capture_output=True, text=True)
+    if out.returncode != 0:
+        print(f"FAILED: objdump -T {exe}: {out.stderr.strip()}")
+        sys.exit(1)
+    for v in re.findall(r"GLIBC_([0-9]+(?:\.[0-9]+)+)", out.stdout):
+        if need is None or version(v) > version(need):
+            need = v
+if need is None:
+    print("FAILED: objdump -T shows no GLIBC_ symbol version in the three programs")
+    sys.exit(1)
+problems = []
+pkg = re.search(r"glibc \(x86-64, >= ([0-9.]+)\)", open(f"{root}/SRC/packaging/files/README", encoding="utf-8").read())
+if not pkg or pkg.group(1) != need:
+    problems.append(f"SRC/packaging/files/README names glibc {pkg.group(1) if pkg else None}, the programs need {need}")
+top = re.search(r"needs glibc\s+\(([0-9.]+) or later", open(f"{root}/README.md", encoding="utf-8").read())
+if not top or top.group(1) != need:
+    problems.append(f"README.md names glibc {top.group(1) if top else None}, the programs need {need}")
+for p in problems:
+    print("FAILED:", p)
+if problems:
+    sys.exit(1)
+print(f"ok: the programs need glibc {need} or later, as both READMEs say")
+PY
+else
+	echo "== glibc: not checked (not Linux)"
+fi
