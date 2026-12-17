@@ -12,12 +12,16 @@ repository (not shared yet) holds a comparison harness, a corpus of recorded cas
 original does: screen contents, output, files, exit status, terminal state), a second corpus
 written without looking at the implementation, generated command sequences, a mutation measure
 of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) was written for
-version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.3; the results
+version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.4; the results
 of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.json`,
 `reports/evidence/heldout-final-20261213T221843Z.summary.json` and
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
+* On 17 December 2026, lean-vi 1.0.4 passed 44,652 of 44,679 recorded cases
+  and all 2,357 in the second set across two runs. The other 27 expect a crash.
+  With a save and quit added, lean-vi and the changed C editor agreed in all 27.
+  See [the two runs and further comparisons](#recorded-cases-on-17-december-2026).
 * version 1.0.3 passed 44,667 of 44,679 recorded cases and all 2,357 cases of the second
   corpus. The section on 1.0.3 below accounts for the other 12 and names the cases that were
   compared with a changed original;
@@ -74,8 +78,8 @@ What the tests leave out:
   behaviour (it reads memory it never wrote, or crashes). They are documented one by one in the
   evidence repository (`compat/discrepancies/`). Where the original, as measured, dies from a
   signal at a fixed point, lean-vi ends itself with the same signal after the same effects.
-  Since 1.0.3 the one exception is a move from line 0 through the current line (`0,.m$`,
-  UB-CMDSUB-1). There lean-vi gives an error and keeps the text. Where the original reads stale
+  The exceptions are the move from line 0 through the current line (`0,.m$`, UB-CMDSUB-1)
+  and the four cases described under 1.0.4 below. Where the original reads stale
   memory whose contents the session itself has fixed, lean-vi keeps the same bytes.
   These cases are recorded and compared like the others. Where
   the original's result was found not to be stable from run to run, and from the point on where the
@@ -101,7 +105,21 @@ What the tests leave out:
 No function of the editor is a stub: all 471 functions declared for the editing engine are
 implemented (`SRC/scripts/gen_stubs.py --check`).
 
-**Which build the tests cover.** The 1.0.3 archive was built by this repository's recipe
+**Which build the tests cover.**
+
+On 17 December 2026 we built 1.0.4 twice in Debian 12 on one Ubuntu 24.04 machine.
+Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
+identical byte for byte. The results for 1.0.4 apply to a download only
+if the SHA-256 values of all three programs match this table.
+
+| 1.0.4 file | sha256 |
+|---|---|
+| `bin/ex` | `4d56f9f4fbaf79146a1cb086bba579b34f214ec65889a1e09af351af16ca59c0` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `ea32753c875f6484409ea62a6f0494024def7672b99d46c6d8376bd1d0a1b20d` |
+
+The 1.0.3 archive was built by this repository's recipe
 in the same Debian 12 environment as 1.0.2. The tests on the final build cover a download
 only if all three executables have the SHA-256 values below. The archive hash also depends
 on `SOURCE_DATE_EPOCH=1796742526`.
@@ -135,9 +153,138 @@ were compared before and after the move: outside these two modules they are iden
 start-up lines, and in these two the machine code of every function is identical except for the
 eight functions of the notation itself, which moved.
 
+## The changes of 1.0.4: what was measured
+
+**Four of the ten deliberate differences date from 1.0.4.**
+
+**Reusing a pattern.**
+
+If you use `\/` or `\?` as a pattern before your first search, or `\&` before your
+first substitution, the original crashes and you lose your unsaved changes.
+lean-vi reports which pattern is missing. For `\/` and `\?` it says "No previous
+scanning regular expression" ("No previous scan re" in terse mode). For `\&` it
+says "No previous substitute regular expression" ("No previous substitute re" in
+terse mode).
+
+**A shift width of zero.**
+
+If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of an
+automatic indent, the original crashes and you lose your unsaved changes. lean-vi
+leaves the indent alone for both Ctrl-D and Ctrl-T.
+
+**Long mappings and abbreviations.**
+
+If you give `:map` or `:ab` too much text on the right side, the original crashes
+and you lose your unsaved changes. lean-vi says "Too much macro text" and stores
+no new mapping or abbreviation. In the terminal tests the original accepted 104
+characters on the right of `:map` and crashed with 105.
+
+**Scrolling and paging with large counts.**
+
+If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of 100
+lines, the original crashes and you lose your unsaved changes. The same happens
+with `100000000` before Ctrl-F or Ctrl-B. lean-vi scrolls as far as it can or
+beeps and stays on the current line.
+
+### Terminal tests on 17 December 2026
+
+On one Ubuntu 24.04 machine, lean-vi 1.0.4 and the C editor with the same
+changes each saved the text and exited normally in all 19 cases. The original
+saved it in 8 and crashed before saving in 11.
+
+* Four crashes involved missing patterns. After a search, `:s\/X/` worked.
+* With automatic indentation and a shift width of zero, the original crashed
+  on Ctrl-D and in the test with Ctrl-T followed by Ctrl-D.
+* It crashed with 105 or 120 characters on the right of `:map` and 120 on the
+  right of `:ab`. It saved with 104 on the right of `:map`, 120 on the left
+  of `:map` and 250 on the left of `:unmap`.
+* With a count of 2147483647 it crashed on Ctrl-D and Ctrl-U but saved on
+  Ctrl-F and Ctrl-B. With 1000000 it saved on both Ctrl-D and Ctrl-U.
+
+A separate test tried 7 counts for each of 38 keys in a file of 100 lines.
+Neither lean-vi nor the changed C editor quit or hung in any of the 266 trials
+per editor. This test did not compare the resulting text or screen.
+
+### Recorded cases on 17 December 2026
+
+The first run used the original results, including changes through 1.0.3
+where lean-vi differs on purpose. Only failures ran again.
+
+| Set | First run | Passed on retry | Passed across both runs | Failed twice |
+|---|---:|---:|---:|---:|
+| Recorded | 44,590 of 44,679 | 62 of 89 | 44,652 of 44,679 | 27 |
+| Second | 2,351 of 2,357 | 6 of 6 | 2,357 of 2,357 | 0 |
+
+The C editor with the 1.0.4 changes supplied 63 new expected results (D-080).
+All 63 passed on the second run. In the first set, 29 showed the new version
+line, 21 used a missing pattern and 7 had long mappings or abbreviations.
+In the second set, 4 showed the version line and 2 had a long mapping or
+abbreviation.
+
+Five block device cases failed because the small test disk they need was
+still detached after a server restart. It was attached during the first run.
+All five passed on the second run with the old expected results.
+
+**The other 27 cases cannot pass as recorded.** They wait for the editor to
+exit where the original crashed. Versions 1.0.0 through 1.0.3 of lean-vi
+also crashed in these four situations. The recorded cases with those crashes
+passed on 1.0.3. In 1.0.4 the editor keeps running, so all 27 failed twice.
+
+We ran each case again on lean-vi and the changed C editor. We left insert
+mode if needed, saved under another name and quit. Both editors saved the
+text and exited normally in all 27 cases. They agreed on everything the
+harness compares (screen, files, output, exit status and terminal state).
+
+* Mappings and abbreviations (1)
+  - `RV12.L.LX011.RHS-105-TTY`
+* Missing pattern (5)
+  - `MISC.FAULT.NULLRE.EXTTY`
+  - `MISC.FAULT.NULLRE.OPEN`
+  - `MISC.FAULT.NULLRE.VI`
+  - `MISC.FAULT.NULLRE.VI.AMP`
+  - `MISC.FAULT.NULLRE.VI.EDITED`
+* Scrolling and paging (20)
+  - `FIX19.LONG.CB.N`
+  - `FIX19.LONG.CD.MAX`
+  - `FIX19.LONG.CE.2147483626`
+  - `FIX19.LONG.CE.MAX`
+  - `FIX19.LONG.CF.N`
+  - `FIX19.LONG.CU.MAX`
+  - `FIX19.LONG.CY.2147483638`
+  - `FIX19.LONG.CY.MAX`
+  - `FIX19.LONG.MIDCE.MAX`
+  - `FIX19.LONG.MIDCY.MAX`
+  - `FIX19.LVMIN.LONG.CE.MAX`
+  - `FIX19.LVMIN.LONG.MIDCY.MAX`
+  - `FIX19.V.CD.MAX`
+  - `FIX19.V.CF.N`
+  - `FIX19.V.CU.MAX`
+  - `FIX19.VT100.LONG.CE.MAX`
+  - `FIX19.VT100.LONG.MIDCY.MAX`
+  - `GENREG.CNT.V.CTRLD.MAX`
+  - `GENREG.CNT.V.CTRLF.W1`
+  - `GENREG.CNT.V.CTRLU.MAX`
+* Zero shift width (1)
+  - `MISC.SW.CTRLD.ZERO`
+
+### 427 more comparisons on 17 December 2026
+
+On the same machine with the same builds, we compared lean-vi, the changed
+C editor and the unchanged original. We compared the screen, files, output,
+exit status and terminal state.
+
+| Tests | Inputs | Original crashed |
+|---:|---|---:|
+| 330 | Counts from 2 to 4,294,967,290 before Ctrl-D, Ctrl-U, Ctrl-E, Ctrl-Y, Ctrl-F and Ctrl-B in files of 5 and 100 lines | 25 |
+| 55 | `:map`, `:map!`, `:ab`, `:unmap` and `:unab` with texts of 1 to 300 characters | 12 |
+| 42 | Ctrl-D and Ctrl-T with shift widths of 0, 3 and 8 | 10 |
+
+lean-vi agreed with the changed C editor in all 427 tests. The original
+crashed in 47. In the other 380, all three editors agreed.
+
 ## The changes of 1.0.3: what was measured
 
-**Four of the six deliberate differences date from 1.0.3.** They concern recovery, paging
+**Four of the ten deliberate differences date from 1.0.3.** They concern recovery, paging
 in visual mode, the version line and a move from line 0. The version line and the move were
 changed last. Except where a date of 17 December is given, the measurements below are from the
 build before that (`bin/ex` SHA-256

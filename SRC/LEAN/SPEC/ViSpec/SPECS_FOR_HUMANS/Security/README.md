@@ -20,10 +20,12 @@ theorem.
   step. Programs the user starts from the editor can do anything.
 - Open: *Malformed input cannot make the editor misbehave.* Not proved. The editor follows the
   original also where the original misbehaves: where the original, as measured, dies from a
-  signal at a fixed point, it ends itself with the same signal, and where the original's
+  signal at a fixed point, it usually ends itself with the same signal, and where the original's
   behaviour is undefined and not stable from run to run, nothing is claimed about what it
   does. The documented cases are the reference-fault domains of the evidence repository
   (`compat/discrepancies/`).
+  The five exceptions are the move from line 0 through the current line and the four
+  cases added in 1.0.4. See "Deliberate differences from the original" in the root README.
 - Open: *Whether damaged recovery files are detected or refused.* The whole-header round trip
   (Correctness, "Recovery file") requires well-formed contents. Individual fields have weaker
   conditions.

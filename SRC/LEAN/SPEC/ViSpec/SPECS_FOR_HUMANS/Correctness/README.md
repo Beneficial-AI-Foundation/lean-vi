@@ -62,9 +62,8 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
 ## What is not proved (open obligations)
 
 - Tests check **whether lean-vi behaves like the original Heirloom ex/vi**. No theorem
-  states it. There are six deliberate differences, one since 1.0.1, one since 1.0.2 and
-  four since 1.0.3. The four concern recovery, paging, the version line and a move from
-  line 0. For that move, lean-vi gives an error where the original can die from SIGSEGV.
+  states it. There are ten deliberate differences, one since 1.0.1, one since 1.0.2
+  and four each since 1.0.3 and 1.0.4.
   See "Deliberate differences from the original" in the root README.
   The differential test campaign of the evidence
   repository (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)

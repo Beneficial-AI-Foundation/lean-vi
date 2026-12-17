@@ -19,12 +19,14 @@ looked at it. Until 14 December 2026 that part was a spec of its own
 ## Open obligations (wanted, not proved)
 
 - Open: *The editor never crashes.* Not proved, and not true: where the original Heirloom ex/vi,
-  as measured, dies from a signal at a fixed point, lean-vi ends itself with the same signal
+  as measured, dies from a signal at a fixed point, lean-vi usually ends itself with the same signal
   (the reference-fault domains documented in the evidence repository, `compat/discrepancies/`;
   where the original's behaviour is undefined and not stable from run to run, lean-vi is not
   claimed to do what the original did). Reading the line table out of range prints a panic
   message and goes on with 0 (`Vi.LineTab.get!`), where the original reads memory outside its
   table.
+  The five exceptions are the move from line 0 through the current line and the four
+  cases added in 1.0.4. See "Deliberate differences from the original" in the root README.
 - Open: *The editor never asks for more memory than is available.* Not provable in Lean's
   logic, which does not see memory allocation.
 - Open: *The editor never hangs.* Not proved. 51 functions of the editor are `partial` (loops

@@ -49,8 +49,10 @@ apply to every later change, whoever or whatever makes it.
 - **Proved versus tested.** That the editor behaves like the original Heirloom ex/vi is tested
   against recorded cases, not proved. Never write that the equivalence is proved or that the
   editor does not crash. Where the original, as measured, dies from a signal at a fixed point,
-  lean-vi ends itself with the same signal. The one exception is the move from line 0 described
-  below. Where the original's behaviour varies from run to run, nothing is claimed.
+  lean-vi ends itself with the same signal.
+  The five exceptions are the move from line 0 through the current line
+  and the four cases described under 1.0.4 below.
+  Where the original's behaviour varies from run to run, nothing is claimed.
 - **A deliberate difference from the original (since 1.0.1).** Before it stores a line, or places a block of the
   line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
   large", where the original stores over other data in its temp file without a message (README,
@@ -80,7 +82,36 @@ apply to every later change, whoever or whatever makes it.
   ends at the current line, the original can read before the line table and die from SIGSEGV
   (UB-CMDSUB-1). In `move` in `CODE/Vi/ExCmdsub.lean`, skip `markpr` for that range. Let
   `nonzero` give the usual error and leave the text unchanged.
-- **Keep all six.** Do not make the editor follow the original there. Do not add other
+- **Reusing a pattern (seventh difference, since 1.0.4).**
+  If you use `\/` or `\?` as a pattern before your first search, or `\&` before
+  your first substitution, the original crashes and you lose your unsaved changes.
+  lean-vi reports which pattern is missing. For `\/` and `\?` it says "No previous
+  scanning regular expression" ("No previous scan re" in terse mode). For `\&` it
+  says "No previous substitute regular expression" ("No previous substitute re" in
+  terse mode).
+  See `compile` in `CODE/Vi/ExRe.lean`.
+- **A shift width of zero (eighth difference, since 1.0.4).**
+  If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of
+  an automatic indent, the original crashes and you lose your unsaved changes.
+  lean-vi leaves the indent alone for both Ctrl-D and Ctrl-T.
+  See `backtab` in `CODE/Vi/ExSubr.lean` and the Ctrl-T case in
+  `CODE/Vi/ExVops2.lean`.
+- **Long mappings and abbreviations (ninth difference, since 1.0.4).**
+  If you give `:map` or `:ab` too much text on the right side, the original
+  crashes and you lose your unsaved changes. lean-vi says "Too much macro text"
+  and stores no new mapping or abbreviation. In the terminal tests the original
+  accepted 104 characters on the right of `:map` and crashed with 105.
+  See `addmacChecked` and `mapcmd` in `CODE/Vi/ExCmdsub.lean`.
+- **Scrolling and paging with large counts (tenth difference, since 1.0.4).**
+  If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of
+  100 lines, the original crashes and you lose your unsaved changes. The same
+  happens with `100000000` before Ctrl-F or Ctrl-B. lean-vi scrolls as far as it
+  can or beeps and stays on the current line.
+  See `addCount`, `vmScroll`, `vmPageFwd` and `vmPageBack` in
+  `CODE/Vi/ExVmain.lean`.
+- In other cases, such as a register macro that is too long, lean-vi still ends
+  as the original does.
+- **Keep all ten.** Do not make the editor follow the original there. Do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
