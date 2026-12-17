@@ -91,9 +91,9 @@ apply to every later change, whoever or whatever makes it.
   terse mode).
   See `compile` in `CODE/Vi/ExRe.lean`.
 - **A shift width of zero (eighth difference, since 1.0.4).**
-  If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of
-  an automatic indent, the original crashes and you lose your unsaved changes.
-  lean-vi leaves the indent alone for both Ctrl-D and Ctrl-T.
+  If you enter `:set ai sw=0` and press Ctrl-D or Ctrl-T while inserting text at
+  the end of an automatic indent, the original crashes and you lose your unsaved
+  changes. lean-vi leaves the indent alone for both Ctrl-D and Ctrl-T.
   See `backtab` in `CODE/Vi/ExSubr.lean` and the Ctrl-T case in
   `CODE/Vi/ExVops2.lean`.
 - **Long mappings and abbreviations (ninth difference, since 1.0.4).**
@@ -104,8 +104,9 @@ apply to every later change, whoever or whatever makes it.
   See `addmacChecked` and `mapcmd` in `CODE/Vi/ExCmdsub.lean`.
 - **Scrolling and paging with large counts (tenth difference, since 1.0.4).**
   If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of
-  100 lines, the original crashes and you lose your unsaved changes. The same
-  happens with `100000000` before Ctrl-F or Ctrl-B. lean-vi scrolls as far as it
+  100 lines, the original can crash. It can also crash with `100000000` before
+  Ctrl-F or Ctrl-B. This depends on the count and where the cursor is. If the
+  editor crashes, you lose your unsaved changes. lean-vi scrolls as far as it
   can or beeps and stays on the current line.
   See `addCount`, `vmScroll`, `vmPageFwd` and `vmPageBack` in
   `CODE/Vi/ExVmain.lean`.

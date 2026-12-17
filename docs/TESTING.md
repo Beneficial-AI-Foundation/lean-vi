@@ -19,9 +19,10 @@ of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T20443
 repository on another machine, and their records are not in it yet. The results:
 
 * On 17 December 2026, lean-vi 1.0.4 passed 44,652 of 44,679 recorded cases
-  and all 2,357 in the second set across two runs. The other 27 expect a crash.
+  and all 2,357 in the second set after accounting for the 63 deliberate differences
+  and attaching the test disk. The other 27 expect a crash.
   With a save and quit added, lean-vi and the changed C editor agreed in all 27.
-  See [the two runs and further comparisons](#recorded-cases-on-17-december-2026).
+  See [the recorded cases and further comparisons](#recorded-cases-on-17-december-2026).
 * version 1.0.3 passed 44,667 of 44,679 recorded cases and all 2,357 cases of the second
   corpus. The section on 1.0.3 below accounts for the other 12 and names the cases that were
   compared with a changed original;
@@ -117,7 +118,7 @@ if the SHA-256 values of all three programs match this table.
 | `bin/ex` | `4d56f9f4fbaf79146a1cb086bba579b34f214ec65889a1e09af351af16ca59c0` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `ea32753c875f6484409ea62a6f0494024def7672b99d46c6d8376bd1d0a1b20d` |
+| `lean-vi-linux-x86_64.tar.gz` | `27aed065766fe6969d6f010c523e5ad26309c07c30fdef174aee0318ea75a66f` |
 
 The 1.0.3 archive was built by this repository's recipe
 in the same Debian 12 environment as 1.0.2. The tests on the final build cover a download
@@ -168,9 +169,9 @@ terse mode).
 
 **A shift width of zero.**
 
-If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of an
-automatic indent, the original crashes and you lose your unsaved changes. lean-vi
-leaves the indent alone for both Ctrl-D and Ctrl-T.
+If you enter `:set ai sw=0` and press Ctrl-D or Ctrl-T while inserting text at
+the end of an automatic indent, the original crashes and you lose your unsaved
+changes. lean-vi leaves the indent alone for both Ctrl-D and Ctrl-T.
 
 **Long mappings and abbreviations.**
 
@@ -181,10 +182,11 @@ characters on the right of `:map` and crashed with 105.
 
 **Scrolling and paging with large counts.**
 
-If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of 100
-lines, the original crashes and you lose your unsaved changes. The same happens
-with `100000000` before Ctrl-F or Ctrl-B. lean-vi scrolls as far as it can or
-beeps and stays on the current line.
+If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of
+100 lines, the original can crash. It can also crash with `100000000` before
+Ctrl-F or Ctrl-B. This depends on the count and where the cursor is. If the
+editor crashes, you lose your unsaved changes. lean-vi scrolls as far as it can
+or beeps and stays on the current line.
 
 ### Terminal tests on 17 December 2026
 
@@ -195,6 +197,7 @@ saved it in 8 and crashed before saving in 11.
 * Four crashes involved missing patterns. After a search, `:s\/X/` worked.
 * With automatic indentation and a shift width of zero, the original crashed
   on Ctrl-D and in the test with Ctrl-T followed by Ctrl-D.
+  We also tested Ctrl-T alone. It crashed the original too.
 * It crashed with 105 or 120 characters on the right of `:map` and 120 on the
   right of `:ab`. It saved with 104 on the right of `:map`, 120 on the left
   of `:map` and 250 on the left of `:unmap`.
@@ -208,27 +211,30 @@ per editor. This test did not compare the resulting text or screen.
 ### Recorded cases on 17 December 2026
 
 The first run used the original results, including changes through 1.0.3
-where lean-vi differs on purpose. Only failures ran again.
+where lean-vi differs on purpose.
 
-| Set | First run | Passed on retry | Passed across both runs | Failed twice |
-|---|---:|---:|---:|---:|
-| Recorded | 44,590 of 44,679 | 62 of 89 | 44,652 of 44,679 | 27 |
-| Second | 2,351 of 2,357 | 6 of 6 | 2,357 of 2,357 | 0 |
+| Set | Matched | Differed |
+|---|---:|---:|
+| Recorded | 44,590 of 44,679 | 89 |
+| Second | 2,351 of 2,357 | 6 |
 
-The C editor with the 1.0.4 changes supplied 63 new expected results (D-080).
-All 63 passed on the second run. In the first set, 29 showed the new version
+Of the 95 differences, 63 showed deliberate changes in 1.0.4. In 33 cases,
+only the version line changed. The changed C editor supplied new expected
+results for these 63 cases (D-080). lean-vi matched all 63.
+
+In the first set, 29 showed the new version
 line, 21 used a missing pattern and 7 had long mappings or abbreviations.
 In the second set, 4 showed the version line and 2 had a long mapping or
 abbreviation.
 
 Five block device cases failed because the small test disk they need was
 still detached after a server restart. It was attached during the first run.
-All five passed on the second run with the old expected results.
+With the disk attached, all five matched the original expected results.
 
 **The other 27 cases cannot pass as recorded.** They wait for the editor to
 exit where the original crashed. Versions 1.0.0 through 1.0.3 of lean-vi
 also crashed in these four situations. The recorded cases with those crashes
-passed on 1.0.3. In 1.0.4 the editor keeps running, so all 27 failed twice.
+passed on 1.0.3. In 1.0.4 the editor keeps running.
 
 We ran each case again on lean-vi and the changed C editor. We left insert
 mode if needed, saved under another name and quit. Both editors saved the
@@ -279,8 +285,30 @@ exit status and terminal state.
 | 55 | `:map`, `:map!`, `:ab`, `:unmap` and `:unab` with texts of 1 to 300 characters | 12 |
 | 42 | Ctrl-D and Ctrl-T with shift widths of 0, 3 and 8 | 10 |
 
+Four tests used `:map!` or `:ab` with `q` on the left and 99 or 104 characters
+on the right. None finished in any editor on the first run because the mapping
+changed the typed `:q!`, but all three editors finished and agreed when we
+repeated the four tests with `ZZ` instead.
+
 lean-vi agreed with the changed C editor in all 427 tests. The original
 crashed in 47. In the other 380, all three editors agreed.
+
+### Earlier tests repeated on 1.0.4 on 17 December 2026
+
+* In all 660 paging tests with counts, 1.0.4 and 1.0.3 gave the same file,
+  beeps and cursor line. Version 1.0.4 damaged no files. The original damaged
+  76, as before.
+* In 4,000 random paging trials, 1.0.4 and 1.0.3 wrote no file in 23 trials
+  each. In the 3,977 trials where they wrote a file, the file, beeps and
+  cursor line matched. Neither version damaged a file. The original damaged
+  files in 8 trials.
+* On the Linux release, all 36 sessions in `SRC/packaging/macos/sessions.py`
+  matched the recordings.
+
+We did not repeat the recovery tests. Both recovery helpers are identical
+byte for byte to those in 1.0.3. We also did not repeat the terminal closure
+tests, the 24 boundary cases from 1.0.1 or the other tests from 1.0.0 and
+1.0.1 already listed as not run again.
 
 ## The changes of 1.0.3: what was measured
 

@@ -38,10 +38,10 @@ and \? it says "No previous scanning regular expression" ("No previous
 scan re" in terse mode).  For \& it says "No previous substitute regular
 expression" ("No previous substitute re" in terse mode).
 
-If you enter :set ai sw=0 and press Ctrl-D while inserting text at the end
-of an automatic indent, the reference crashes and you lose your unsaved
-changes.  Since 1.0.4, lean-vi leaves the indent alone for both Ctrl-D and
-Ctrl-T.
+If you enter :set ai sw=0 and press Ctrl-D or Ctrl-T while inserting text
+at the end of an automatic indent, the reference crashes and you lose your
+unsaved changes.  Since 1.0.4, lean-vi leaves the indent alone for both
+Ctrl-D and Ctrl-T.
 
 If you give :map or :ab too much text on the right side, the reference
 crashes and you lose your unsaved changes.  Since 1.0.4, lean-vi says "Too
@@ -50,8 +50,9 @@ terminal tests the reference accepted 104 characters on the right of :map
 and crashed with 105.
 
 If you type 2147483647 before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file
-of 100 lines, the reference crashes and you lose your unsaved changes.
-The same happens with 100000000 before Ctrl-F or Ctrl-B.  Since 1.0.4,
+of 100 lines, the reference can crash.  It can also crash with 100000000
+before Ctrl-F or Ctrl-B.  This depends on the count and where the cursor
+is.  If the editor crashes, you lose your unsaved changes.  Since 1.0.4,
 lean-vi scrolls as far as it can or beeps and stays on the current line.
 
 Installation (the paths are compiled into the programs; install exactly here):

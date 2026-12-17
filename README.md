@@ -29,16 +29,18 @@ See "Deliberate differences from the original" below.
 * If you use `\/` or `\?` as a pattern before your first search, or `\&` before
   your first substitution, the original crashes and you lose your unsaved changes.
   Since 1.0.4, lean-vi reports which pattern is missing.
-* If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of
-  an automatic indent, the original crashes and you lose your unsaved changes.
-  Since 1.0.4, lean-vi leaves the indent alone for both Ctrl-D and Ctrl-T.
+* If you enter `:set ai sw=0` and press Ctrl-D or Ctrl-T while inserting text at
+  the end of an automatic indent, the original crashes and you lose your unsaved
+  changes. Since 1.0.4, lean-vi leaves the indent alone for both Ctrl-D and
+  Ctrl-T.
 * If you give `:map` or `:ab` too much text on the right side, the original
   crashes and you lose your unsaved changes. Since 1.0.4, lean-vi says "Too much
   macro text" and stores no new mapping or abbreviation.
 * If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of
-  100 lines, the original crashes and you lose your unsaved changes. The same
-  happens with `100000000` before Ctrl-F or Ctrl-B. Since 1.0.4, lean-vi scrolls
-  as far as it can or beeps and stays on the current line.
+  100 lines, the original can crash. It can also crash with `100000000` before
+  Ctrl-F or Ctrl-B. This depends on the count and where the cursor is. If the
+  editor crashes, you lose your unsaved changes. Since 1.0.4, lean-vi scrolls as
+  far as it can or beeps and stays on the current line.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -293,10 +295,10 @@ substitute regular expression" ("No previous substitute re" in terse mode).
 
 ### Since 1.0.4: a shift width of zero
 
-If you enter `:set ai sw=0` and press Ctrl-D while inserting text at the end of
-an automatic indent, the original crashes and you lose your unsaved changes.
-Earlier versions of lean-vi did the same. Since 1.0.4, lean-vi leaves the indent
-alone for both Ctrl-D and Ctrl-T.
+If you enter `:set ai sw=0` and press Ctrl-D or Ctrl-T while inserting text at
+the end of an automatic indent, the original crashes and you lose your unsaved
+changes. Earlier versions of lean-vi did the same. Since 1.0.4, lean-vi leaves
+the indent alone for both Ctrl-D and Ctrl-T.
 
 ### Since 1.0.4: long mappings and abbreviations
 
@@ -311,10 +313,11 @@ Since 1.0.4, lean-vi gives the same error as for a long right side.
 ### Since 1.0.4: scrolling and paging with large counts
 
 If you type `2147483647` before Ctrl-D, Ctrl-U, Ctrl-E or Ctrl-Y in a file of
-100 lines, the original crashes and you lose your unsaved changes. The same
-happens with `100000000` before Ctrl-F or Ctrl-B. Earlier versions of lean-vi
-did the same. Since 1.0.4, lean-vi scrolls as far as it can or beeps and stays
-on the current line.
+100 lines, the original can crash. It can also crash with `100000000` before
+Ctrl-F or Ctrl-B. This depends on the count and where the cursor is. If the
+editor crashes, you lose your unsaved changes. Earlier versions of lean-vi could
+also crash. Since 1.0.4, lean-vi scrolls as far as it can or beeps and stays on
+the current line.
 
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
@@ -370,13 +373,14 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
-* On 17 December 2026, lean-vi 1.0.4 passed 44,590 of 44,679 recorded cases
-  and 2,351 of 2,357 in the second set on the first run. Only failures ran
-  again. On the second run, 62 of 89 passed in the first set and all 6 in
-  the second. The other 27 wait for the editor to exit. They cannot pass as
-  recorded because lean-vi no longer crashes there. With a save and quit
-  added, lean-vi and the changed C editor agreed in all 27. They also agreed
-  in 427 more tests. The original crashed in 47 and agreed in the other 380.
+* On 17 December 2026, the first run of lean-vi 1.0.4 differed from the
+  expected results in 89 of 44,679 recorded cases and 6 of 2,357 in the second
+  set. Of these, 63 showed deliberate changes in 1.0.4. In 33, only the version
+  line changed. The changed C editor supplied new expected results for all 63.
+  lean-vi matched them all. Five cases passed once we attached the missing
+  test disk. The other 27 wait for a crash that no longer happens. With a save
+  and quit added, lean-vi and the changed C editor agreed in all 27. They also
+  agreed in 427 more tests. The original crashed in 47 and agreed in the other 380.
   See [the results](docs/TESTING.md#recorded-cases-on-17-december-2026).
 * On 17 December 2026, version 1.0.3 passed 44,667 of 44,679 recorded cases and all 2,357
   cases of the second set. For 119 of those passes (109 and 10), the tests used the original
@@ -391,7 +395,8 @@ in.
 * In 4,000 random paging tests without edits, the original wrote a changed file five times
   and version 1.0.3 never did. The original crashed in 34 trials before it wrote the file, and
   1.0.3 in none. In 660 tests with counts, the original and 1.0.2 each wrote 76 damaged files.
-  Version 1.0.3 wrote none.
+  Version 1.0.3 wrote none. When we repeated both paging tests on 1.0.4,
+  it matched 1.0.3 wherever both wrote a file and wrote no damaged files.
 * On version 1.0.2, run on 15 December 2026 with a local copy of that
   repository's tests: 44,599 of the 44,679 recorded cases pass, and 2,351 of the 2,357 cases of a
   second corpus, written without looking at the implementation. 75 cases (69 and 6) differ because
@@ -452,7 +457,7 @@ if the SHA-256 values of all three programs match this table.
 | `bin/ex` | `4d56f9f4fbaf79146a1cb086bba579b34f214ec65889a1e09af351af16ca59c0` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `ea32753c875f6484409ea62a6f0494024def7672b99d46c6d8376bd1d0a1b20d` |
+| `lean-vi-linux-x86_64.tar.gz` | `27aed065766fe6969d6f010c523e5ad26309c07c30fdef174aee0318ea75a66f` |
 
 The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment
 as 1.0.2. The recorded cases ran on this final build, and that result covers a download only if all
