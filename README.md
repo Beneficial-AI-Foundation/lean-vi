@@ -394,11 +394,11 @@ code and, where its text differs, in the machine code).
 
 ## Install and run
 
-Version 1.0.2 can be downloaded for Linux and macOS from its
-[page on VeriApps](https://veriapps.org/apps/lean-vi). Version 1.0.3, the one in this repository, has
-no download yet (16 December 2026): `lean-vi-linux-x86_64.tar.gz` below is the archive
-you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.zip`, installed with
-the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
+The Linux and macOS downloads are on the app's
+[page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (17 December 2026),
+they were still version 1.0.2, and this repository was at 1.0.3. `lean-vi-linux-x86_64.tar.gz` below
+is the archive you build yourself as described under "Build" (on macOS
+`lean-vi-macos-arm64.zip`, installed with the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
 
 The installation paths are fixed and compiled into the programs:
 
@@ -448,9 +448,9 @@ The release archive is built by one script, offline and reproducibly (this is wh
     SOURCE_DATE_EPOCH=<seconds> bash SRC/packaging/macos/build-release.sh <out>     # on macOS
 
 VeriApps has certified version 1.0.2: commit `1e41ae4be46f83c71f81566c23692f4445388d02`, with 27
-claims ([certificate 5530](https://verilib.org/cert/5530)). Version 1.0.3 is not certified yet (16
-December 2026); once it is, this section will name its commit. To get code that was certified, build
-from the certified commit, not from a later one.
+claims ([certificate 5530](https://verilib.org/cert/5530)). When this was written (17 December
+2026), version 1.0.3 was not certified yet; its certificate will name its commit. To get code that
+was certified, build from the certified commit, not from a later one.
 
 The tests are about executables, not about a commit: a build is covered
 by them only if the sha256 of its three executables are the ones listed under "What is only tested";
