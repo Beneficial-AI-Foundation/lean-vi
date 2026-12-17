@@ -76,7 +76,10 @@ apply to every later change, whoever or whatever makes it.
 - **The version (fifth difference, since 1.0.4).** `:version` prints the original's line followed
   by ` (lean-vi <release>)` (`leanviVersion` in `CODE/Vi/ExVersion.lean`), and `--version` prints
   the same line and exits 0, where the original calls it an illegal option.
-- **Keep all five**: do not make the editor follow the original there, and do not add other
+- **Missing helpers (sixth difference, since 1.0.4).** On a terminal and without `-s` or `-`,
+  `main` in `CODE/Vi/Ex.lean` prints a warning at start for each helper that cannot be run at its
+  compiled-in path (in `vi` the screen covers the warning until `vi` ends).
+- **Keep all six**: do not make the editor follow the original there, and do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof

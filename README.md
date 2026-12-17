@@ -4,7 +4,7 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It also differs on purpose in five
+does not always do the same (see "What is only tested"). It also differs on purpose in six
 places (see "Deliberate differences from the original"):
 
 * since version 1.0.1, where a long line makes the original's scratch file (the temporary file
@@ -22,7 +22,11 @@ places (see "Deliberate differences from the original"):
   and with Ctrl-B alone;
 * since version 1.0.4, `:version` prints the original's version line followed by lean-vi's release,
   as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`, and `ex --version`, which the original
-  refuses as an illegal option, prints the same line.
+  refuses as an illegal option, prints the same line;
+* since version 1.0.4, when the editor starts on a terminal and a helper (`expreserve`,
+  `exrecover`) cannot be run from `/opt/lean-vi/libexec`, it first prints a warning for each such
+  helper (in `vi` the screen covers it at once; on terminals with an alternate screen it is seen
+  again when `vi` ends).
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -253,6 +257,18 @@ The change applies only in visual mode. Open mode is unchanged.
 "Version 4.1.3 (gritter) 11/14/16" is kept as it is and followed by lean-vi's release, as in
 `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`. The original refuses `--version` as an illegal
 option (exit status 1); lean-vi prints the line and exits with status 0.
+
+### Since 1.0.4: a warning about missing helpers
+
+**The editor says at start when it cannot make or read recovery copies.** The helpers' paths are
+compiled in (`/opt/lean-vi/libexec`). For each helper that is missing or cannot be run, which
+happens when the package is unpacked anywhere else, the editor prints one line to the error output
+when it starts, if its input is a terminal and neither `-s` nor `-` is given: for `expreserve`
+"cannot run /opt/lean-vi/libexec/expreserve: :preserve and the copy at a hangup will not work",
+for `exrecover` "recovery (-r, :recover) will not work". The original says nothing until
+`:preserve` or a recovery fails. The editor runs on as before. `vi` covers the warning with its
+screen at once; on terminals with an alternate screen it is seen again when `vi` ends (tried in
+tmux with `TERM=xterm-256color` and `TERM=screen`; with `TERM=vt100` it is not seen again).
 
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
