@@ -1325,8 +1325,8 @@ private def mapFrame (lhsb : ByteArray) (rhsb : Option ByteArray) : ByteArray ×
       hit := true
   return (f, hit || f.get! 216 != 0)
 
-/-- `__stack_chk_fail` as `cmdmac` returns with a changed canary: glibc writes its message to standard error and the process dies from SIGABRT
-(D-008 class 1). -/
+/-- `__stack_chk_fail` as `cmdmac` returns with a changed canary: glibc writes its
+message to standard error and the process dies from SIGABRT (D-008 class 1). -/
 private def stackSmash : ViM Unit := do
   let msg := b!"*** stack smashing detected ***: terminated\n"
   discard <| Sys.write 2 msg 0 msg.size.toUSize
