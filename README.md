@@ -322,14 +322,15 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
-* On 15 December 2026, version 1.0.3 passed 44,663 of 44,679 recorded cases and all 2,357
-  cases of the second set. For 82 of those passes (76 and 6), the tests used the original
-  C program with the hangup change of 1.0.2 (D-076: 69 and 6) or with the independent paging
-  fix (D-077: 7), because the original alone differs there on purpose. The separate scenarios
-  for the hangup change were not run again.
-  Of the other 16 cases, six needed a block device and could not run. Three failed on the test
-  machine with the original too. Seven did not finish in time, or were looked at too early, while
-  the machine was busy; each passed all five times when repeated.
+* On 17 December 2026, version 1.0.3 passed 44,667 of 44,679 recorded cases and all 2,357
+  cases of the second set. For 119 of those passes (109 and 10), the tests used the original
+  C program with the same change as lean-vi, because the two differ there on purpose: the hangup
+  change of 1.0.2 (D-076: 69 and 6), the independent paging fix (D-077: 7), and the version line
+  and the move from line 0 (D-078: 33 and 4). The separate scenarios for the hangup change were
+  not run again.
+  Of the other 12 cases, six needed a block device and could not run. Three failed on the test
+  machine with the original too. Three did not finish in time while the machine was busy; each
+  passed all five times when repeated.
   The recovery fix changed no recorded result.
 * In 4,000 random paging tests without edits, the original wrote a changed file five times
   and version 1.0.3 never did. The original crashed in 34 trials before it wrote the file, and
@@ -375,25 +376,27 @@ used for the initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, th
 of the corpus).
 No match of the screen or the cursor is claimed where the original reads past its table of screen
 lines, as it can with long lines in the window, for example after `30` Ctrl-D.
-Nor is a match claimed for a tag in another file (`-t tag`, `:tag`). There the original puts the end
-marker of the file's name three bytes behind the name, in a buffer it never cleared (UB-CMDSUB-7
-in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`), so the name it uses ends in up to three stray bytes,
-different from run to run. lean-vi opens the named file at the tag. On 17 December 2026, with the
-tags line `gamma<TAB>base.txt<TAB>/^gamma$/`, lean-vi opened `base.txt` at its third line. In 12 runs
-the original never did: 10 ended with status 1, with an error or an empty buffer under a wrong name,
-and 2 died from a signal.
+For a tag in another file (`-t tag`, `:tag`), a match is claimed only in the recorded cases, where the
+original gave the same result each time. The original puts the end marker of the file's name three
+bytes behind the name, in a buffer it never cleared (UB-CMDSUB-7 in
+`SRC/LEAN/CODE/Vi/ExCmdsub.lean`), so the name can end in up to three stray bytes. lean-vi opens the
+named file at the tag. On 17 December 2026 we ran one such tag 30 times with each of 11 file names.
+The original opened the right file every time for six of them, such as `abc`, and never for the other
+five, such as `base.txt`. lean-vi opened all 11.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
 The 1.0.3 archive was built by this repository's recipe in the same Debian 12 environment
-as 1.0.2. The tests on the final build cover a download only if all three executables have
-the SHA-256 values below. The archive hash also depends on `SOURCE_DATE_EPOCH=1796742526`.
+as 1.0.2. The recorded cases ran on this final build, and that result covers a download only if all
+three executables have the SHA-256 values below. The other tests of 1.0.3, dated 15 December, ran on
+the build before it (`bin/ex` `024c5c2a…`, the same two helpers). Since then only the version line,
+`--version` and the move from line 0 have changed in the program. The archive hash also depends on `SOURCE_DATE_EPOCH=1796742526`.
 
 | 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a` |
+| `bin/ex` | `b7ff2406ac4c7b9bf69d100edf0fabda0fb06d28db8979a09378ec00c5f7a73c` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `69524b170a78bd6eb2e7894a7bdf170d0d60290de1937751146bfc97e51610dc` |
+| `lean-vi-linux-x86_64.tar.gz` | `2e5acafd2942dcf046065a4acca151f08654bd4a4c892d2df826c55a38dd82b6` |
 
 That environment is Debian 12.15 with gcc 12.2.0-14+deb12u1, binutils 2.40 and glibc
 2.36-9+deb12u14. The 1.0.2 results ran on `bin/ex` sha256 `263bd844…`, `exrecover` `697ebf51…` and

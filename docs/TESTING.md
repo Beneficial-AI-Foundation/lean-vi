@@ -18,8 +18,8 @@ of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T20443
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
-* version 1.0.3 passed 44,663 of 44,679 recorded cases and all 2,357 cases of the second
-  corpus. The section on 1.0.3 below accounts for the other 16 and names the cases that were
+* version 1.0.3 passed 44,667 of 44,679 recorded cases and all 2,357 cases of the second
+  corpus. The section on 1.0.3 below accounts for the other 12 and names the cases that were
   compared with a changed original;
 * version 1.0.2 (the executables named under "Which build the tests cover") passes 44,599 of
   the 44,679 recorded cases and 2,351 of the 2,357 cases of the second corpus; the others
@@ -89,10 +89,12 @@ What the tests leave out:
   line `host 192.168.1.1 up`; the original had given no answer after 2 minutes when it was stopped,
   and lean-vi 1.0.1 gave the message at once and left the line as it was. On others, the register
   records, lean-vi gives the result that the original gives when it has enough time and memory;
-* a tag in another file (`-t tag`, `:tag`): the original uses the file's name with up to three bytes
-  behind it from a buffer it never cleared (UB-CMDSUB-7 in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`),
-  different from run to run. In 12 runs of one example on 17 December 2026 it never opened the named
-  file: 10 ended with status 1 and 2 died from a signal. lean-vi opens the named file at the tag;
+* a tag in another file (`-t tag`, `:tag`), except in the recorded cases, where the original gave the
+  same result each time. The original uses the file's name with up to three bytes behind it from a
+  buffer it never cleared (UB-CMDSUB-7 in `SRC/LEAN/CODE/Vi/ExCmdsub.lean`). On 17 December 2026 one
+  such tag was run 30 times on the original with each of 11 file names. It opened the right file
+  every time for names of 3, 4, 12, 19, 20 and 21 characters, and never for names of 1, 2 and 5
+  characters and two names of 8. lean-vi, run once with each name, opened the named file at the tag;
 * everything outside the one platform and build of the unchanged original used for the
   initial recordings (Ubuntu 24.04, x86-64, one unprivileged user, the terminals of the corpus).
 
@@ -106,10 +108,10 @@ on `SOURCE_DATE_EPOCH=1796742526`.
 
 | 1.0.3 file | sha256 |
 |---|---|
-| `bin/ex` | `024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a` |
+| `bin/ex` | `b7ff2406ac4c7b9bf69d100edf0fabda0fb06d28db8979a09378ec00c5f7a73c` |
 | `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
 | `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
-| `lean-vi-linux-x86_64.tar.gz` | `69524b170a78bd6eb2e7894a7bdf170d0d60290de1937751146bfc97e51610dc` |
+| `lean-vi-linux-x86_64.tar.gz` | `2e5acafd2942dcf046065a4acca151f08654bd4a4c892d2df826c55a38dd82b6` |
 
 The full runs on 1.0.2 used the three executables of the release archive built by this
 repository's recipe in a Debian 12 environment. The archive used `SOURCE_DATE_EPOCH=1796742526`.
@@ -136,8 +138,10 @@ eight functions of the notation itself, which moved.
 ## The changes of 1.0.3: what was measured
 
 **Four of the six deliberate differences date from 1.0.3.** They concern recovery, paging
-in visual mode, the version line and a move from line 0. The measurements below predate
-the changes to the version line and the move command.
+in visual mode, the version line and a move from line 0. The version line and the move were
+changed last. Except where a date of 17 December is given, the measurements below are from the
+build before that (`bin/ex` SHA-256
+`024c5c2a4ab9db216777fe6d38bc103c224b48cee77cde8fa782c28803b4b14a`, the same two helpers).
 Only `exrecover` changed for recovery and only `ex` for paging. The hash of `expreserve`
 is the same as in 1.0.2. The recovery, paging and terminal closure tests ran on
 15 December 2026.
@@ -296,8 +300,8 @@ test reproduced the gap.
 
 ### Recorded cases and earlier tests
 
-On 15 December 2026 the final build of 1.0.3 passed 44,663 of 44,679 recorded cases and
-all 2,357 cases of the second set. Two groups of cases were compared with a changed original:
+On 17 December 2026 the final build of 1.0.3 passed 44,667 of 44,679 recorded cases and
+all 2,357 cases of the second set. Three groups of cases were compared with a changed original:
 
 * the 75 cases affected by the hangup change (D-076; 69 in the first set, six in the second),
   with the original C program that has the same change;
@@ -307,28 +311,39 @@ all 2,357 cases of the second set. Two groups of cases were compared with a chan
   and `Z02.CB.SECOND_LINE.TOP3`. Each was recorded twice with the changed original (`ex` SHA-256
   `0a93fd96726a16d9910589789a79474a618bf09c6d79857b0fd454e3b0086319`), and the two recordings
   agreed. Version 1.0.2 fails all seven, and 1.0.3 differs on purpose from what the unchanged
-  original does in them.
+  original does in them;
+* the 37 cases that show the version line (29 in the first set, four in the second) or the crash on
+  a move from line 0 (four), with the original C program that also has these two changes (D-078;
+  `ex` SHA-256 `4fba3b659d702d0d714ac7b8c43799a3e62878cf900d55991564b4d171c5daa2`).
+  Each was recorded twice, and the two recordings agreed. No recorded case uses `--version`.
 
-The other 16 cases were all in the first set.
+The other 12 cases were all in the first set.
 
 * Six needed a block device and could not run on the test machine.
 * Three failed there with the original too. Two needed the terminal description `tty33`.
   One depended on the order in which the system listed a directory.
-* Five ran out of time on the busy machine (`Q32.SUB022.TERSE_LOOP`, `Q32.SUB022.GROWN_LBSIZE`,
-  `Q32.SUB022.OFFER_4097_ACCEPTED`, `V39.TMP013.TLINE_FIT_1167`, `V39.TMP013.TLINE_KEPT`), and in
-  two the screen was still empty when the test looked at it (`CLI.NAME.OTHER.LIVEVIEW.TTY`,
-  `PKG.SYM.EX.TTY`). Each of the seven passed all five times when repeated with few other
+* Three ran out of time on the busy machine (`Q32.SUB022.TERSE_LOOP`, `Q32.SUB022.GROWN_LBSIZE`,
+  `Q32.SUB022.OFFER_4097_ACCEPTED`). Each passed all five times when repeated with few other
   programs running, as did the original.
 
-*An earlier build.* The last change to the editor's code in 1.0.3 moved the calculations for
-storing a line and for the table steps of Delete and Undo into functions of their own, so that
-they could be proved ([`PROOFS.md`](PROOFS.md)). It was not meant to change what the editor does.
-The build before it (`bin/ex` SHA-256
-`3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256`, the same two helpers) passed
-44,660 of the 44,679 cases and all 2,357. The tests in this section, the recovery, paging and
-terminal closure tests of 1.0.3 above and the 24 boundary cases were then run again on the final
-build; the numbers here are from the final build. Reading a file of 28 MB, changing 300,000 lines,
-and 300 pairs of delete and undo took no more than about 1 percent longer than on the build before.
+*The move from line 0.* On 17 December 2026 the commands `0,$m0`, `0,.m$` and `0,$m1` were given to
+both editors after unsaved changes, with the last line current. The original died from SIGSEGV each
+time and the changes were lost. lean-vi gave "Nonzero address required on this command", and `w`
+then wrote the changes.
+
+*Earlier builds.* On 15 December 2026 the build before the final one passed 44,663 of the 44,679
+cases and all 2,357. Of the other 16, nine were the six and three named above, and seven did not
+finish in time or were looked at too early on the busy machine, and then passed all five times. The
+last change to the editor's code before that build moved the calculations for storing a line and for
+the table steps of Delete and Undo into functions of their own, so that they could be proved
+([`PROOFS.md`](PROOFS.md)). It was not meant to change what the editor does. The build before it
+(`bin/ex` SHA-256 `3994750edad181d432327cb97bb4f8db564170034a11a25b640cdf778afd1256`, the same two
+helpers) passed 44,660 of the 44,679 cases and all 2,357. The tests in this section, the recovery,
+paging and terminal closure tests of 1.0.3 above and the 24 boundary cases were then run again on
+the build of 15 December. On the final build the recorded cases and the 36 sessions of
+`SRC/packaging/macos/sessions.py` were run, with the expected result in all 36. Reading a file of 28
+MB, changing 300,000 lines, and 300 pairs of delete and undo took no more than about 1 percent
+longer than on the build before.
 
 The recovery fix changed no recorded result. Version 1.0.3 passed all 13 cases in which
 the original reports lost lines or a read fails.
