@@ -22,6 +22,9 @@ Representation notes
   runtime's change of the inherited SIGPIPE disposition (it sets it to
   "ignore" before `main`; a C program inherits it untouched, and so must the
   shells and filters the editor starts).
+* Not in the reference (lean-vi, since 1.0.4): `--version` prints the line
+  of `:version` and exits with status 0, where the reference calls it an
+  illegal option.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.Sys
@@ -36,6 +39,7 @@ import CODE.Vi.H.ExPut
 import CODE.Vi.H.ExSubr
 import CODE.Vi.H.ExTemp
 import CODE.Vi.H.ExTty
+import CODE.Vi.H.ExVersion
 import CODE.Vi.H.Printf
 
 namespace Vi
@@ -227,6 +231,13 @@ forward_impl main := fun av => do
           fast := true
         else if c == ch '-' then
           if cget a 2 != 0 then
+            -- lean-vi, not in the reference (an illegal option there): `--version`
+            -- prints the line of `:version` and exits with status 0.
+            if cstrcmp a b!"--version" == 0 then
+              printver
+              discard <| ex_printf b!"\n" #[]
+              flush
+              exitex 0
             invopt (ch '-')
           i := i + 1                        -- ac--, av++
           argend := true                    -- goto argend

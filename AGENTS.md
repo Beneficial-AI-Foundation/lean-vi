@@ -73,7 +73,10 @@ apply to every later change, whoever or whatever makes it.
   `x` and `:wq`, the original replaced line 22 with line 23's text minus its first letter.
   Seven recorded cases contain the fault; the tests now compare them with the original with
   an independent fix in its C source (D-077, `docs/TESTING.md`).
-- **Keep all four**: do not make the editor follow the original there, and do not add other
+- **The version (fifth difference, since 1.0.4).** `:version` prints the original's line followed
+  by ` (lean-vi <release>)` (`leanviVersion` in `CODE/Vi/ExVersion.lean`), and `--version` prints
+  the same line and exits 0, where the original calls it an illegal option.
+- **Keep all five**: do not make the editor follow the original there, and do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
@@ -112,7 +115,8 @@ apply to every later change, whoever or whatever makes it.
   compares with results of the Linux executables; after a change of the editor record them again
   (`--record`, on Linux). Nothing under `SRC/packaging/macos` and not `lvplat_darwin.c` goes into the
   Linux executables.
-- The version is set in `SRC/LEAN/lakefile.lean` (and the package's README and NOTICE); nothing
+- The version is set in `SRC/LEAN/lakefile.lean` (and `leanviVersion` in `CODE/Vi/ExVersion.lean`,
+  the package's README and NOTICE; `SRC/packaging/linux/checks.sh` compares them); nothing
   derives a version from git. `veriapps-build.toml` has no version: VeriLib's builder refuses the key.
 - No personal identity in any file: no user name, home path or host name. Use paths relative to
   the repository root.

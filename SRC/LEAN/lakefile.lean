@@ -18,7 +18,7 @@ no library.
 -/
 
 package «leanvi» where
-  version := v!"1.0.3"
+  version := v!"1.0.4"
 
 /-- The terminal capability library, which every program links: `libtinfo` (ncurses) on Linux,
 the system's `libncurses` on macOS (through the stub file of the Command Line Tools' SDK). -/

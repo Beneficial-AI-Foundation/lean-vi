@@ -1,9 +1,9 @@
-lean-vi 1.0.3 (linux-x86_64)
+lean-vi 1.0.4 (linux-x86_64)
 ============================
 
 A Lean 4 re-implementation of the Heirloom ex/vi editor (reference: Heirloom
 ex/vi, git commit 3f1e9786d249d18012600ae21175eb3521579402).  It differs from
-the reference on purpose in four places.  Since 1.0.1 it stops with an error
+the reference on purpose in five places.  Since 1.0.1 it stops with an error
 where the reference stores text over other data in its scratch file without
 a message.  Since 1.0.2, at a hangup, a termination signal or a closed
 terminal while vi waits for a command or for typed text, it first stores the
@@ -20,6 +20,10 @@ Ctrl-F with a count would land exactly on the last line or Ctrl-B with a
 count on the first.  It also checks before each retry of Ctrl-B.  Open
 mode is unchanged.  See the example with 100 short lines in "Deliberate
 differences from the original" in the source repository's README.
+
+Since 1.0.4, :version prints the reference's version line followed by
+lean-vi's release, as in "Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)",
+and ex --version prints the same line.
 
 Installation (the paths are compiled into the programs; install exactly here):
 

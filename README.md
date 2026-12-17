@@ -4,7 +4,7 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It also differs on purpose in four
+does not always do the same (see "What is only tested"). It also differs on purpose in five
 places (see "Deliberate differences from the original"):
 
 * since version 1.0.1, where a long line makes the original's scratch file (the temporary file
@@ -19,7 +19,10 @@ places (see "Deliberate differences from the original"):
   can be enough for that, and so can a file of about 17 MB;
 * since version 1.0.3, paging with Ctrl-F or Ctrl-B near the end or the start of the file no longer
   makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
-  and with Ctrl-B alone.
+  and with Ctrl-B alone;
+* since version 1.0.4, `:version` prints the original's version line followed by lean-vi's release,
+  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`, and `ex --version`, which the original
+  refuses as an illegal option, prints the same line.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -244,6 +247,13 @@ There was one fewer beep.
 
 The change applies only in visual mode. Open mode is unchanged.
 
+### Since 1.0.4: the version
+
+**`:version` and `ex --version` say which editor and release run.** The original's line
+"Version 4.1.3 (gritter) 11/14/16" is kept as it is and followed by lean-vi's release, as in
+`Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`. The original refuses `--version` as an illegal
+option (exit status 1); lean-vi prints the line and exits with status 0.
+
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
 **From version 1.0.1, lean-vi stops with an error where the original stores text over other data
@@ -395,8 +405,9 @@ code and, where its text differs, in the machine code).
 ## Install and run
 
 Version 1.0.2 can be downloaded for Linux and macOS from its
-[page on VeriApps](https://veriapps.org/apps/lean-vi). Version 1.0.3, the one in this repository, has
-no download yet (16 December 2026): `lean-vi-linux-x86_64.tar.gz` below is the archive
+[page on VeriApps](https://veriapps.org/apps/lean-vi). Version 1.0.4, the one in this repository, has
+no download yet, and the hashes under "What is only tested" are 1.0.3's (17 December 2026):
+`lean-vi-linux-x86_64.tar.gz` below is the archive
 you build yourself as described under "Build" (on macOS `lean-vi-macos-arm64.zip`, installed with
 the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
 
