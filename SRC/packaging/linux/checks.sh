@@ -6,8 +6,9 @@
 #
 # 1. The committed generated modules equal their generators' output, and no function of
 #    the editor is still a stub.
-# 2. One version everywhere: SRC/LEAN/lakefile.lean and the package's README and NOTICE
-#    name the same app version; veriapps-build.toml names the toolchain of
+# 2. One version everywhere: SRC/LEAN/lakefile.lean, `leanviVersion` in
+#    SRC/LEAN/CODE/Vi/ExVersion.lean (what :version and --version print) and the package's
+#    README and NOTICE name the same app version; veriapps-build.toml names the toolchain of
 #    SRC/LEAN/lean-toolchain.
 # 3. The repository's own proof gate (SRC/scripts/proofs-check.sh): no sorry, admit, axiom,
 #    native_decide in the proof modules, no native code standing in for a proved definition,
@@ -56,6 +57,9 @@ if toml is not None:
     t = re.search(r'^lean_toolchain\s*=\s*"([^"]+)"', toml, re.M)
     if not t or t.group(1) != toolchain:
         problems.append(f"veriapps-build.toml lean_toolchain {t.group(1) if t else None} != {toolchain}")
+ev = re.search(r'def leanviVersion : ByteArray := b!"([^"]+)"', read("SRC/LEAN/CODE/Vi/ExVersion.lean"))
+if not ev or ev.group(1) != lake:
+    problems.append(f"SRC/LEAN/CODE/Vi/ExVersion.lean leanviVersion {ev.group(1) if ev else None} != {lake}")
 for p in ("SRC/packaging/files/README", "SRC/packaging/files/NOTICE",
           "SRC/packaging/macos/files/README", "SRC/packaging/macos/files/NOTICE"):
     if not read(p).startswith(f"lean-vi {lake} "):

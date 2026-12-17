@@ -17,7 +17,9 @@ File-local, not declared (owned by `Vi.ExVersion`):
 forward_decl printver : ViM Unit
 /-- ex_version.c:81 `printver()` — print the version (`:version`):
 `ex_printf("%s%s%s", versionstring + 4, "", "")`, i.e. the string without
-its `@(#)` prefix.  [original prototype: `void printver(void)`] -/
+its `@(#)` prefix; lean-vi (since 1.0.3, not in the reference) fills the first
+empty suffix with ` (lean-vi <release>)`, and `ex --version` calls it too.
+[original prototype: `void printver(void)`] -/
 add_decl_doc printver
 
 end Vi

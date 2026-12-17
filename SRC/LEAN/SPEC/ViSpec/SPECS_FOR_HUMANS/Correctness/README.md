@@ -61,8 +61,9 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
 
 ## What is not proved (open obligations)
 
-- Tested: **that lean-vi behaves like the original Heirloom ex/vi** (with four
-  deliberate differences, one since 1.0.1, one since 1.0.2 and two since 1.0.3: root README,
+- Tested: **that lean-vi behaves like the original Heirloom ex/vi** (with five
+  deliberate differences, one since 1.0.1, one since 1.0.2, two since 1.0.3 and one since
+  1.0.3: root README,
   "Deliberate differences from the original"). This is the purpose of the program. No theorem states it. The differential test campaign of the evidence
   repository (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)
   compares the editor with the original on recorded cases (screen, output, files, exit status,
