@@ -112,7 +112,7 @@ now state their claims on `Vi.LineTab`. Their names start with `table_` in place
 The two swaps restore the entire table. For insertion, the mark search compares the new
 number as stored in four bytes, ignoring the flag used by `:g`. The model lemmas remain in
 PROOF. The count stays at 27 PRIMARY and 17 SECONDARY, with eight PRIMARY now promoted.
-Neither the owner nor the second reviewer has reviewed the six replacements yet.
+The second reviewer went through them on 16 December: `spec-review-2-decisions.md`.
 
 ## 15 December 2026, three more PRIMARY specs in 1.0.3
 

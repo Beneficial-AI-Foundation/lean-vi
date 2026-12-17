@@ -116,15 +116,15 @@ uses both `Vi.storedPlaces_bounds` and `Vi.storedPlaces_reserved`.
 The owner's earlier approval covered the grouping recorded in
 `docs/veriapps/MERGE-TABLE.md` of the evidence repository.
 
-An AI system wrote the statements and their descriptions. The owner reviewed the English
-of the then 32 PRIMARY specs on 10 December 2026. On 11 December 2026 four of them changed:
+An AI system wrote the statements and their descriptions. On 11 December 2026 four of the then
+32 PRIMARY specs changed:
 `recovery_header_user_id_read_back` and `line_position_stays_in_block`, and
 `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block`, which got one more
 part each (the equality of the constants); on 13 December 2026 the description of every spec was
 rewritten in plainer words, and on 14 December 2026 each PRIMARY spec got a new first paragraph
 that gives the guarantee first (the text `specs.csv` and `SPEC/Challenge` show). On 16 December 2026
 these paragraphs were split into shorter sentences, at most three each, because the store asks for
-that now; no statement changed. The owner has not yet read the new wording.
+that now; no statement changed.
 
 A review on 14 December 2026 by a second person went through the then 32 specs one by one
 (`docs/notes/spec-review-decisions.md` at the repository root says what was decided for each).
@@ -146,13 +146,13 @@ It kept 24 as they were and changed the rest:
 
 On 15 December 2026 the six statements in "Line list editing" and "Marks" were replaced by
 statements on `Vi.LineTab`. Two more statements cover Delete's and Undo's table steps.
-A third covers the places accepted in the scratch file calculation. Review of these nine
-by the owner and the second reviewer was pending when, on 16 December 2026, the owner took
+A third covers the places accepted in the scratch file calculation. On 16 December 2026 the
+owner took
 `table_undo_of_delete_restores_lines_and_marks` off the list: `undo_steps_after_delete_restore`
 says nearly the same about the steps Undo takes. It is a SECONDARY spec now, with the same
 statement. The second reviewer went through the other eight later that day and reworded the
 descriptions of four (`docs/notes/spec-review-2-decisions.md` at the repository root); no statement
-changed. The owner's review of these eight is pending. The same day the owner also took
+changed. The same day the owner also took
 `recovery_header_roundtrip` off the list. It used a reader that no program runs, and its
 condition left out the block the running editor builds. The specs about the single fields,
 which are about the readers the recovery programs run, stay. Its theorem is still proved

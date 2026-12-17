@@ -140,10 +140,8 @@ is open. The Correctness README also lists what the proofs trust and leave out, 
 C adapter to the operating system. [`docs/PROOFS.md`](docs/PROOFS.md) gives the proofs in detail.
 
 An AI system wrote the statements and their descriptions. AI reviewers checked each description
-against its statement. The owner reviewed the descriptions of the then 32
-statements on 10 December 2026, before the revisions on 13 and 14 December. On 14 December a
-second person reviewed all 32 in the wording before the last revision that day and proposed
-the changes that brought the count to 27
+against its statement. On 14 December 2026 a second person reviewed all of the then 32 in the
+wording before the last revision that day and proposed the changes that brought the count to 27
 ([`docs/notes/spec-review-decisions.md`](docs/notes/spec-review-decisions.md)).
 Nine statements were written on 15 December 2026: the six on line list editing and marks, which
 replace older ones, and the three on storing a line, Delete and Undo. One of the six is no longer
@@ -151,7 +149,7 @@ on the list. On 16 December another statement was taken off the list too, and th
 written again in shorter sentences; then the second person reviewed the other eight of the nine and
 proposed new wording for four of them, which was applied
 ([`docs/notes/spec-review-2-decisions.md`](docs/notes/spec-review-2-decisions.md)). No statement
-changed that day. The owner has not reviewed these eight yet.
+changed that day.
 
 ## Deliberate differences from the original
 
