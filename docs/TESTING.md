@@ -12,12 +12,16 @@ repository (not shared yet) holds a comparison harness, a corpus of recorded cas
 original does: screen contents, output, files, exit status, terminal state), a second corpus
 written without looking at the implementation, generated command sequences, a mutation measure
 of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) was written for
-version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.4; the results
+version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.5; the results
 of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.json`,
 `reports/evidence/heldout-final-20261213T221843Z.summary.json` and
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
+* On 18 December 2026, with the test disk attached, lean-vi 1.0.5 passed
+  44,652 of 44,679 recorded cases and all 2,357 in the second set.
+  The same 27 cases as in 1.0.4 wait for a crash that no longer happens.
+  See [what we measured](#the-change-of-105-what-was-measured).
 * On 17 December 2026, lean-vi 1.0.4 passed 44,652 of 44,679 recorded cases
   and all 2,357 in the second set after accounting for the 63 deliberate differences
   and attaching the test disk. The other 27 expect a crash.
@@ -108,6 +112,18 @@ implemented (`SRC/scripts/gen_stubs.py --check`).
 
 **Which build the tests cover.**
 
+On 18 December 2026 we built 1.0.5 twice in Debian 12 on one Ubuntu 24.04 machine.
+Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
+identical byte for byte. The results for 1.0.5 apply to a download only
+if the SHA-256 values of all three programs match this table.
+
+| 1.0.5 file | sha256 |
+|---|---|
+| `bin/ex` | `a94c10800471e424b6a3a461bc08e6960608d77916330be336021e5d481d6282` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `7452d7d8aca7e77ef67f4fc17c22e9bb1e352c323d1148386bf5bb9a1920a502` |
+
 On 17 December 2026 we built 1.0.4 twice in Debian 12 on one Ubuntu 24.04 machine.
 Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
 identical byte for byte. The results for 1.0.4 apply to a download only
@@ -153,6 +169,42 @@ own, which Lean uses while it compiles the source, moved from `CODE/Vi/Basic.lea
 were compared before and after the move: outside these two modules they are identical except for
 start-up lines, and in these two the machine code of every function is identical except for the
 eight functions of the notation itself, which moved.
+
+## The change of 1.0.5: what was measured
+
+On 18 December 2026 we built 1.0.5 twice in Debian 12 on one Ubuntu 24.04
+machine. We used the same recipe as for 1.0.4, with
+`SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were identical
+byte for byte. The table above gives the SHA-256 values.
+
+Both helpers were identical to those of 1.0.4. The two versions of `bin/ex`
+had the same size and differed in one byte, the last digit of the version
+number. With the new lakefile and the version left at 1.0.4, we got all
+three programs and the archive of 1.0.4 byte for byte.
+
+We also ran `lake build ex exrecover expreserve` in two containers on that
+machine. Both used gcc 16.2.1 and the Ubuntu machine's Lean 4.36.0 toolchain.
+The build succeeded in both. On Arch Linux (`archlinux:latest` of 14 December
+2026) it linked `/usr/lib/libtinfo.so.6`. On Fedora 45 it linked
+`/usr/lib64/libtinfo.so.6`. In each, `ex --version` printed 1.0.5 and `ex -s`
+wrote a file. We tested nothing else there. We did not try the new lakefile
+on macOS.
+
+With the test disk attached, 1.0.5 passed 44,652 of 44,679 recorded cases
+and all 2,357 in the second set. As for 1.0.4, we compared the cases that
+show deliberate differences with the C editor with the same changes.
+That accounts for 149 passes (137 and 12), as in 1.0.4. For the 33 cases
+(29 and 4) that show the version line, that C editor now says 1.0.5
+(decision D-081). The other 27 cases are the same ones as in 1.0.4.
+They wait for a crash that no longer happens.
+
+On the Linux release, all 36 sessions in `SRC/packaging/macos/sessions.py`
+matched the recordings.
+
+We did not repeat the paging tests, the 427 further comparisons, the
+terminal tests, the recovery tests or the terminal closure tests on 1.0.5.
+We also did not repeat the 24 boundary cases, the separate scenarios for
+1.0.2 or any other tests already listed as not run again.
 
 ## The changes of 1.0.4: what was measured
 

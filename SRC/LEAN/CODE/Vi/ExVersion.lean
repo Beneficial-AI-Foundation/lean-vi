@@ -18,7 +18,7 @@ private def versionstring : ByteArray := b!"@(#)Version 4.1.3 (gritter) 11/14/16
 /-- lean-vi's own release, printed after the original's version line (not in the
 reference, since 1.0.3).  It must equal `version` in `SRC/LEAN/lakefile.lean`;
 `SRC/packaging/linux/checks.sh` checks that. -/
-private def leanviVersion : ByteArray := b!"1.0.4"
+private def leanviVersion : ByteArray := b!"1.0.5"
 
 /-- ex_version.c:81 `printver` — print the version: the string without its
 `@(#)` prefix; the two `%s` arguments are the build's configuration suffixes,

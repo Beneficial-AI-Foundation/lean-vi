@@ -18,15 +18,22 @@ no library.
 -/
 
 package «leanvi» where
-  version := v!"1.0.4"
+  version := v!"1.0.5"
 
 /-- The terminal capability library, which every program links: `libtinfo` (ncurses) on Linux,
-the system's `libncurses` on macOS (through the stub file of the Command Line Tools' SDK). -/
+the system's `libncurses` on macOS (through the stub file of the Command Line Tools' SDK).
+On Linux, Lake takes the first existing path in Debian/Ubuntu, Arch Linux, Fedora order.
+If none exists, it keeps the Debian path so the linker reports the missing library. -/
 def termLibArgs : Array String :=
   if System.Platform.isOSX then
     #["/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib/libncurses.tbd"]
   else
-    #["-Wl,--allow-shlib-undefined", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
+    run_io
+      let debian := "/lib/x86_64-linux-gnu/libtinfo.so.6"
+      for path in [debian, "/usr/lib/libtinfo.so.6", "/usr/lib64/libtinfo.so.6"] do
+        if ← FilePath.pathExists path then
+          return #["-Wl,--allow-shlib-undefined", path]
+      return #["-Wl,--allow-shlib-undefined", debian]
 
 /-- Native OS adapter (termios, signals, processes, terminfo access, locale): `lvplat.c`, on macOS
 through `lvplat_darwin.c`, which includes it. -/

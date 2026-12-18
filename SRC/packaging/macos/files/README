@@ -1,4 +1,4 @@
-lean-vi 1.0.4 (macos-arm64)
+lean-vi 1.0.5 (macos-arm64)
 ===========================
 
 A Lean 4 re-implementation of the Heirloom ex/vi editor (reference: Heirloom
@@ -22,12 +22,20 @@ mode is unchanged.  See the example with 100 short lines in "Deliberate
 differences from the original" in the source repository's README.
 
 Since 1.0.3, :version prints the reference's version line followed by
-lean-vi's release, as in "Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)".
+lean-vi's release, as in "Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)".
 The command ex --version prints the same line and exits with status 0.
 
 A move from line 0 through the current line (0,.m$) can make the reference
 crash and lose unsaved changes.  Since 1.0.3, lean-vi gives an error and
 leaves your text unchanged.  You can still write it with w.
+
+Changes in 1.0.5
+
+When you build from source, the build also finds the terminal library
+where Arch Linux and Fedora keep it.  Only the version number changed
+in the programs.  This README now also explains the macOS disk image,
+where the manual pages are and why recovery needs the installation in
+/opt/lean-vi.
 
 Changes in 1.0.4
 
@@ -58,9 +66,36 @@ lean-vi scrolls as far as it can or beeps and stays on the current line.
 Installation (the paths are compiled into the programs; install exactly here):
 
     sudo mkdir -p /opt/lean-vi
+
+The VeriApps download for macOS is a disk image (.dmg).  Open it and
+copy the contents of the lean-vi folder.  If the disk has another name,
+replace the first lean-vi after /Volumes/ with that name.
+
+    sudo cp -R /Volumes/lean-vi/lean-vi/. /opt/lean-vi/
+
+For the zip file built by SRC/packaging/macos/build-release.sh, use
+this command instead.
+
     sudo tar -xf lean-vi-macos-arm64.zip --strip-components=1 -C /opt/lean-vi
+
+In either case, finish with these commands.
+
     sudo install -d -m 1777 /var/preserve   # preserved buffers (:preserve, hangup)
     PATH=/opt/lean-vi/bin:$PATH
+
+lean-vi is a Terminal program, so run it from Terminal because Finder
+does not open command-line programs.
+
+Recovery requires an administrator to install lean-vi in /opt/lean-vi.
+If you run it elsewhere without the helpers in /opt/lean-vi/libexec,
+the only place the editor looks, ex -r, vi -r, -L and :recover cannot
+list or recover files, and neither :preserve nor a hangup makes a copy.
+
+The section 1 manual pages under /opt/lean-vi/share/man are ex, vi,
+view, edit, vedit and wvi.  There is no page named lean-vi.  To read
+the vi page, run
+
+    man -M /opt/lean-vi/share/man vi
 
 Contents:
     bin/ex                     the editor

@@ -22,7 +22,7 @@ See "Deliberate differences from the original" below.
   makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
   and with Ctrl-B alone.
 * Since version 1.0.3, `:version` prints the original's version line followed by lean-vi's release,
-  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`. The original refuses `--version`
+  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)`. The original refuses `--version`
   as an illegal option. In lean-vi, `ex --version` prints the same line as `:version`.
 * Since version 1.0.3, a move from line 0 through the current line gives an error and leaves
   the text unchanged. The original can crash here and lose your unsaved changes.
@@ -269,7 +269,7 @@ The change applies only in visual mode. Open mode is unchanged.
 ### Since 1.0.3: the version
 
 **`:version` and `ex --version` show which release you are running.** The original's line
-is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.4)`.
+is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)`.
 The original refuses `--version` as an illegal option and exits with status 1.
 lean-vi prints the line and exits with status 0.
 
@@ -373,6 +373,16 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
+* On 18 December 2026, with the test disk attached, lean-vi 1.0.5 passed
+  44,652 of 44,679 recorded cases and all 2,357 in the second set.
+  The same 27 cases as in 1.0.4 wait for a crash that no longer happens.
+  As in 1.0.4, we compared 149 passes (137 and 12) with the C editor with
+  the same deliberate changes. In the 33 cases (29 and 4) that show the
+  version line, that editor now says 1.0.5 (decision D-081). On Linux all
+  36 sessions in `SRC/packaging/macos/sessions.py` matched the recordings.
+  Compared with 1.0.4, the three programs differ only in one byte of
+  `bin/ex`, the last digit of the version number.
+  See [the measurements](docs/TESTING.md#the-change-of-105-what-was-measured).
 * On 17 December 2026, the first run of lean-vi 1.0.4 differed from the
   expected results in 89 of 44,679 recorded cases and 6 of 2,357 in the second
   set. Of these, 63 showed deliberate changes in 1.0.4. In 33, only the version
@@ -447,6 +457,18 @@ The original opened the right file every time for six of them, such as `abc`, an
 five, such as `base.txt`. lean-vi opened all 11.
 [`docs/TESTING.md`](docs/TESTING.md) gives all of this in more detail.
 
+On 18 December 2026 we built 1.0.5 twice in Debian 12 on one Ubuntu 24.04 machine.
+Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
+identical byte for byte. The results for 1.0.5 apply to a download only
+if the SHA-256 values of all three programs match this table.
+
+| 1.0.5 file | sha256 |
+|---|---|
+| `bin/ex` | `a94c10800471e424b6a3a461bc08e6960608d77916330be336021e5d481d6282` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `7452d7d8aca7e77ef67f4fc17c22e9bb1e352c323d1148386bf5bb9a1920a502` |
+
 On 17 December 2026 we built 1.0.4 twice in Debian 12 on one Ubuntu 24.04 machine.
 Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
 identical byte for byte. The results for 1.0.4 apply to a download only
@@ -504,22 +526,58 @@ code and, where its text differs, in the machine code).
 ## Install and run
 
 The Linux and macOS downloads are on the app's
-[page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (17 December 2026),
-the downloads were still version 1.0.2. This repository is at 1.0.4. `lean-vi-linux-x86_64.tar.gz` below
-is the archive you build yourself as described under "Build" (on macOS
-`lean-vi-macos-arm64.zip`, installed with the same commands, with `tar -xf` for `tar -xzf`; `install -d -m 1777` works there too).
+[page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (18 December 2026),
+VeriApps had approved 1.0.3 but had not published it yet. The downloads were still 1.0.2.
+This repository is at 1.0.5.
 
-The installation paths are fixed and compiled into the programs:
+The installation paths are fixed and compiled into the programs.
+
+On Linux, install either the VeriApps .deb package or the archive.
+Both install into `/opt/lean-vi`. Installing the package replaces a copy
+installed from the archive. Removing the package removes that copy.
+
+For the Linux archive or either macOS format, first make the directory.
 
     sudo mkdir -p /opt/lean-vi
+
+For the Linux archive built as described under "Build", run
+
     sudo tar -xzf lean-vi-linux-x86_64.tar.gz --strip-components=1 -C /opt/lean-vi
+
+The VeriApps download for macOS is a disk image (.dmg). Open it and
+copy the contents of the lean-vi folder. If the disk has another name,
+replace the first lean-vi after `/Volumes/` with that name.
+
+    sudo cp -R /Volumes/lean-vi/lean-vi/. /opt/lean-vi/
+
+For the zip file built by `SRC/packaging/macos/build-release.sh`, use
+this command instead.
+
+    sudo tar -xf lean-vi-macos-arm64.zip --strip-components=1 -C /opt/lean-vi
+
+After copying or unpacking the files, run
+
     sudo install -d -m 1777 /var/preserve
+    PATH=/opt/lean-vi/bin:$PATH
     /opt/lean-vi/bin/vi file.txt
+
+On macOS, lean-vi is a Terminal program, so run it from Terminal because Finder
+does not open command-line programs.
+
+Recovery requires an administrator to install lean-vi in `/opt/lean-vi`.
+If you run it elsewhere without the helpers in `/opt/lean-vi/libexec`,
+the only place the editor looks, `ex -r`, `vi -r`, `-L` and `:recover` cannot
+list or recover files, and neither `:preserve` nor a hangup makes a copy.
+
+On 18 December 2026 we unpacked 1.0.5 elsewhere with nothing in `/opt/lean-vi`.
+`ex -r` printed `"/opt/lean-vi/libexec/exrecover" No such file or directory`
+and `:preserve` printed `Preserve failed!`.
 
 `/var/preserve` is where the editor puts a recovery copy of your text when a hangup or termination
 signal ends it while the buffer has changes that were not written (`vi -r` lists the copies, `vi -r
 file` recovers one; text that had no file name is listed as `LOST`). The package brings the
-original's manual pages (`man -M /opt/lean-vi/share/man vi`). At run time the editor needs glibc
+original's manual pages (`man -M /opt/lean-vi/share/man vi`). There is no page named `lean-vi`.
+On Linux the editor needs glibc
 (2.17 or later: the newest glibc symbol version the three programs use, by `objdump -T`, which
 `SRC/packaging/linux/checks.sh` checks; a floor read off the programs, not a tested minimum),
 `libtinfo.so.6` (ncurses) with a terminfo database, and `/bin/sh` for shell commands. It needs no
@@ -544,9 +602,21 @@ buffer answers "Preserve failed!".
 
 ## Build
 
-Needs the Lean toolchain named in `SRC/LEAN/lean-toolchain` (v4.36.0), a C compiler and
-`/lib/x86_64-linux-gnu/libtinfo.so.6` (the release recipe also needs python3 and binutils); on macOS
-the toolchain and Apple's Command Line Tools. There is no other dependency.
+You need the Lean toolchain named in `SRC/LEAN/lean-toolchain` (v4.36.0). On Linux you also
+need a C compiler and `libtinfo.so.6`. The build looks in these places in order:
+
+* `/lib/x86_64-linux-gnu/libtinfo.so.6` (Debian and Ubuntu)
+* `/usr/lib/libtinfo.so.6` (Arch Linux)
+* `/usr/lib64/libtinfo.so.6` (Fedora)
+
+On 18 December 2026, `lake build ex exrecover expreserve` succeeded in Arch Linux
+(`archlinux:latest` of 14 December 2026) and Fedora 45 containers with gcc 16.2.1
+and the Ubuntu machine's Lean 4.36.0 toolchain, linking the libraries listed above
+for each. We checked only that `ex --version` printed 1.0.5 and `ex -s` wrote a file
+in each container, and did not try the new lakefile on macOS.
+
+The Linux release is built on Debian 12. The release recipe also needs python3 and binutils.
+On macOS you need the toolchain and Apple's Command Line Tools. There is no other dependency.
 
     cd SRC/LEAN
     lake build                          # the libraries CODE, SPEC, PROOF (every proof) and the editor
@@ -559,9 +629,12 @@ The release archive is built by one script, offline and reproducibly (this is wh
     SOURCE_DATE_EPOCH=<seconds> bash SRC/packaging/macos/build-release.sh <out>     # on macOS
 
 VeriApps has certified version 1.0.2: commit `1e41ae4be46f83c71f81566c23692f4445388d02`, with 27
-claims ([certificate 5530](https://verilib.org/cert/5530)). When this was written (17 December
-2026), version 1.0.3 was not certified yet; its certificate will name its commit. To get code that
-was certified, build from the certified commit, not from a later one.
+claims ([certificate 5530](https://verilib.org/cert/5530)).
+VeriApps has also certified version 1.0.3, commit `8fadef3df0a942114fa94d76ff538dfd9ab7f419`,
+with 28 of 28 claims ([certificate 5546](https://verilib.org/cert/5546), issued 17 December 2026).
+When this was written (18 December 2026), versions 1.0.4 and 1.0.5 were not certified.
+Each certificate will name its commit.
+To get code that was certified, build from the certified commit, not from a later one.
 
 The tests are about executables, not about a commit: a build is covered
 by them only if the sha256 of its three executables are the ones listed under "What is only tested";
