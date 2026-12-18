@@ -101,33 +101,6 @@ private def cputs (b : ByteArray) (off : Nat) (s : ByteArray) : ByteArray := Id.
     r := r.push 0
   return r ++ s
 
-/-- `memcpy(b + off, s, s.size)` on a memory image of a C buffer (bytes
-behind the end of the `ByteArray` are NUL). -/
-private def imgPut (b : ByteArray) (off : Nat) (s : ByteArray) : ByteArray := Id.run do
-  let mut r := b
-  while r.size < off do
-    r := r.push 0
-  return s.copySlice 0 r off s.size
-
-/-- ex_subr.c:195 `lcat(dst, src, dstsize)` exactly as the frozen reference
-executes it, on a memory image `img` of the destination buffer.  The
-reference's `lcat` advances `dst` by `dstlen` and then stores the terminator
-at `dst[dstlen + copylen]`, i.e. `dstlen` bytes behind the end of the
-appended text: the bytes in between keep whatever the buffer held before, and
-the resulting C string runs on through them up to the next NUL.  (The pure
-`lcat` of `Vi.H.ExSubr` is the intended `strlcat`; it describes the result
-only when the buffer holds a NUL directly behind the appended text.)  A
-terminator that would land behind the buffer (`2*dstlen + copylen >=
-dstsize`, a write out of bounds in C) is not stored. -/
-private def lcatImage (img src : ByteArray) (dstsize : Nat) : ByteArray :=
-  let dstlen := min (cstrlenFrom img 0) dstsize
-  let room := dstsize - dstlen
-  let srclen := min (cstrlenFrom src 0) room
-  let copylen := if srclen < room then srclen else room - 1
-  let img := imgPut img dstlen (src.extract 0 copylen)
-  let z := dstlen + dstlen + copylen
-  if dstsize != 0 && z < dstsize && z < img.size then img.set! z 0 else img
-
 /-- A nullable `char *` as a `%s` argument. -/
 private def fmtOpt : Option ByteArray → FmtArg
   | some s => .str s
@@ -192,7 +165,8 @@ forward_impl append := fun f a => do
     if (← preinit.get) then
       -- REF-UB-A3-002: `truedol` is NULL (never >= endcore), the line
       -- shuffle stores through it.
-      Sys.crash
+      -- lean-vi 1.0.6 (D-082): refused.
+      error (b!"Can't use the buffer during start-up")
     if (← truedol.get) ≥ (← endcore.get) then
       if (← morelines) < 0 then
         if (← FIXUNDO) && f == .getsub then
@@ -509,10 +483,7 @@ forward_impl put := fun _unused => do
   notecnt.set cnt
   netchange cnt
 
-/-- Replace the raw memory of `linebuf` by `img` (stores made through C
-pointers that do not respect the terminator: `*p = 0` behind it, the
-misplaced NUL of the reference's `lcat`).  The C string value is the image
-up to its first NUL. -/
+/-- Store the raw image and its C string up to the first NUL. -/
 private def linebufSetMem (img : ByteArray) : ViM Unit := do
   linebufMemCell.set img
   linebufCell.set (cstr img)
@@ -527,15 +498,8 @@ cursor lies within the line (and `pkill[1]`/`pkill[0]` within the saved
 lines); positions behind the terminating NUL read as the end of the
 string.
 
-REF-BUG `lcat(linebuf, gp, LBSIZE)`: the reference's `lcat` misplaces the
-terminator (see `lcatImage`), so the last line of the text put ends with
-stale bytes of `linebuf` (probed in the frozen binary: `hello`/`world`/`xy`,
-`lld/ld<CR>j0p` gives `xllo`/`woryd`, not `wory`).  The port reproduces this
-on the raw memory image of `linebuf` (`linebuf.mem`), which keeps what older,
-longer lines left behind the terminator: `*pkill[1] = 0`, the `lcat` and its
-misplaced NUL are stores into that image, and `strcLIN(pkill[0])` reads it
-(so a `pkill[0]` behind the terminator of the fetched line continues into the
-stale bytes, as in C). -/
+lean-vi 1.0.6 (D-084): terminate the put directly after the saved suffix.
+Keep the physical image for the separate reads and writes through `pkill`. -/
 forward_impl pragged := fun kill => do
   let gp : Nat := match (← cursor.get) with
     | some c => c.toNat
@@ -557,7 +521,7 @@ forward_impl pragged := fun kill => do
     | none => pure ()
   -- lcat(linebuf, gp, LBSIZE)
   let tailStr := cstrFrom (← genbuf.get) gp
-  img := lcatImage img tailStr (← LBSIZE.get)
+  img := lcatRaw img tailStr (← LBSIZE.get)
   linebufSetMem img
   putmark (← unddolN)
   getline (← lineAt ((← dolN) + 1))
@@ -650,12 +614,8 @@ is in parsing the tags file itself.
   allocation (heap bytes) is the excluded domain of REF-UB-RV14T-1.
 * A failing `fstat` (cannot happen after a successful `topen`) leaves `sbuf`
   uninitialised in C; the port takes the size as 0.
-* UB-CMDSUB-7: `lcat(cmdbuf2, filebuf, sizeof cmdbuf2)` — the reference's
-  `lcat` stores the terminator 3 bytes (`strlen("e! ")`) behind the end of
-  the file name, and `cmdbuf2` is an uninitialised stack buffer: the `e!`
-  command executed for a tag in another file names the file followed by up
-  to three stack bytes (probed: `ta delta` → `openat("g\375t")`, different
-  bytes on every run, " [New file]").  The port executes `e! file`. -/
+* lean-vi 1.0.6 (D-084): `lcat` terminates `cmdbuf2` immediately after
+  the file name, so the command is exactly `e! file`. -/
 forward_impl tagfind := fun quick => do
   let mut samef := true
   let mut tfcount : Int := 0
@@ -1133,6 +1093,10 @@ forward_impl undo := fun c => do
     error (b!"Can't undo in global@commands")
   if !c then
     somechange
+  else if (← undkind.get) == UNDNONE then
+    -- lean-vi 1.0.6 (D-082): `u!` with nothing to undo; the reference ran on with a stale
+    -- undo range (FIX10).
+    error (b!"Nothing to undo")
   pkill.set #[none, none]
   change
   if (← undkind.get) == UNDMOVE then
@@ -1626,6 +1590,8 @@ forward_impl cmdmac := fun c => do
   globp.set oglobp
   inglobal.set oinglobal
   peekc.set pk
+  -- (since 1.0.6, D-082, `regbuf` refuses a register before its image reaches
+  -- the canary, so this no longer fires)
   if cmdmacCanaryHit macbuf then
     stackSmash
 

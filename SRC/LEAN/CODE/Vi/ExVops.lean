@@ -510,19 +510,19 @@ forward_impl vchange := fun c => do
       -- `wcursor` may lie behind the terminator of the line just fetched: a
       -- word step whose last segment starts on the NUL of a line (after the
       -- previous step skipped that line's blanks) and finds a NUL behind it
-      -- stops one byte past the terminator (ex_voper.c:849-853).  `strlen` and
-      -- `strcat` then read the stale bytes there - what `llfind`'s
-      -- `strcLIN(save)` and older lines left in `linebuf` - so read the
-      -- memory image, not the C string (fix28: `3dw` on `ltaed` / TAB SP /
-      -- SP / `lvtool 0` keeps `aed`).
+      -- stops one byte past the terminator (ex_voper.c:849-853).  The reference
+      -- then read the stale bytes there (fix28: `3dw` on `ltaed` / TAB SP / SP /
+      -- `lvtool 0` kept `aed`).  lean-vi 1.0.6 (D-084): nothing follows such a
+      -- range; the tail starts at the terminator.
       let lb ← linebuf.mem
       let g ← genbuf.get
-      if g.size + cstrlenFrom lb wc.toNat > (← LBSIZE.get) - 2 then
+      let tl := min wc.toNat (cstrlenFrom lb 0)
+      if g.size + cstrlenFrom lb tl > (← LBSIZE.get) - 2 then
         getDOT
         beep
         return
       -- strcat(genbuf, wcursor);
-      genbuf.set (g ++ cstrFrom lb wc.toNat)
+      genbuf.set (g ++ cstrFrom lb tl)
       if c == EOF then
         let g ← genbuf.get
         if cget g (← vpastwh g 0) == 0 then

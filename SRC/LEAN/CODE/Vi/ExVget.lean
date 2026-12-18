@@ -574,9 +574,8 @@ forward_impl noteit := fun must => do
   if (← notecnt.get) > 1 then
     discard <| putchar (ch 's')
   -- `*notenam` with the never-assigned null pointer (see `notenamNull`).
-  if (← notenamNull.get) then
-    Sys.crash
-  let nn ← notenam.get
+  -- lean-vi 1.0.6 (D-082): a null name is no name.
+  let nn ← if (← notenamNull.get) then pure ByteArray.empty else notenam.get
   if cget nn 0 != 0 then
     discard <| ex_printf (b!" %s") #[.str nn]
     if cgetI nn (strend nn - 1) != ch 'e' then
@@ -668,9 +667,9 @@ are registers: the store `q[1] = 0` for the 26th look-ahead key (b[26]) changes
 the canary (its first byte is NUL, the next three random), later stores reach
 the saved registers and the caller's frame, but nothing reads them before
 `map` returns, where `__stack_chk_fail` aborts (SIGABRT, 20/20 reference runs;
-D-008 fourth note).  The port lets the array grow and aborts like the
-reference when `map` returns normally after such a store (an `error()` raised
-by a key read unwinds without the check).
+D-008 fourth note).  Since lean-vi 1.0.6 (D-082) `b` holds 256 + MB_LEN_MAX keys, room
+for the longest left side `:map` accepts (216): the port lets the array grow
+and a long mapping typed in full is mapped.
 UB-VGET-3: `for (d=0; maps[d].mapto; d++)` has no bound: with a full table
 the scan runs on into the tables behind it (`arrows` -> `immacs` ->
 `abbrevs`), read through `mapsGet` of `Vi.G.Tty`, the one model of that
@@ -708,8 +707,6 @@ forward_impl map := fun c maps => do
             -- We want to be able to undo commands, but it's nonsense to
             -- undo part of an insertion so if in input mode don't.
             imacpush b 1 isArrows
-            if b.size > 10 + MB_LEN_MAX then
-              mapSmash
             return c
           b := bset b q (← getkey)
           b := bset b (q + 1) 0
@@ -720,14 +717,10 @@ forward_impl map := fun c maps => do
       if matched then
         macpush (ent.mapto.getD ByteArray.empty) isArrows
         let r ← getkey          -- first char of map string
-        if b.size > 10 + MB_LEN_MAX then
-          mapSmash
         return r
     | none => pure ()
     d := d + 1
   imacpush b 1 false
-  if b.size > 10 + MB_LEN_MAX then
-    mapSmash
   return c
 
 /-- `lcpy(vmacbuf, src, VBSIZE)` on the *physical* image of `vmacbuf`
@@ -742,79 +735,6 @@ private def vmacLcpy (dst src : ByteArray) : ByteArray := Id.run do
     d := cset d k src[k]!
   return cset d copylen 0
 
-/-- `lcat(vmacbuf, src, VBSIZE)` on the physical image of `vmacbuf`, exactly
-as ex_subr.c:195 does it: the function advances `dst` by `dstlen` and then
-stores the terminator at `dst[dstlen + copylen]`, i.e. at offset
-`2 * dstlen + copylen` of the buffer instead of `dstlen + copylen`.  The
-bytes between the end of the copied text and that offset keep their old
-(stale) contents and become part of the string unless one of them is NUL.
-
-For `2 * dstlen + copylen >= VBSIZE` the terminator is stored behind
-`vmacbuf` (offsets 128 … 254; `dstlen + copylen <= 127`).  The returned offset
-lets `macpush` model that store on the statics that follow `vmacbuf` in the
-frozen binary (`vmacStrayNul`).  Byte 127 of `vmacbuf` is only ever written
-with 0 (by `lcpy` of a 127-byte text or as an `lcat` terminator), so the
-string in the buffer always ends inside it. -/
-private def vmacLcat (dst src : ByteArray) : ByteArray × Nat := Id.run do
-  let mut dstlen := 0
-  while dstlen < VBSIZE && cget dst dstlen != 0 do
-    dstlen := dstlen + 1
-  let room := VBSIZE - dstlen
-  let srclen := min (cstrlenFrom src 0) room
-  let copylen := if srclen < room then srclen else room - 1
-  let mut d := dst
-  for k in [0:copylen] do
-    d := cset d (dstlen + k) src[k]!
-  let z := 2 * dstlen + copylen
-  if z < VBSIZE then
-    d := cset d z 0
-  return (d, z)
-
-/-- Clear byte `b` (little endian) of a C integer of `w` bytes holding `v`,
-read back as signed (`w = 2`: `short`, `w = 4`: `int`). -/
-private def clearByte (v : Int) (b w : Nat) : Int :=
-  let m : Nat := 2 ^ (8 * w)
-  let u : Nat := (v % (m : Int)).toNat
-  let u' := u &&& ((m - 1) ^^^ (0xFF <<< (8 * b)))
-  if u' ≥ m / 2 then (u' : Int) - m else u'
-
-/-- MAP-467: the NUL that `lcat` (ex_subr.c:213) stores at offset `z >= VBSIZE`
-of `vmacbuf` lands in the static object that follows `vmacbuf` in the frozen
-binary's `.bss` (`nm -n oracle/build/ex`: `vmacbuf` 0x4e6e0, `vmacp` +128,
-`vmcurs` +136, `vmovcol` +144, `vmoving` +146, `vreg` +148, `wdkind` +150,
-`workcmd` +160 (`cell[5]`), `vcolbp` +184, `junkbs` +192, `lastin` +194,
-`in_line` +224).  D-008, third note: an overrun into the adjacent static
-object is session data stored at a place fixed by the binary, so it is
-modelled where it can be read:
-* `vmovcol`, `vmoving`, `vreg`, `wdkind`, `workcmd[i]`, `junkbs`, `lastin`:
-  the byte is cleared (Q39.MAP467.STRAY_NUL_* cases);
-* `vmacp` (+128 … +135): overwritten by `macpush` right afterwards;
-* `vcolbp` (+184 … +191): every reader (`vsetcurs`) calls `column`, which
-  assigns it first;
-* `in_line` (+224 …): `getach` refills it by `read` before the next use (and
-  the port's `input` does not alias it);
-* padding (+147, +152 … +159, +180 … +183, +193, +196 … +223): never read;
-* `vmcurs` (+136 … +143): harmless while it is null; a non-null `vmcurs`
-  whose byte is cleared is a corrupted pointer (REF-UB-Q39-1, outside the
-  specified domain); the port leaves it unchanged. -/
-private def vmacStrayNul (z : Nat) : IO Unit := do
-  if 144 ≤ z && z < 146 then
-    vmovcol.modify (clearByte · (z - 144) 2)
-  else if z == 146 then
-    vmoving.set false
-  else if 148 ≤ z && z < 150 then
-    vreg.modify (clearByte · (z - 148) 2)
-  else if 150 ≤ z && z < 152 then
-    wdkind.modify (clearByte · (z - 150) 2)
-  else if 160 ≤ z && z < 180 then
-    let i := (z - 160) / 4
-    workcmd.modify fun a =>
-      if i < a.size then a.set! i (clearByte a[i]! ((z - 160) % 4) 4) else a
-  else if z == 192 then
-    junkbs.set false
-  else if 194 ≤ z && z < 196 then
-    lastin.modify (clearByte · (z - 194) 2)
-
 /-! ex_vget.c:714 `macpush` — push st onto the front of vmacp.  This is
 tricky because we have to worry about where vmacp was previously pointing.
 We also have to check for overflow (which is typically from a recursive
@@ -826,14 +746,8 @@ fast escapes can clobber our undo.
 `sizeof vmacbuf` is `VBSIZE`: the text is silently cut to `VBSIZE - 1` bytes
 by `lcpy`/`lcat`, long before the `BUFSIZ` check can fire.
 
-The reference's `lcat` misplaces the terminator (see `vmacLcat`), so that
-pushing text in front of a pending macro can leave stale bytes of the
-previous buffer contents behind the new text (e.g. the look-ahead pushed
-back by `map` in the middle of a macro: `"\033x\n"` becomes `"x\n\n"` after
-the ESC).  To reproduce that, the cell `vmacbuf` holds the *physical* image
-of the C array (text, NUL, stale bytes; bytes behind the end of the
-`ByteArray` are 0); it is only ever written here and read through `vmacp`
-in `getbr`. -/
+lean-vi 1.0.6 (D-084): terminate the pending macro inside `vmacbuf`
+immediately after the appended text. -/
 forward_impl macpush := fun st canundo0 => do
   let mut canundo := canundo0
   let st := cstr st
@@ -851,10 +765,7 @@ forward_impl macpush := fun st canundo0 => do
       canundo := false         -- can't undo inside a macro anyway
   vmacbuf.modify (vmacLcpy · st)
   if old.isSome then
-    let (d, z) := vmacLcat (← vmacbuf.get) tmpbuf
-    vmacbuf.set d
-    if z ≥ VBSIZE then
-      vmacStrayNul z
+    vmacbuf.modify (lcatRaw · tmpbuf VBSIZE)
   vmacp.set (some 0)
   -- arrange to be able to undo the whole macro
   if canundo then

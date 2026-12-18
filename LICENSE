@@ -1,24 +1,25 @@
 lean-vi — licence
 =================
 
-lean-vi (the Lean 4 sources under candidate/, and the test harness, scripts,
-requirement ledger and case corpus that accompany them) is a re-implementation
-of the Heirloom ex/vi editor.  The program structure, messages and data
-formats of candidate/ follow the C source of Heirloom ex/vi (git commit
-3f1e9786d249d18012600ae21175eb3521579402) function by function, so lean-vi is
-distributed as a derived work under the same conditions as that source.  The
-conditions of Heirloom ex/vi are reproduced verbatim below; they apply to
-lean-vi as a whole, with the additional notice
+lean-vi (the Lean 4 sources under SRC/LEAN/, and the test harness, scripts,
+requirement ledger and case corpus in a separate evidence repository, not in
+this one) is a re-implementation of the Heirloom ex/vi editor.  The program
+structure, messages and data formats of SRC/LEAN/CODE/ follow the C source of
+Heirloom ex/vi (git commit 3f1e9786d249d18012600ae21175eb3521579402) function
+by function, so lean-vi is distributed as a derived work under the same
+conditions as that source.  The conditions of Heirloom ex/vi are reproduced
+verbatim below; they apply to lean-vi as a whole, with the additional notice
 
     lean-vi: Lean 4 port and compatibility evidence, 2026, the lean-vi authors.
     Conditions 1, 2 and 4 and the no-warranty notices below apply to these
     changes.
 
-Binary distributions built by scripts/build-release.sh also contain the Lean 4
-runtime and the libraries bundled with the Lean toolchain; their licences are
-shipped in share/doc/lean-vi/ of the package (see the NOTICE file there).
+Binary distributions built by SRC/packaging/linux/build-release.sh or
+SRC/packaging/macos/build-release.sh also contain the Lean 4 runtime and the
+libraries bundled with the Lean toolchain; their licences are shipped in
+share/doc/lean-vi/ of the package (see the NOTICE file there).
 
-The frozen reference source archive under oracle/archive/ is the unmodified
+The frozen reference source archive (not in this repository) is the unmodified
 upstream source under its own licence (the text below).
 
 ------------------------------------------------------------------------------

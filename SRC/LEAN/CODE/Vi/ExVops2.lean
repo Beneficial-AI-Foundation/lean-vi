@@ -183,8 +183,9 @@ forward_impl ateopr := do
      lays out row 0 only, ex_v.c:436-437, 479-484): the first `*cp++` reads
      NULL + destcol cells and the reference dies there (D-008 class 1; cases
      `FIX11.HARD.*`, GEN.HELDOUT.PTY.S7002.I0002424 / I0003968). -/
-  if i > 0 && dl ≥ 0 && dl < ((← vtube.get).size : Int) && (← vtube_row dl).isNone then
-    Sys.crash
+  -- lean-vi 1.0.6 (D-082): a row that hardcopy open does not lay out is blank.
+  if dl ≥ 0 && dl < ((← vtube.get).size : Int) && (← vtube_row dl).isNone then
+    return true
   let mut k : Int := 0
   while i > 0 do
     let c ← vtube_get dl (dc + k)

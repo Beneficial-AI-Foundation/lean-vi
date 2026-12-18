@@ -4,11 +4,9 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.FastRoutines
 
 namespace ViProofs
 
-/-- For three jobs the editor has a simple definition and a second routine written to run faster,
-and the two give the same result for every input. The jobs are counting the bytes from a given place
-that come before the first byte of value zero or the end of the memory, copying a given number of
-bytes, and building the block of information for the start of the temporary file (which holds your
-text while you edit). This does not show that either is right, or anything about speed. -/
+/-- For every input, three routines written for speed agree with their simple definitions: measuring
+text up to a zero byte or the end, copying bytes, and building the recovery header. So using the
+fast routines changes no result. This proves neither correctness nor speed. -/
 theorem fast_routines_equal_simple_definitions : ViSpec.fast_routines_equal_simple_definitions := sorry
 
 end ViProofs

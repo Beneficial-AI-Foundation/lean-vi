@@ -15,6 +15,11 @@ namespace ViSpec
 open Vi Vi.LineTab
 
 /-- PRIMARY SPEC
+Seven line table routines (swap, reverse, open a slot, three kinds of copy, and clearing the `:g`
+flag) give the same entries as their list models, written only for the proofs, for every table,
+position and count, even past the table's end. This proves agreement only, leaving the correctness
+of the models open.
+
 Seven routines of the editor change its compact table of lines (its list of where each line's text
 is kept): they are written to swap two neighbouring runs of entries, reverse a run, open a place
 holding 0, copy a run (three ways) and clear, on a run, the flag the `:g` command sets on lines.
@@ -58,6 +63,10 @@ def table_block_operations_match_model : Prop :=
      (clearMarks t lo hi).toArray = LineTable.clearMarks t.toArray lo hi)
 
 /-- PRIMARY SPEC
+For any line table, target number and inclusive range, even beyond the table, both searches
+agree with their list models. They look for the first flagged entry or the first matching number
+ignoring the flag, counting missing entries as zero. The models themselves could be wrong.
+
 Two routines of the editor search its compact table of lines (its list of where each line's text is
 kept): one for the first entry carrying the flag the `:g` command sets on lines, the other for the
 first position whose entry, ignoring that flag, equals a given number (a missing entry counts as 0).
@@ -85,6 +94,12 @@ def table_searches_match_model : Prop :=
      ft.findLine v addr d = LineTable.findLine ft.toArray v addr d)
 
 /-- PRIMARY SPEC
+In the proof model, line table entries are numbers below 4,294,967,296, and the editor's reading
+routine returns the model's entry, or zero for a missing one. A single-entry table holds the low 32
+bits of its number. On tables built from empty or single-entry tables by the table routines and by
+adding entries that hold zero, appending keeps earlier entries and adds the low 32 bits of the new
+number.
+
 Seen as a plain list of numbers (through a view written for the proofs), the editor's compact table
 of lines (its list of where each line's text is kept) holds only numbers below 4,294,967,296, and
 the editor's reading routine gives the number at the place asked for, or 0 if there is none. Making
@@ -115,6 +130,10 @@ def table_reads_and_appends_match_model : Prop :=
   (∀ (t : LineTab), ∀ x ∈ t.toArray, x < 2 ^ 32)
 
 /-- PRIMARY SPEC
+The editor's routine for line table entries stores a number in four bytes of memory; if all four
+fit, reading them returns the low 32 bits of the number. A separate four-byte read gives its old
+result if it fits and shares no bytes with the store.
+
 Two routines of the editor, used for its compact table of lines (its list of where each line's text
 is kept), store a whole number from 0 upwards in four consecutive bytes of memory and read four
 consecutive bytes back as a number. Reading the four stored bytes gives back the number, if they all

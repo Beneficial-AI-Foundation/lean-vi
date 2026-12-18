@@ -1311,7 +1311,8 @@ private partial def execute_regexec (p nmatch eflags : Nat) : ViM Regex.ExecResu
   | none =>
     -- UB-RE-2 (D-008 class 1): `regexec` dereferences the null `re.Expbuf`
     -- (`ep->re_flags`, regexec.c:39) - the reference dies from SIGSEGV.
-    Sys.crash
+    -- lean-vi 1.0.6 (D-082): the last pattern did not compile.
+    error (b!"No previous re|No previous regular expression")
   | some (_, cell) =>
     let lb ← linemem
     let subject := if p > lb.size then lb ++ ByteArray.mk (Array.replicate (p - lb.size) 0) else lb

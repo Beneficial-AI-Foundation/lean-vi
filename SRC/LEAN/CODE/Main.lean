@@ -18,5 +18,8 @@ def main (_args : List String) : IO UInt32 := do
   -- An unwind that leaves `Vi.main` was raised before the first `setexit()`
   -- (`safecp` of an over-long `-r`/`-t` operand): the reference `longjmp`s
   -- through a zeroed `resetlab` and dies from SIGSEGV after printing the
-  -- message (D-008 class 1; REC.CMD.R_FILENAME_TOO_LONG).
-  | .error _ => Vi.Sys.crash
+  -- message (D-008 class 1; REC.CMD.R_FILENAME_TOO_LONG).  lean-vi 1.0.6 (D-082):
+  -- the line is ended and the program exits with status 0175, as `safecp` means to.
+  | .error _ => do
+    discard <| (Vi.putNFL).toBaseIO
+    return 125

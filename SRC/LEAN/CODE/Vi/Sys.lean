@@ -1,5 +1,5 @@
 /-
-Typed declarations of the native OS adapter (`native/lvplat.c`).
+Typed declarations of the native OS adapter (`SRC/NATIVE/lvplat.c`).
 
 Conventions: every call that can fail returns a signed result where a
 negative value is `-errno`.  Paths, environment values and all file data are

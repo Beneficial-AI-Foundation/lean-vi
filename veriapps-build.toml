@@ -13,7 +13,7 @@ output = "lean-vi-linux-x86_64.tar.gz"
 reproducible = true
 
 [build]
-# gcc, libc6-dev: the lakefile compiles the C adapter SRC/LEAN/native/lvplat.c with `cc`
+# gcc, libc6-dev: the lakefile compiles the C adapter SRC/NATIVE/lvplat.c with `cc`
 # (libc6-dev is only recommended by gcc, so it is named); binutils: strip, and objdump for
 # the glibc check of checks.sh; python3: the checks; libtinfo6:
 # /lib/x86_64-linux-gnu/libtinfo.so.6, which the executables link.

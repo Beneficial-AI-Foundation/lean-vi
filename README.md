@@ -4,8 +4,9 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It differs on purpose in ten places.
-One change dates from 1.0.1, one from 1.0.2 and four each from 1.0.3 and 1.0.4.
+does not always do the same (see "What is only tested"). It differs on purpose in twenty-six places.
+Most are situations where the original crashes.
+One change dates from 1.0.1, one from 1.0.2, four each from 1.0.3 and 1.0.4, and sixteen from 1.0.6.
 See "Deliberate differences from the original" below.
 
 * Since version 1.0.1, lean-vi stops with "Tmp file too large" when a long line would make
@@ -22,7 +23,7 @@ See "Deliberate differences from the original" below.
   makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
   and with Ctrl-B alone.
 * Since version 1.0.3, `:version` prints the original's version line followed by lean-vi's release,
-  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)`. The original refuses `--version`
+  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.6)`. The original refuses `--version`
   as an illegal option. In lean-vi, `ex --version` prints the same line as `:version`.
 * Since version 1.0.3, a move from line 0 through the current line gives an error and leaves
   the text unchanged. The original can crash here and lose your unsaved changes.
@@ -41,6 +42,17 @@ See "Deliberate differences from the original" below.
   Ctrl-F or Ctrl-B. This depends on the count and where the cursor is. If the
   editor crashes, you lose your unsaved changes. Since 1.0.4, lean-vi scrolls as
   far as it can or beeps and stays on the current line.
+* Since 1.0.6, if input is a terminal and you give neither `-s` nor `-`, the editor
+  warns once at start-up for each helper it cannot run in `/opt/lean-vi/libexec`.
+* Since 1.0.6, lean-vi gives an error or carries on in twelve more situations
+  where the original crashes. See "Twelve more situations where the original
+  crashes" below.
+* Since 1.0.6, if an error stops the reading of a file before its end, lean-vi refuses
+  to write over that file, even with `:w!`.
+* Since 1.0.6, lean-vi no longer adds bytes left over from earlier text in two places
+  where the original can: when it joins two pieces of text, and when a delete or change
+  across lines ends beyond the end of a line. See "No text left over from earlier lines"
+  below.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -154,7 +166,7 @@ What is not proved:
   saving a file and reading it again gives back the text.
 * Open: that the editor never hangs or never asks for more memory than there is. The editor can
   crash. Where the original, as measured, dies from a signal at a fixed point, lean-vi ends
-  itself with the same signal. There are five exceptions. See "Deliberate differences
+  itself with the same signal. There are seventeen exceptions. See "Deliberate differences
   from the original" below.
 
 The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what
@@ -269,7 +281,7 @@ The change applies only in visual mode. Open mode is unchanged.
 ### Since 1.0.3: the version
 
 **`:version` and `ex --version` show which release you are running.** The original's line
-is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)`.
+is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.6)`.
 The original refuses `--version` as an illegal option and exits with status 1.
 lean-vi prints the line and exits with status 0.
 
@@ -319,6 +331,117 @@ editor crashes, you lose your unsaved changes. Earlier versions of lean-vi could
 also crash. Since 1.0.4, lean-vi scrolls as far as it can or beeps and stays on
 the current line.
 
+### Since 1.0.6: a warning about missing helpers
+
+When input is a terminal and you give neither `-s` nor `-`, the editor checks both
+helpers at start-up. It writes one warning to standard error for each helper it
+cannot run at its compiled-in path, then continues.
+
+```
+ex: warning: cannot run /opt/lean-vi/libexec/expreserve: :preserve and the copy at a hangup will not work
+ex: warning: cannot run /opt/lean-vi/libexec/exrecover: recovery (-r, :recover) will not work
+```
+
+The original says nothing until preservation or recovery fails. The `vi` screen
+covers the warning at once. On terminals with an alternate screen it appears
+again when `vi` exits.
+
+### Since 1.0.6: twelve more situations where the original crashes
+
+When the original crashes, you lose your unsaved changes. In these recorded
+cases, lean-vi now gives an error or carries on.
+
+1. **Nothing to undo.** Right after start-up or after `:e!`, `u!` skips the
+   original's check and uses outdated undo information. The original crashes
+   in 21 recorded cases. In others it empties the buffer after `2d`, `:e!`, `u!`,
+   marks unchanged text as modified after `3y`, `u!`, or shows negative line
+   numbers after `:e! new.txt`, `u!`. lean-vi says "Nothing to undo" and
+   changes nothing.
+2. **A long register run with `@`.** The original checks the text of each
+   line but misses the byte at the end of each line. Many empty lines can
+   take it past its 2,048-byte buffer. The original crashes in 13 recorded
+   cases. In `ex` it runs the commands before it aborts. In two other cases
+   it ran them and stopped with an error. lean-vi counts one byte for each
+   line ending. It refuses registers longer than 2,056 bytes without running
+   them. In `ex` it says "Register too long to fit in memory". In `vi` it
+   says "Macro too long - maybe recursive?", as the original does.
+3. **Typing a long mapping.** `:map` accepts up to 216 keys on the left.
+   Typing the first 26 makes the original abort (3 recorded cases).
+   lean-vi handles the keys as it does for a shorter mapping.
+4. **A shell command after a failed `:open` or `:visual`.** The next
+   `!command` runs, then the original crashes (7 recorded cases).
+   lean-vi runs the command and carries on.
+5. **A second `:` command in `vi`.** Try `:1l`, then type `:` and another
+   command at the prompt after the printed line. The original redraws
+   from an outdated position. When that position lies before the start of
+   the buffer, it crashes (10 recorded cases). lean-vi then redraws around
+   the current line. In the other cases it draws what the original draws.
+6. **A wildcard and a non-ASCII character in a file name.** In a UTF-8
+   locale, try `:e x中?` or `:n é*`. The original crashes as it reads the
+   expanded names (6 recorded cases). lean-vi uses the names.
+7. **Reusing a pattern after it failed to compile.** With `&r`, `~` or
+   `s` with the `r` flag, the original crashes (4 recorded cases).
+   lean-vi says "No previous regular expression". The 1.0.4 change covers
+   reuse before the first search or substitution.
+8. **Reporting lines put.** In one recorded sequence, `Ctrl-\`, `pu`,
+   `vi`, `"1p`, the original crashes as it reports the lines it put.
+   lean-vi puts them and reports "3 more lines".
+9. **Open mode on a hardcopy terminal.** On a terminal that cannot move
+   the cursor, type `x` then `A` on a line wider than the terminal.
+   The original crashes (7 recorded cases). lean-vi carries on.
+10. **Using the buffer during start-up.** Commands in `EXINIT` or `.exrc`
+    run before the file is read. Commands such as `y`, `g/x/p`, `visual`
+    and `w file` make the original crash (15 recorded cases). `w! file`
+    first empties the file. lean-vi says "Can't use the buffer during start-up".
+    It creates or empties no file and reads the file to edit as usual.
+11. **A buffer that has never held a line.** On a new or empty file,
+    `,w file`, `y a`, `d b` or putting such a register can crash the original
+    (5 recorded cases). In lean-vi, `,w file` writes one empty line, `d b`
+    says "No lines in the buffer" and `y a` then `pu a` puts one empty line.
+12. **A long argument to `ex -t` or `ex -r`.** For a tag or file name of
+    256 bytes or more, the original prints "argument to -t too long" or
+    "Filename too long" and crashes (8 recorded cases). lean-vi prints
+    the same message and exits with status 125.
+
+### Since 1.0.6: no `:w!` over an incomplete file
+
+If a read at start-up or with `:e` stops early with an error such as
+"Tmp file too large", the buffer holds only part of the file. The original
+refuses `:w`, but `:w!` and `:wq!` replace the file with that part. The rest
+is lost. In one test a file of 33,759,000 bytes became 33,509,389 bytes.
+
+lean-vi refuses `:w`, `:w!`, `:wq`, `:wq!` and `:x` with "Buffer incomplete - write it to another file".
+This also applies if you use another name for the same file, such as
+`./edit.txt` for `edit.txt`. You can write to another file with `:w! other.txt`
+or `:f other.txt` then `:w`. You can still append with `:w>>`. Once `:e` reads
+the whole file, you can write over it again.
+
+### Since 1.0.6: no text left over from earlier lines
+
+In two places the original can take bytes that earlier, longer text left
+in its buffers. lean-vi does not.
+
+1. **Joining two pieces of text.** The original's routine that adds one
+   piece of text to another ends the result in the wrong place. The bytes
+   in between are left over from earlier text, and the end mark can land
+   beyond the buffer, over other data. The routine is used when `p` puts
+   lines that start or end in the middle of a line, and when `vi` adds keys
+   to run while others still wait: for example from a mapping, an
+   abbreviation, `@`, or a line break that `wrapmargin` makes as you type.
+   With the lines `hello`, `world` and `xy`, the keys `lld/ld`, Enter, `j0p`
+   leave `woryd` as the last line in the original and `wory` in lean-vi.
+   Left-over bytes among keys run as if you had typed them. In one recorded
+   case, typing with `:set wm=60 ai` put a stray `a` into a word. lean-vi
+   joins only the two pieces (382 recorded cases).
+2. **A delete or change across lines.** When `dw` or `cw` with a count runs
+   over several lines and stops at the end of a line, such as an empty line
+   or a line of blanks, the original can end the range one byte beyond the
+   end of that line. It then joins the first line with bytes left over
+   there from earlier text. For example, `3dw` at the start of the lines
+   `abcdef`, a tab and a space, a space, and `xyz` leaves `cdef` in the
+   original. lean-vi takes nothing from beyond the end of the line. In this
+   example it deletes the first three lines (20 recorded cases).
+
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
 **From version 1.0.1, lean-vi stops with an error where the original stores text over other data
@@ -343,8 +466,9 @@ in the code, not proved: a line's text reaches the scratch file only through suc
 (`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
 
 * While a file is read, the lines up to and including the long one are kept, an empty line
-  stands in place of the next, and the rest is not read. `:w` refuses to write over the file;
-  `:w!` replaces it, losing every line after the long one.
+  stands in place of the next, and the rest is not read. `:w` refuses to write over the file.
+  Since 1.0.6, `:w!` refuses too. In versions 1.0.1 to 1.0.5, `:w!` replaced the file,
+  losing every line after the long one.
 * A line added with `a` becomes an empty line, which `:wq` writes; a line changed with `:s`
   keeps its old text.
 * With 1,024 lines or more, the editor needs a new block for its table of lines (at 1,024 lines
@@ -373,6 +497,15 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
+* On 18 December 2026, with the test disk attached, lean-vi 1.0.6 passed
+  44,611 of 44,679 recorded cases and all 2,357 in the second set. For the
+  deliberate changes of 1.0.6, the C editor with the same changes gave new
+  expected results in 551 cases (537 and 14). The other 68 cases wait for a
+  crash that no longer happens. With a save and quit added, lean-vi and that
+  C editor agreed in all 68. In the paging tests, 1.0.6 wrote no damaged or changed file. On Linux all 36 sessions in
+  `SRC/packaging/macos/sessions.py` matched the recordings. Compared with
+  1.0.5, only `bin/ex` changed.
+  See [the measurements](docs/TESTING.md#the-changes-of-106-what-was-measured).
 * On 18 December 2026, with the test disk attached, lean-vi 1.0.5 passed
   44,652 of 44,679 recorded cases and all 2,357 in the second set.
   The same 27 cases as in 1.0.4 wait for a crash that no longer happens.
@@ -434,8 +567,9 @@ in.
   implemented (`SRC/scripts/gen_stubs.py --check`).
 
 A test covers the cases it runs and nothing else. Where the original, as measured, dies from a
-signal at a fixed point, lean-vi ends itself with the same signal. The five exceptions are the move
-from line 0 through the current line (`0,.m$`) and the four cases added in 1.0.4.
+signal at a fixed point, lean-vi ends itself with the same signal. The exceptions are the move
+from line 0 through the current line (`0,.m$`), the four cases added in 1.0.4 and the twelve
+crash situations added in 1.0.6.
 The recorded cases leave out behaviour
 that the original's source or manuals describe
 but that its build does not include (69 of the 2,542 requirements of the evidence repository);
@@ -507,7 +641,7 @@ code and, where its text differs, in the machine code).
 
 * **Linux x86-64**: the platform the tests above were made on.
 * **macOS on Apple silicon**: the same Lean code with the same proofs. The adapter to the operating
-  system is `SRC/LEAN/native/lvplat_darwin.c`, which translates between the Linux numbers and
+  system is `SRC/NATIVE/lvplat_darwin.c`, which translates between the Linux numbers and
   structures the Lean code uses (errors, signals, open flags, terminal modes) and those of macOS,
   and includes the Linux adapter `lvplat.c` unchanged. The recorded comparison with the original
   (44,679 cases) was **not** run on macOS. What was run there is a fixed set of sessions, compared
@@ -528,7 +662,7 @@ code and, where its text differs, in the machine code).
 The Linux and macOS downloads are on the app's
 [page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (18 December 2026),
 VeriApps had approved 1.0.3 but had not published it yet. The downloads were still 1.0.2.
-This repository is at 1.0.5.
+This repository is at 1.0.6.
 
 The installation paths are fixed and compiled into the programs.
 
@@ -648,7 +782,7 @@ there can give other executables (the C adapter is compiled by the system's `cc`
 | `SRC/LEAN/CODE/` | the editor (modules `CODE.Vi.*`) |
 | `SRC/LEAN/SPEC/` | the specs: `ViSpec/SPECS_FOR_HUMANS/<Category>/` (PRIMARY, with a README per category), `ViSpec/SECONDARY_SPECS/`, `ViSpec/Definitions/`, the dependency graph `DEPENDENCIES.md` |
 | `SRC/LEAN/PROOF/` | the proofs |
-| `SRC/LEAN/native/` | the adapter to the operating system (terminal, signals, processes, files, locale): `lvplat.c`, on macOS through `lvplat_darwin.c` |
+| `SRC/NATIVE/` | the adapter to the operating system (terminal, signals, processes, files, locale): `lvplat.c`, on macOS through `lvplat_darwin.c` |
 | `SRC/LEAN/Tests/` | a unit test of the compiled table and string routines |
 | `SRC/TOOLS/` | the spec graph tool and the generators of `specs.csv` and `SPEC/Challenge` |
 | `SRC/packaging/` | the release recipe, its checks and the files the package ships |

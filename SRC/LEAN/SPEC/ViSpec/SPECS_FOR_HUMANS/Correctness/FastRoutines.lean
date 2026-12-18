@@ -12,6 +12,10 @@ namespace ViSpec
 open Vi Vi.Header
 
 /-- PRIMARY SPEC
+For every input, three routines written for speed agree with their simple definitions: measuring
+text up to a zero byte or the end, copying bytes, and building the recovery header. So using the
+fast routines changes no result. This proves neither correctness nor speed.
+
 For three jobs the editor has a simple definition and a second routine written to run faster, and
 the two give the same result for every input. The jobs are counting the bytes from a given place
 that come before the first byte of value zero or the end of the memory, copying a given number of

@@ -61,7 +61,7 @@ inline`; `#k` is the k-th parameter, erased ones included): a global access
 is a load of the slot's boxed index and of the table entry, with no call.
 Measured: the out-of-line `lv_cell_sindex`/`lv_cell_get` calls were ~20% of
 the CPU time of visual-mode redraws.  `lv_cells` and `lv_cell_sindex` (the
-slow path that allocates the entry on first use) are in `native/lvplat.c`. -/
+slow path that allocates the entry on first use) are in `SRC/NATIVE/lvplat.c`. -/
 @[extern c inline "({ extern lean_object **lv_cells; lean_object *lv_o_ = lv_cells[#3]; lean_inc(lv_o_); lv_o_; })"]
 private opaque cellGetRaw {α : Type} [Nonempty α] (i : USize) : BaseIO α
 @[extern c inline "({ extern lean_object **lv_cells; lean_object *lv_old_ = lv_cells[#2]; lv_cells[#2] = #3; lean_dec(lv_old_); lean_box(0); })"]

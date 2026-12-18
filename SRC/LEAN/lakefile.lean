@@ -18,7 +18,7 @@ no library.
 -/
 
 package «leanvi» where
-  version := v!"1.0.5"
+  version := v!"1.0.6"
 
 /-- The terminal capability library, which every program links: `libtinfo` (ncurses) on Linux,
 the system's `libncurses` on macOS (through the stub file of the Command Line Tools' SDK).
@@ -39,9 +39,9 @@ def termLibArgs : Array String :=
 through `lvplat_darwin.c`, which includes it. -/
 target lvplat.o pkg : FilePath := do
   let oFile := pkg.buildDir / "native" / "lvplat.o"
-  let common ← inputTextFile <| pkg.dir / "native" / "lvplat.c"
+  let common ← inputTextFile <| pkg.dir / ".." / "NATIVE" / "lvplat.c"
   let srcJob ← if System.Platform.isOSX then do
-      let darwin ← inputTextFile <| pkg.dir / "native" / "lvplat_darwin.c"
+      let darwin ← inputTextFile <| pkg.dir / ".." / "NATIVE" / "lvplat_darwin.c"
       pure <| common.zipWith (fun _ d => d) darwin
     else pure common
   let inc := (← getLeanIncludeDir).toString

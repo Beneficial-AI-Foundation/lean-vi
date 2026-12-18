@@ -1,13 +1,14 @@
-lean-vi 1.0.5 (macos-arm64)
+lean-vi 1.0.6 (macos-arm64)
 ===========================
 
 A Lean 4 re-implementation of the Heirloom ex/vi editor (reference: Heirloom
 ex/vi, git commit 3f1e9786d249d18012600ae21175eb3521579402).  It differs from
-the reference on purpose in ten places.  Since 1.0.1 it stops with an error
-where the reference stores text over other data in its scratch file without
-a message.  Since 1.0.2, at a hangup, a termination signal or a closed
-terminal while vi waits for a command or for typed text, it first stores the
-line being changed, if it can, so that the recovery copy keeps it.
+the reference on purpose in twenty-six places.  Since 1.0.1 it stops with an
+error where the reference stores text over other data in its scratch file
+without a message.  Since 1.0.2, at a hangup, a termination signal or a
+closed terminal while vi waits for a command or for typed text, it first
+stores the line being changed, if it can, so that the recovery copy
+keeps it.
 
 Since 1.0.3, exrecover corrects two mistakes in finding the end of the
 text.  The reference can report lines as lost even in a complete recovery
@@ -22,12 +23,44 @@ mode is unchanged.  See the example with 100 short lines in "Deliberate
 differences from the original" in the source repository's README.
 
 Since 1.0.3, :version prints the reference's version line followed by
-lean-vi's release, as in "Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.5)".
+lean-vi's release, as in "Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.6)".
 The command ex --version prints the same line and exits with status 0.
 
 A move from line 0 through the current line (0,.m$) can make the reference
 crash and lose unsaved changes.  Since 1.0.3, lean-vi gives an error and
 leaves your text unchanged.  You can still write it with w.
+
+With -t tag, if the tag is in another file, lean-vi opens that file at
+the tag's line.  The original can open an empty buffer and exit with
+status 1.
+
+Changes in 1.0.6
+
+* Corrected the source and build paths in the licence preamble and
+  explained where the test evidence lives.
+* Documented what happens when -t tag points into another file.
+* Moved the C adapter to SRC/NATIVE/.
+* Since 1.0.6, when input is a terminal and you give neither -s nor -,
+  the editor warns once at start-up for each helper it cannot run in
+  /opt/lean-vi/libexec.  The vi screen covers the warning.  On terminals
+  with an alternate screen it appears again when vi exits.
+* lean-vi gives an error or carries on in twelve more situations where
+  the original crashes.  These include u! with nothing to undo, a long
+  register run with @, typing a long mapping, !command after a failed
+  :open or :visual, a second : command after printing a line in vi,
+  wildcards with non-ASCII names in UTF-8, reusing a pattern that failed
+  to compile, reporting lines put after Ctrl-\, pu, vi, "1p, and x then
+  A on a wide line in hardcopy open mode.  The others are using the
+  buffer during start-up, using a buffer that has never held a line,
+  and a long argument to ex -t or ex -r.
+* If an error stops a read at start-up or with :e before the end of
+  the file, even :w! refuses to write over it.  You can still write
+  to another file or append.  A complete :e read ends the refusal.
+* lean-vi no longer adds bytes left over from earlier text when p puts
+  lines that start or end in the middle of a line, when vi adds keys to
+  run while others wait (mappings, abbreviations, @, line breaks made by
+  wrapmargin), or when dw or cw with a count runs over several lines and
+  stops at the end of a line.
 
 Changes in 1.0.5
 

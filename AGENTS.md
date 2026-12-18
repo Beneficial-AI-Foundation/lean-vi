@@ -50,8 +50,8 @@ apply to every later change, whoever or whatever makes it.
   against recorded cases, not proved. Never write that the equivalence is proved or that the
   editor does not crash. Where the original, as measured, dies from a signal at a fixed point,
   lean-vi ends itself with the same signal.
-  The five exceptions are the move from line 0 through the current line
-  and the four cases described under 1.0.4 below.
+  The seventeen exceptions are the move from line 0 through the current line,
+  the four cases from 1.0.4 and the twelve crash situations from 1.0.6.
   Where the original's behaviour varies from run to run, nothing is claimed.
 - **A deliberate difference from the original (since 1.0.1).** Before it stores a line, or places a block of the
   line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
@@ -110,9 +110,60 @@ apply to every later change, whoever or whatever makes it.
   can or beeps and stays on the current line.
   See `addCount`, `vmScroll`, `vmPageFwd` and `vmPageBack` in
   `CODE/Vi/ExVmain.lean`.
-- In other cases, such as a register macro that is too long, lean-vi still ends
-  as the original does.
-- **Keep all ten.** Do not make the editor follow the original there. Do not add other
+- **Missing helpers (eleventh difference, since 1.0.6).** If input is a terminal and neither
+  `-s` nor `-` is given, `main` in `CODE/Vi/Ex.lean` warns once at start-up for each helper
+  it cannot run at its compiled-in path. The `vi` screen covers the warning.
+- **Nothing to undo (twelfth difference, since 1.0.6).** When there is nothing to undo,
+  `u!` says "Nothing to undo" and changes nothing. See `undo` in `CODE/Vi/ExCmdsub.lean`.
+- **Long register macros (thirteenth difference, since 1.0.6).** `@` refuses registers
+  longer than 2,056 bytes, counting one byte per line ending. In `ex` it says "Register
+  too long to fit in memory" without running the commands. In `vi` it says "Macro too long
+  - maybe recursive?", as the original does. See `regbuf` in `CODE/Vi/ExTemp.lean`.
+- **Typing a long mapping (fourteenth difference, since 1.0.6).** When the left side of a
+  mapping has 26 keys or more, handle its keys as for a shorter mapping. See `map` in `CODE/Vi/ExVget.lean`.
+- **Shell commands (fifteenth difference, since 1.0.6).** After a failed `:open` or
+  `:visual`, run the next `!command` and carry on. See `vclrech` in `CODE/Vi/ExVput.lean`.
+- **A second colon command (sixteenth difference, since 1.0.6).** After another `:`
+  command at the prompt of one that printed a line in `vi`, if the window would start
+  before the start of the buffer, redraw around the current line. Otherwise draw what the
+  original draws. See `vmFixup` in `CODE/Vi/ExVmain.lean`.
+- **Wildcards (seventeenth difference, since 1.0.6).** In a UTF-8 locale, use the expanded
+  names even when a file name contains both a wildcard and a non-ASCII character. See
+  `glob_isspace` in `CODE/Vi/ExIo.lean`.
+- **A pattern that failed to compile (eighteenth difference, since 1.0.6).** Reusing it
+  with `&r`, `~` or `s` with the `r` flag gives "No previous regular expression". See
+  `execute_regexec` in `CODE/Vi/ExRe.lean`.
+- **Reporting lines put (nineteenth difference, since 1.0.6).** With `Ctrl-\`, `pu`, `vi`,
+  `"1p`, put the lines and report "3 more lines". See `noteit` in `CODE/Vi/ExVget.lean`.
+- **Hardcopy terminals (twentieth difference, since 1.0.6).** In open mode, carry on after
+  `x` then `A` on a line wider than the terminal. See `ateopr` in `CODE/Vi/ExVops2.lean`.
+- **Using the buffer at start-up (twenty-first difference, since 1.0.6).** For commands in
+  `EXINIT` or `.exrc` that use the buffer, say "Can't use the buffer during start-up".
+  Write nothing and read the file to edit as usual. See `append`, `getmark`, `markpr` and
+  `save` in `CODE/Vi/ExCmdsub.lean` and `CODE/Vi/ExSubr.lean`, `putfile` and `wop` in
+  `CODE/Vi/ExIo.lean` and `YANKreg` in `CODE/Vi/ExTemp.lean`.
+- **A buffer that has never held a line (twenty-second difference, since 1.0.6).**
+  `,w file` writes one empty line. `d b` says "No lines in the buffer".
+  `y a` then `pu a` puts one empty line. See `init` in `CODE/Vi/Ex.lean`.
+- **Long arguments (twenty-third difference, since 1.0.6).** For a tag of 256 bytes or
+  more with `ex -t` or a file name that long with `ex -r`, print the original's message
+  and exit with status 125. See `main` in `SRC/LEAN/Main.lean`.
+- **Writing after an incomplete read (twenty-fourth difference, since 1.0.6).** If a read
+  at start-up or with `:e` stops early with an error, refuse to overwrite the same file
+  even under another name. For `:w`, `:w!`, `:wq`, `:wq!` and `:x`, say
+  "Buffer incomplete - write it to another file". Allow appends and writes to another file.
+  A complete `:e` read ends the refusal. See `rop` and `wop` in `CODE/Vi/ExIo.lean`.
+- **Joining text (twenty-fifth difference, since 1.0.6).** `lcat` ends its result
+  directly after the bytes it copies. This changes the put of lines that start or end in
+  the middle of a line, keys pushed while others wait (maps, abbreviations, `@`,
+  `wrapmargin` breaks, `~` with a count) and the
+  `e!` command for a tag in another file. See `lcat` and `lcatRaw` in
+  `CODE/Vi/H/ExSubr.lean`, `pragged` in `CODE/Vi/ExCmdsub.lean` and `macpush` in
+  `CODE/Vi/ExVget.lean`.
+- **The end of a range across lines (twenty-sixth difference, since 1.0.6).** When a
+  delete or change across lines ends beyond the terminator of its last line, join the first
+  line with nothing from there. See `vchange` in `CODE/Vi/ExVops.lean`.
+- **Keep all twenty-six.** Do not make the editor follow the original there. Do not add other
   differences without the owner.
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
@@ -134,7 +185,7 @@ apply to every later change, whoever or whatever makes it.
 - **One set of installation paths.** The prefix `/opt/lean-vi` and the preserve directory
   `/var/preserve` are compiled in (`SRC/scripts/gen_config.py`). There is no second set and no
   build parameter for them.
-- **The executables' inputs** are `SRC/LEAN/CODE`, `SRC/LEAN/native`, the executable roots,
+- **The executables' inputs** are `SRC/LEAN/CODE`, `SRC/NATIVE`, the executable roots,
   `SRC/LEAN/lakefile.lean`, `lean-toolchain`, `lake-manifest.json`, `SRC/packaging/linux/build-release.sh`,
   `SRC/packaging/linux/stage.sh` and `SRC/packaging/files` (and `LICENSE`, which is packed into
   the archive). A change to any of them makes new
@@ -145,7 +196,7 @@ apply to every later change, whoever or whatever makes it.
   same executables and another archive (a comment, a packaged document), only the checks of
   the archive are repeated. A change elsewhere (specs, proofs, documents,
   `SRC/packaging/linux/checks.sh`) changes neither.
-- **macOS**: `SRC/LEAN/native/lvplat_darwin.c` includes `lvplat.c` and redirects its library calls.
+- **macOS**: `SRC/NATIVE/lvplat_darwin.c` includes `lvplat.c` and redirects its library calls.
   A new call, constant or structure in `lvplat.c` needs a look there: does it return an error number,
   take a signal or a flag, or fill a structure that differs on macOS? `SRC/packaging/macos/sessions.py`
   compares with results of the Linux executables; after a change of the editor record them again
@@ -156,4 +207,5 @@ apply to every later change, whoever or whatever makes it.
   derives a version from git. `veriapps-build.toml` has no version: VeriLib's builder refuses the key.
 - No personal identity in any file: no user name, home path or host name. Use paths relative to
   the repository root.
-- The licence text in `LICENSE` is not to be changed.
+- The Heirloom ex/vi licence text in `LICENSE` below the dashed line is not to be changed.
+  lean-vi's own preamble above it may be corrected.

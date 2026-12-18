@@ -395,18 +395,8 @@ def lcpy (src : ByteArray) (dstsize : Nat) : ByteArray :=
 as the bytes it copies are concerned: the old `dst` followed by as much of
 `src` as fits into a buffer of `dstsize` bytes including a NUL.
 
-REF-BUG (ex_subr.c:202 and 216): the reference advances `dst` by `dstlen`
-(`dst += dstlen`) and afterwards stores the terminator at
-`dst[dstlen + copylen]`, i.e. at offset `2*dstlen + copylen` of the buffer —
-`dstlen` bytes *behind* the end of the appended text.  The `dstlen` bytes in
-between keep whatever the buffer held before and belong to the resulting C
-string up to the first NUL among them.  This function returns the result for
-a buffer whose byte directly behind the appended text is NUL (true when the
-buffer never held a longer string); `lcatRaw` below is the exact operation on
-a memory image of the destination.  The three callers of the reference:
-ex_cmdsub.c:477 (`linebuf`: bytes of longer lines fetched earlier end up in
-the line being put), ex_cmdsub.c:740 (the stack buffer `cmdbuf2`) and
-ex_vget.c:734 (`vmacbuf`).  The C return value is unused everywhere.
+lean-vi 1.0.6 (D-084): the NUL immediately follows the appended bytes.
+The return value of the C function is unused.
 [original prototype: `size_t lcat(char *, const char *, size_t)`] -/
 def lcat (dst src : ByteArray) (dstsize : Nat) : ByteArray :=
   let dstlen := min (cstrlenFrom dst 0) dstsize
@@ -414,19 +404,8 @@ def lcat (dst src : ByteArray) (dstsize : Nat) : ByteArray :=
   let srclen := cstrlenFrom src 0
   dst.extract 0 dstlen ++ src.extract 0 (if srclen < room then srclen else room - 1)
 
-/-- ex_subr.c:195 `lcat(dst, src, dstsize)` exactly as the frozen reference
-executes it (see the REF-BUG note at `lcat`), on a memory image of the
-destination buffer: `img` holds the bytes of the buffer from its start (bytes
-behind the end of the `ByteArray` are NUL — never-written, zero-initialised
-memory), `src` is the C string appended.  Result: the image afterwards (it
-may contain NULs; the C string in the buffer is `cstr` of it).  Steps of the
-C code: `dstlen` = length of the string in `dst` (at most `dstsize`);
-`copylen` = `strlen(src)` if that is below `dstsize - dstlen`, else
-`dstsize - dstlen - 1` (0 if no room); `memcpy(dst + dstlen, src, copylen)`;
-if `dstsize != 0`, a NUL at offset `2*dstlen + copylen`.  UB note: for
-`2*dstlen + copylen >= dstsize` that NUL is stored behind the buffer in C;
-here it is not stored (the image then simply ends behind the copied text or
-runs on into older bytes, as the C string does). -/
+/-- lean-vi 1.0.6 (D-084): apply `lcat` to a buffer image, preserving bytes
+after the new terminator. Bytes beyond the image are implicitly zero. -/
 def lcatRaw (img src : ByteArray) (dstsize : Nat) : ByteArray := Id.run do
   let dstlen := min (cstrlenFrom img 0) dstsize
   let room := dstsize - dstlen
@@ -436,7 +415,7 @@ def lcatRaw (img src : ByteArray) (dstsize : Nat) : ByteArray := Id.run do
   while r.size < dstlen + copylen do
     r := r.push 0
   r := src.copySlice 0 r dstlen copylen
-  let z := dstlen + dstlen + copylen
+  let z := dstlen + copylen
   if dstsize != 0 && z < dstsize && z < r.size then
     r := r.set! z 0
   return r

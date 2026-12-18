@@ -442,7 +442,8 @@ forward_impl getmark := fun c => do
   if (← preinit.get) then
     -- REF-UB-A3-002: `for (addr = one; addr <= dol; addr++)` with
     -- one == dol == NULL reads `*NULL`.
-    Sys.crash
+    -- lean-vi 1.0.6 (D-082): refused.
+    error (b!"Can't use the buffer during start-up")
   let nm := (← names.get).getD (c - 97).toNat 0
   let d ← dol.get
   -- FIX10: with `dol` below `zero` the loop runs zero times
@@ -518,7 +519,8 @@ forward_impl markpr := fun which => do
   let io_ ← inopen.get
   if ((← inglobal.get) == 0 || io_ != 0) && (← preinit.get) then
     -- REF-UB-A3-002: `which` is NULL-based (always <= endcore): `*which` faults.
-    Sys.crash
+    -- lean-vi 1.0.6 (D-082): refused.
+    error (b!"Can't use the buffer during start-up")
   if ((← inglobal.get) == 0 || io_ != 0) && (which : Int) ≤ (← endcore.get) then
     let v := (← fendcore.get).getD which 0
     names.modify (·.setIfInBounds 26 (clr1 v))
@@ -795,7 +797,8 @@ forward_impl save := fun a1 a2 => do
     -- REF-UB-A3-002: `endcore - truedol` is huge with truedol == NULL, no
     -- core is obtained and `copywR`/`copyw` store through NULL-based
     -- addresses.
-    Sys.crash
+    -- lean-vi 1.0.6 (D-082): refused.
+    error (b!"Can't use the buffer during start-up")
   undkind.set UNDNONE
   undadot.set (← dot.get)
   -- FIX10: all pointers signed (`a2`, `dol`, `unddol`, `truedol` may lie

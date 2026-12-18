@@ -21,6 +21,10 @@ namespace ViSpec
 open Vi Vi.TempFile
 
 /-- PRIMARY SPEC
+A rule used only in proofs rebuilds any line address below 33,554,432 from its block, offset and
+`:g` flag as the editor calculates them. Conversely the editor's calculations recover all three
+parts from that rule for any block below 32,768, any even offset below 1,024 and a flag of 0 or 1.
+
 The editor keeps a storage number for each line and takes it apart into the number of a 2,048-byte
 block of its temporary file (which holds your text while you edit), a starting place inside that
 block and the flag the `:g` command sets on lines. For every storage number below 33,554,432, a rule
@@ -44,6 +48,9 @@ def line_address_roundtrip : Prop :=
      p = mkLine (lineBlock p) (lineOff p) (p % 2))
 
 /-- PRIMARY SPEC
+For any line address, setting its `:g` flag (the lowest bit) to zero or one leaves the block and
+offset the editor calculates for the line's text unchanged.
+
 The editor keeps a storage number for each line, from which it works out where the line's text is in
 its temporary file (which holds your text while you edit): in which 2,048-byte block, and at which
 starting place inside it. The number also holds the flag the `:g` command sets on lines. For every
@@ -61,6 +68,12 @@ def line_address_mark_bit_irrelevant : Prop :=
     lineBlock (v - v % 2 + g) = lineBlock v ∧ lineOff (v - v % 2 + g) = lineOff v
 
 /-- PRIMARY SPEC
+For a line at an even address with under 2,147,483,646 bytes, the next free address is even. By the
+proofs' placement rule, any even address from there on below 33,554,432 lies beyond the text and its
+zero end marker. Rounded up to a multiple of 1,024, it starts a 2,048-byte block also beyond them,
+ending where the multiple plus 1,024 points, if that is below 33,554,432; both sizes are the
+editor's own.
+
 In the editor's arithmetic for its temporary file (which holds your text while you edit), a line of
 fewer than 2,147,483,646 bytes at an even storage number (a number from which the editor finds the
 line's text) is followed by a next free number, which is even too: the storage number plus the
@@ -123,6 +136,11 @@ def line_address_ranges_do_not_overlap : Prop :=
      tlineNext tl len % 2 = 0)
 
 /-- PRIMARY SPEC
+Advancing by the editor's 1,024 step from the start of a line's 2,048-byte block gives the start of
+the next block, which the proofs' placement rule puts exactly where the line's block ends. Advancing
+any number of steps gives the start of the block that many further on. Each result requires the
+destination block number to be below 32,768.
+
 When a line is too long for the rest of its 2,048-byte block in the temporary file (which holds your
 text while you edit), the editor goes on from the storage number of the block's start (a number from
 which it finds text) plus 1,024. That is the start of the next block, which lies in the file (its
@@ -157,6 +175,11 @@ def long_line_continues_in_next_block : Prop :=
      lineBlock (blockStart p + k * Vi.TempFile.INCRMT) = lineBlock p + k)
 
 /-- PRIMARY SPEC
+In a proof model starting at any even address, accepted lines and line table blocks never
+overlap, in any order and for any line lengths. Acceptance checks the start and all required
+blocks but omits the table block count limit. From the editor's usual start, the first 8,192
+bytes also stay free.
+
 In a sequence written for the proofs, the editor's calculation places any number of lines and new
 blocks of its table of lines (its list of where each line's text is kept) one after another in its
 temporary file (which holds your text while you edit), and each accepted one starts after the last

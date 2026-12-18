@@ -12,12 +12,16 @@ repository (not shared yet) holds a comparison harness, a corpus of recorded cas
 original does: screen contents, output, files, exit status, terminal state), a second corpus
 written without looking at the implementation, generated command sequences, a mutation measure
 of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) was written for
-version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.5; the results
+version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.6; the results
 of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.json`,
 `reports/evidence/heldout-final-20261213T221843Z.summary.json` and
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
+* On 18 December 2026, with the test disk attached, lean-vi 1.0.6 passed
+  44,611 of 44,679 recorded cases and all 2,357 in the second set.
+  The other 68 wait for a crash that no longer happens.
+  See [what we measured](#the-changes-of-106-what-was-measured).
 * On 18 December 2026, with the test disk attached, lean-vi 1.0.5 passed
   44,652 of 44,679 recorded cases and all 2,357 in the second set.
   The same 27 cases as in 1.0.4 wait for a crash that no longer happens.
@@ -83,9 +87,12 @@ What the tests leave out:
   behaviour (it reads memory it never wrote, or crashes). They are documented one by one in the
   evidence repository (`compat/discrepancies/`). Where the original, as measured, dies from a
   signal at a fixed point, lean-vi ends itself with the same signal after the same effects.
-  The exceptions are the move from line 0 through the current line (`0,.m$`, UB-CMDSUB-1)
-  and the four cases described under 1.0.4 below. Where the original reads stale
-  memory whose contents the session itself has fixed, lean-vi keeps the same bytes.
+  The exceptions are the move from line 0 through the current line (`0,.m$`, UB-CMDSUB-1),
+  the four cases described under 1.0.4 below and the twelve situations of 1.0.6 that the
+  README lists. Where the original reads stale
+  memory whose contents the session itself has fixed, lean-vi keeps the same bytes,
+  except in the two places of 1.0.6 that the README describes under "No text left over
+  from earlier lines".
   These cases are recorded and compared like the others. Where
   the original's result was found not to be stable from run to run, and from the point on where the
   original writes over memory that it goes on using, no expected result was recorded, and lean-vi is
@@ -111,6 +118,18 @@ No function of the editor is a stub: all 471 functions declared for the editing 
 implemented (`SRC/scripts/gen_stubs.py --check`).
 
 **Which build the tests cover.**
+
+On 18 December 2026 we built 1.0.6 twice in Debian 12 on one Ubuntu 24.04 machine.
+Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
+identical byte for byte. The results for 1.0.6 apply to a download only
+if the SHA-256 values of all three programs match this table.
+
+| 1.0.6 file | sha256 |
+|---|---|
+| `bin/ex` | `c434bcdcea7a24532f206d353f4500ef9b4b3e8ac295f201e5082bc00f1ee030` |
+| `libexec/exrecover` | `60106906fd438f031ecea4899219d0b9b1bb385f4da0c759722086572cca853a` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `40e4440a5b59a00d1cfa0396537db4faf9971a8f38392c6f0a830485461046b8` |
 
 On 18 December 2026 we built 1.0.5 twice in Debian 12 on one Ubuntu 24.04 machine.
 Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
@@ -170,6 +189,70 @@ were compared before and after the move: outside these two modules they are iden
 start-up lines, and in these two the machine code of every function is identical except for the
 eight functions of the notation itself, which moved.
 
+## The changes of 1.0.6: what was measured
+
+On 18 December 2026 we built 1.0.6 twice in Debian 12 on one Ubuntu 24.04
+machine, with the same recipe as for 1.0.5. The two Linux archives were
+identical byte for byte. The table above gives the SHA-256 values. Both
+helpers are identical to those of 1.0.5.
+
+As for the earlier versions, we made each deliberate change of 1.0.6 also
+in the original C program. Where lean-vi differs on purpose, that changed C
+editor gave the expected results (decisions D-082 to D-084 of the evidence
+repository).
+
+* The twelve crash situations and the version line (D-082): 150 cases
+  (146 and 4) have new expected results, 33 of them only for the version
+  line. In 41 more recorded cases the original crashes on a terminal and
+  the test waits for that crash, so they cannot have expected results.
+* No `:w!` over an incomplete file (D-083): no recorded case changed. Of
+  the 312 recorded cases whose original output mentions an interrupt,
+  "Line too long", "Input/output error" or "Tmp file too large", the 299
+  that ran passed with and without the change. On a file of 33,759,000
+  bytes, where the read stops with "Tmp file too large", the release
+  build and the changed C editor gave the same results. `:w`, `:w!`,
+  `:w! ./edit.txt`, `:x`, and `:e! edit.txt` then `:w!` each said
+  "Buffer incomplete - write it to another file" and left the file as it
+  was. `:w>>` appended. `:f other.txt` then `:w`, and `:w! other.txt`,
+  wrote the other file. The original's `:w!` cut the file to 33,509,389
+  bytes.
+* No text left over from earlier lines (D-084): we ran all 44,679
+  recorded cases and the 2,357 in the second set on the changed C
+  editor. We ran the 739 that differed from the original's recordings
+  again on the same editor without this change. 401 of them (391 and 10)
+  passed there, so this change alone makes them differ: 381 through the
+  joining routine, 19 through the end of the range and one through both.
+  In each, bytes left over from earlier text, or keys that the original
+  ran from them, are gone.
+
+With the test disk attached, 1.0.6 passed 44,611 of 44,679 recorded cases
+and all 2,357 in the second set. 667 passes (645 and 22) were compared with
+the changed C editor. The other 68 cases wait for a crash that no longer
+happens: the 27 of 1.0.4 and the 41 above. With a save and quit added to
+those 68, lean-vi and the changed C editor agreed in all 68, the screen
+included. The original stopped early in all 68. In one of them
+(`FIX10.TTY.VISUAL.FAULT`) the added keys are ex commands but the editor is
+in visual mode, so neither lean-vi nor the changed C editor ended before the
+time limit; their screens and files agreed. One case first failed
+because scratch files from our own earlier tests were left in `/tmp`. It
+passed on lean-vi and on the original once we moved them away.
+
+We repeated the paging tests of 1.0.3. In 660 tests with counts, 1.0.6
+wrote no damaged file, and neither did 1.0.4 or the changed C editor. The
+original wrote 76. In 4,000 random paging tests without edits, 1.0.6
+matched 1.0.4 in all 3,977 trials where both wrote a file, and it wrote no
+changed file. The original wrote a changed file in 8. We also repeated the
+427 further comparisons of 1.0.4. lean-vi agreed with the changed C editor
+in all 427 and with the original in 380. On the Linux release, all 36
+sessions in `SRC/packaging/macos/sessions.py` matched the recordings. The
+repository's own checks passed: `SRC/scripts/proofs-check.sh` (365
+theorems), `SRC/scripts/check_generated.sh`, the specs table and challenge
+checks, and `implequiv` (6,849,410 comparisons, no difference).
+
+We did not repeat the terminal tests, the recovery tests, the terminal
+closure tests, the 24 boundary cases, the separate scenarios for 1.0.2 or
+any other tests already listed as not run again.
+
 ## The change of 1.0.5: what was measured
 
 On 18 December 2026 we built 1.0.5 twice in Debian 12 on one Ubuntu 24.04
@@ -196,7 +279,8 @@ show deliberate differences with the C editor with the same changes.
 That accounts for 149 passes (137 and 12), as in 1.0.4. For the 33 cases
 (29 and 4) that show the version line, that C editor now says 1.0.5
 (decision D-081). The other 27 cases are the same ones as in 1.0.4.
-They wait for a crash that no longer happens.
+They wait for a crash that no longer happens. We ran the comparison with
+a save and quit added to those 27 cases only on 1.0.4.
 
 On the Linux release, all 36 sessions in `SRC/packaging/macos/sessions.py`
 matched the recordings.

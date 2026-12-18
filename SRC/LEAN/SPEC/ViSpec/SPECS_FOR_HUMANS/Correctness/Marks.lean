@@ -17,6 +17,11 @@ namespace ViSpec
 open Vi
 
 /-- PRIMARY SPEC
+With an entry for every line and exactly one line carrying a mark's number, the table search finds
+that line at its new number after a swap of adjacent runs of lines, even empty ones, or an insertion
+anywhere among the lines or just after them. Insertion needs a spare entry beyond the last line and
+a new stored value distinct from the mark's number. Comparisons ignore the `:g` flag.
+
 When the editor's routines swap two neighbouring runs of lines in its table of lines (its list of
 where each line's text is kept), or insert a line there, its search routine still finds a mark (a
 bookmark) on the line it was on, at that line's new number. This holds for runs anywhere from line
@@ -56,6 +61,10 @@ def table_marks_follow_moved_and_inserted_lines : Prop :=
        some (if p < rdot then p else p + 1))
 
 /-- PRIMARY SPEC
+In a table covering every line, move a nonempty run of lines behind the other lines and search the
+rest for a mark (a bookmark), ignoring the `:g` flag. If the first match was outside the run, the
+search finds that line at its new number. If the only match was inside, it finds none.
+
 The editor's swap routine can move one or more consecutive lines, anywhere from line 1 through the
 last, behind all later ones in its table of lines (its list of where each line's text is kept),
 which must have an entry for every line; this is how Delete sets lines aside when saving for Undo is

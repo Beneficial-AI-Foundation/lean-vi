@@ -894,7 +894,10 @@ forward_impl YANKreg := fun c => do
     if !(addr ≤ a2) then
       break
     pollsig
-    if (← preinit.get) || (← endcore.get) < 0 then
+    if (← preinit.get) then
+      -- lean-vi 1.0.6 (D-082): refused (REF-UB-A3-002).
+      error (b!"Can't use the buffer during start-up")
+    if (← endcore.get) < 0 then
       -- REF-UB-A1-4 / A3-002 (D-008 class 1): no line slot has been
       -- obtained yet (`zero` is the program break, or NULL before init):
       -- `*addr` faults.
@@ -1013,6 +1016,7 @@ forward_impl regbuf := fun c buflen => do
   if (← rnext.get) == 0 then
     error (b!"Nothing in register %c") #[.chr c]
   let mut p := ByteArray.empty
+  let mut toolong := false
   while (← getREG) == 0 do
     let lb ← linebuf.get
     let n := cstrlenFrom lb 0
@@ -1022,11 +1026,25 @@ forward_impl regbuf := fun c buflen => do
       regbufEnd.set (max p.size buflen)
       error (b!"Register too long@to fit in memory")
     p := p ++ lb.extract 0 n
-    p := p.push 10
+    -- lean-vi 1.0.6 (D-082): the newline is checked as well: from index 2056 on it
+    -- would change the stack-protector canary of `cmdmac`/`vmain` (REF-UB-V39-1, FIX3).
+    -- It is not stored; the loop goes on, so that a later line with text still gets
+    -- the check above, and the error comes after `getDOT`.
+    if p.size ≥ 2056 then
+      toolong := true
+    else
+      p := p.push 10
   if (← partreg c) then
     p := p.extract 0 (p.size - 1)
   regbufEnd.set p.size
   getDOT
+  -- lean-vi 1.0.6 (D-082): the message the original gives later for such a register
+  -- (in vi `macpush`'s, ex_vget.c:736; for `@` in ex none, it ran the text).
+  if toolong then
+    if buflen < BUFSIZ then
+      error (b!"Macro too long@ - maybe recursive?")
+    else
+      error (b!"Register too long@to fit in memory")
   return p
 
 end Vi

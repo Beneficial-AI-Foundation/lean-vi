@@ -185,7 +185,7 @@ Further deliberate mechanics:
   size, unmapped at once) so that ` Not enough core for lines` appears under the same
   kernel policy (verified with `RLIMIT_DATA`); the table itself grows as blocks are read.
 
-## 4. Native primitives added (append-only, `SRC/LEAN/native/lvplat.c` + `SRC/LEAN/CODE/Vi/Sys.lean`)
+## 4. Native primitives added (append-only, `SRC/NATIVE/lvplat.c` + `SRC/LEAN/CODE/Vi/Sys.lean`)
 
 | Lean | C | purpose |
 | --- | --- | --- |

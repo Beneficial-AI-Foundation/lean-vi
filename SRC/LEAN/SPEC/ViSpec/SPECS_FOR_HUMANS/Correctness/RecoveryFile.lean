@@ -19,6 +19,10 @@ namespace ViSpec
 open Vi Vi.TempFile Vi.Header
 
 /-- PRIMARY SPEC
+Both recovery programs' name reader returns the file name from the encoded header up to the
+first zero byte, or the whole name if none occurs. This holds if the name before that byte, or
+the whole name without one, is shorter than 256 bytes.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit), and both recovery programs (which save that file and bring your text back) use the
 same routine to read the name of the edited file from it. That routine gives back the part of the
@@ -37,6 +41,9 @@ def recovery_header_file_name_read_back : Prop :=
     savedfileOf (encode h) = cstr h.Savedfile
 
 /-- PRIMARY SPEC
+Both recovery programs' time reader returns the time put into the header unchanged whenever it is
+from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit), and both recovery programs (which save that file and bring your text back) use the
 same routine to read the time from it. That routine gives back exactly the time put in when the
@@ -53,6 +60,10 @@ def recovery_header_time_read_back : Prop :=
   ∀ (h : Header) (_h1 : -2^63 ≤ h.Time) (_h2 : h.Time < 2^63), timeOf (encode h) = h.Time
 
 /-- PRIMARY SPEC
+Both recovery programs' user ID reader returns the ID put into the header, brought into the range 0
+to 4,294,967,295 by adding or subtracting a multiple of 4,294,967,296 (so -1 becomes 4,294,967,295).
+Every ID in that range comes back unchanged.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit), and both recovery programs (which save that file and bring your text back) use the
 same routine to read the user's ID number from it. A number from 0 to 4,294,967,295 comes back
@@ -73,6 +84,9 @@ def recovery_header_user_id_read_back : Prop :=
   ∀ (h : Header), (uidOf (encode h) : Int) = h.Uid % 2^32
 
 /-- PRIMARY SPEC
+Both recovery programs' line count reader returns the count put into the header unchanged whenever
+it is from -2,147,483,648 to 2,147,483,647.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit), and both recovery programs (which save that file and bring your text back) use the
 same routine to read the number of lines from it. That routine gives back exactly the number put in
@@ -88,6 +102,11 @@ def recovery_header_line_count_read_back : Prop :=
     flinesOf (encode h) = h.Flines
 
 /-- PRIMARY SPEC
+In memory, copy a line's bytes before the first newline or zero byte, or all bytes if neither
+occurs, to the start of a longer region, and put a zero byte after them as an end marker. Scanning
+that region finds the marker immediately after the copy and yields exactly the copied text. This is
+about these steps alone, not about a program that takes them.
+
 Take a line's text (what comes before its first newline or byte of value zero, or all of it if there
 is neither), copy it to the start of a stretch of memory that is longer than the text, and put a
 byte of value zero behind it as an end marker. A search for the marker from the start of that
@@ -109,6 +128,10 @@ def line_text_block_roundtrip : Prop :=
     ((lb.copySlice 0 d off e).set! (off + e) 0).extract off (off + e) = lb.extract 0 e
 
 /-- PRIMARY SPEC
+For any run of line table entries encoded by the editor, the recovery reader returns the original
+entry at each position within the run. Positions beyond the table read as zero. This is about these
+two routines, not the file on disk.
+
 The editor turns runs of entries of its table of lines (its list of where each line's text is kept)
 into bytes for its temporary file (which holds your text while you edit). The routine with which the
 recovery program reads these bytes gives back every entry of the run exactly as it was in the table,
@@ -125,6 +148,10 @@ def saved_line_table_reads_back : Prop :=
     ptrAt (LineTab.ptrBytes t a n) k = t.getD (a + k) 0
 
 /-- PRIMARY SPEC
+At each of the header's 900 block places, the unsigned reader returns the number put there, brought
+into the range 0 to 65,535 by adding or subtracting a multiple of 65,536 (so -1 becomes 65,535). A
+place beyond the end of the list put in reads as zero.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit); a list in it, with places 0 to 899, holds the block numbers that tell where in that
 file its table of lines (its list of where each line's text is kept) is stored. Read from this block
@@ -142,6 +169,9 @@ def recovery_header_block_bits_read_back : Prop :=
     (blockRawOf (encode h) i : Int) = h.Blocks.getD i 0 % 65536
 
 /-- PRIMARY SPEC
+At each of the header's 900 block places, the signed reader returns the number put there unchanged
+if it is from -32,768 to 32,767. A place beyond the end of the list put in reads as zero.
+
 The editor builds a block of information for the start of its temporary file (which holds your text
 while you edit); a list in it, with places 0 to 899, holds the block numbers that tell where in that
 file its table of lines (its list of where each line's text is kept) is stored. Read from this block

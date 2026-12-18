@@ -725,7 +725,11 @@ private def vmFixup (shouldpo : IO.Ref Bool) (esave0 : Array Int) (i : Int) (add
    -/
   let i : Int := (← vcline.get) + (((← dot.get : Nat) : Int) - (addr : Int))
   let vc ← vcnt.get
+  -- lean-vi 1.0.6 (D-082): after a `:` that held off the redraw, `vcline` is stale and
+  -- `dot - i` can lie in front of the line table, where the reference's repaint faults
+  -- (FIX12.HR.*); redraw from `dot` instead.
   if i < 0
+      || i > ((← dot.get : Nat) : Int) - ((← zero.get : Nat) : Int)
       || (vc >= 0 && i >= vc)
       || (vc < 0 && i >= -vc)
       || ((← state.get) != VISUAL && (← dot.get) != addr) then

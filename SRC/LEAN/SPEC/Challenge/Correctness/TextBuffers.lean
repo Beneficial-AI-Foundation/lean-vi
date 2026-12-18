@@ -4,18 +4,16 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.TextBuffers
 
 namespace ViProofs
 
-/-- After the editor's routine stores a text in the memory that holds the line it is working on,
-that memory reads as the text followed by a byte of value zero as an end marker, whatever it held
-before and however long it was. Every later place reads as it did before, which is a byte of value
-zero at or past the end of the old memory. If the text contains no byte of value zero, reading the
-memory up to its first byte of value zero gives exactly the text. -/
+/-- When the editor's store routine puts text into the memory that holds the current line, that
+memory reads as the text followed by a zero byte, whatever it held before; every later position
+reads as before, which is zero past the old end. If the text contains no zero byte, reading up to
+the first zero gives exactly that text. Other ways of changing that memory are not covered. -/
 theorem stored_text_reads_back : ViSpec.stored_text_reads_back := sorry
 
-/-- The editor's routine that cuts a piece out of a line's bytes is given three places: where the
-cut begins, where the bytes to keep begin again, and where those end. It returns exactly the bytes
-before the first place, followed by those from the second place up to, but not including, the third;
-reading at or past the end of the result gives a byte of value zero. This holds if the first and
-third places are within the line's bytes or at their end, and the second is not after the third. -/
+/-- The cut routine, given three positions in its input, joins the bytes before the first to the
+bytes from the second up to but excluding the third. The first and third may be anywhere through the
+end of the input, and the second must not exceed the third. The result has exactly the combined
+length and reads as zero at or beyond its end. -/
 theorem cut_and_split_keep_text : ViSpec.cut_and_split_keep_text := sorry
 
 end ViProofs

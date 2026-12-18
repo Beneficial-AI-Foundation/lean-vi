@@ -1,4 +1,4 @@
-lean-vi 1.0.5 — notices
+lean-vi 1.0.6 — notices
 
 1. lean-vi is a re-implementation, in Lean 4, of the Heirloom ex/vi editor.
    Its program structure, messages and data formats follow the C source of

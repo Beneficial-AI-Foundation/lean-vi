@@ -22,7 +22,7 @@ with `oracle/`, and `docs/DECISIONS.md`, are paths of the evidence repository.
 | --- | --- |
 | `Vi/Basic.lean` | `ViM` monad, `Unwind`, `Cell` |
 | `Vi/Syntax.lean` | the port's own syntax: `forward_decl` / `forward_impl`, `b!"…"`; kept out of the modules the proofs import |
-| `Vi/Sys.lean` | OS adapter declarations (`SRC/LEAN/native/lvplat.c`; on macOS `lvplat_darwin.c`, which includes it) |
+| `Vi/Sys.lean` | OS adapter declarations (`SRC/NATIVE/lvplat.c`; on macOS `lvplat_darwin.c`, which includes it) |
 | `Vi/CStr.lean` | byte-string helpers (`cget`, …) |
 | `Vi/G/<Header>.lean` | global variables and constants of one C header (`Ex` = ex.h, `Tune` = ex_tune.h, `Tty` = ex_tty.h, `Vis` = ex_vis.h, `Temp` = ex_temp.h, `Re` = ex_re.h, `Argv` = ex_argv.h) |
 | `Vi/H/<File>.lean` | "header" of one C file: a `forward_decl` for every function of that file that is called from another file, plus types shared with callers |
@@ -118,9 +118,12 @@ initialize dot : Cell Nat ← Cell.new 0
   into a raw memory image, `linebuf.mem`, that keeps the bytes older, longer
   lines left behind the terminator.  Where the reference reads `linebuf`
   memory at or behind the NUL (`*loc2` after an empty match at end of line,
-  the defective `lcat` in the ragged put, `vmaxrep` in multibyte locales, a
-  stale byte tested by a motion …) read `linebuf.mem` with `cget` — that
-  behaviour is deterministic in the reference and must match.
+  `vmaxrep` in multibyte locales, a stale byte tested by a motion …) read
+  `linebuf.mem` with `cget` — that behaviour is deterministic in the
+  reference and must match.  Two such reads are not followed since 1.0.6
+  (D-084): `lcat` ends its result directly after the copied bytes, and
+  `vchange` takes nothing from behind the terminator when a range across
+  lines ends there.
 * Variables of a C header go to the matching `CODE/Vi/G/*.lean`; file-statics
   (including function-local `static`s) live in the implementation module that
   owns them, immediately above their first user.

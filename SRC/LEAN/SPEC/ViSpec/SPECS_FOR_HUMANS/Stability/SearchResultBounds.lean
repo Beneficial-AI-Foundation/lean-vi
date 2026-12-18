@@ -18,6 +18,12 @@ namespace ViSpec
 open Vi Vi.Regex
 
 /-- PRIMARY SPEC
+When the editor's search routine reports a match, its first entry, present whenever one was
+requested, marks the whole match: it starts at or after the search start, ends no earlier than it
+starts and lies within the memory handed over, which may reach past the line. Each reported group (a
+remembered part of the pattern) lies inside it, starting no later than it ends. This holds even for
+a wrong match.
+
 If the editor's search routine, asked for at least one entry, reports a match, the first entry of
 its answer says where the whole match lies: it starts at or after the place where the search began,
 does not end before it starts, and does not go past the end of the memory handed to the routine

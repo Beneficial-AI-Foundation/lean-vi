@@ -19,6 +19,11 @@ open Vi
 open Vi.EditSteps
 
 /-- PRIMARY SPEC
+With Undo saving enabled and earlier saved lines cleared, the Delete table steps remove any nonempty
+run of lines if every line has an entry. They keep the remaining lines in order, reduce the last
+line number by the number removed and put the removed entries immediately afterwards in order. The
+table keeps its size and every other entry.
+
 The steps with which the editor's Delete changes its table of lines (its list of where each line's
 text is kept) remove exactly the chosen lines: the other lines stay, in order, and the last line
 number goes down by the number of lines removed. The entries of the removed lines then stand
@@ -50,6 +55,11 @@ def delete_steps_remove_exactly_the_lines : Prop :=
       else t.getD (a1 + (i - (last.toNat + 1))) 0
 
 /-- PRIMARY SPEC
+With Undo saving on and earlier saves cleared, take the Delete table steps on any nonempty run
+of lines in a table covering every line. With no additions or changes to the resulting table or
+saved positions, the Undo steps restore that table's pre-delete state and last line number. They
+select the first removed line before the command's final check.
+
 Taken after the steps of Delete, the steps with which the editor's Undo changes its table of lines
 (its list of where each line's text is kept) give back exactly the table and the last line number
 from before, and make the first removed line the current line. This holds for one or more
@@ -84,6 +94,10 @@ def undo_steps_after_delete_restore : Prop :=
     restored = t ∧ saved.newdol = dol ∧ saved.dot = a1
 
 /-- PRIMARY SPEC
+For two adjacent runs within the line table, the swap routine exchanges the runs while
+preserving their internal order, all other entries and the table size. The three boundaries must
+be in order and can coincide, so either run can be empty.
+
 The editor's routine that swaps two neighbouring runs of entries in its table of lines (its list of
 where each line's text is kept) puts the second run before the first and keeps the order within each
 run, every other entry and the size of the table. It is given three positions, counted from 0: where
@@ -107,6 +121,10 @@ def table_block_swap : Prop :=
       else a.getD (i - (hi - mid)) 0
 
 /-- PRIMARY SPEC
+Choose two positions in the line table with the first at or before the second. Opening a slot at the
+first puts zero there; each entry from there to just before the second moves one place later, and
+the entry that was at the second is dropped. All other entries and the table size stay unchanged.
+
 The editor's routine that opens a place in its table of lines (its list of where each line's text
 is kept) puts 0 there, moves the entries from there to just before a chosen end position one place
 later, drops the old entry at the end position and keeps all other entries and the size of the
@@ -128,6 +146,10 @@ def table_open_slot : Prop :=
       else if i = rdot then 0 else t.getD (i - 1) 0
 
 /-- PRIMARY SPEC
+Choose an opening and an end within the line table, with the opening no later than the end. Open
+a slot, store any nonnegative integer there and copy the following entries back one place
+through the chosen end. This restores the table size and every entry strictly before the end.
+
 One routine of the editor opens a place in its table of lines (its list of where each line's text is
 kept) by moving the entries from there to just before a chosen end position one place later, and
 another copies later entries back by one place. Opening a place, writing any whole number from 0

@@ -4,64 +4,43 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.RecoveryFile
 
 namespace ViProofs
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit), and both recovery programs (which save that file and bring your text back) use
-the same routine to read the name of the edited file from it. That routine gives back the part of
-the name put in that comes before its first byte of value zero, or the whole name if there is none.
-This holds if that part has fewer than 256 bytes, whatever else the block holds. -/
+/-- Both recovery programs' name reader returns the file name from the encoded header up to the
+first zero byte, or the whole name if none occurs. This holds if the name before that byte, or the
+whole name without one, is shorter than 256 bytes. -/
 theorem recovery_header_file_name_read_back : ViSpec.recovery_header_file_name_read_back := sorry
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit), and both recovery programs (which save that file and bring your text back) use
-the same routine to read the time from it. That routine gives back exactly the time put in when the
-block was built, if it is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, whatever
-else the block holds. -/
+/-- Both recovery programs' time reader returns the time put into the header unchanged whenever it
+is from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807. -/
 theorem recovery_header_time_read_back : ViSpec.recovery_header_time_read_back := sorry
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit), and both recovery programs (which save that file and bring your text back) use
-the same routine to read the user's ID number from it. A number from 0 to 4,294,967,295 comes back
-exactly as it was put in when the block was built, whatever else the block holds. Any other number
-comes back moved into that range by adding or subtracting a multiple of 4,294,967,296, so -1 becomes
-4,294,967,295. -/
+/-- Both recovery programs' user ID reader returns the ID put into the header, brought into the
+range 0 to 4,294,967,295 by adding or subtracting a multiple of 4,294,967,296 (so -1 becomes
+4,294,967,295). Every ID in that range comes back unchanged. -/
 theorem recovery_header_user_id_read_back : ViSpec.recovery_header_user_id_read_back := sorry
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit), and both recovery programs (which save that file and bring your text back) use
-the same routine to read the number of lines from it. That routine gives back exactly the number put
-in when the block was built, if it is from -2,147,483,648 to 2,147,483,647, whatever else the block
-holds. -/
+/-- Both recovery programs' line count reader returns the count put into the header unchanged
+whenever it is from -2,147,483,648 to 2,147,483,647. -/
 theorem recovery_header_line_count_read_back : ViSpec.recovery_header_line_count_read_back := sorry
 
-/-- Take a line's text (what comes before its first newline or byte of value zero, or all of it if
-there is neither), copy it to the start of a stretch of memory that is longer than the text, and put
-a byte of value zero behind it as an end marker. A search for the marker from the start of that
-stretch to its end finds it directly behind the text, and what comes before it is exactly the text.
-This is about these steps on their own, not about a program that takes them. -/
+/-- In memory, copy a line's bytes before the first newline or zero byte, or all bytes if neither
+occurs, to the start of a longer region, and put a zero byte after them as an end marker. Scanning
+that region finds the marker immediately after the copy and yields exactly the copied text. This is
+about these steps alone, not about a program that takes them. -/
 theorem line_text_block_roundtrip : ViSpec.line_text_block_roundtrip := sorry
 
-/-- The editor turns runs of entries of its table of lines (its list of where each line's text is
-kept) into bytes for its temporary file (which holds your text while you edit). The routine with
-which the recovery program reads these bytes gives back every entry of the run exactly as it was in
-the table, or 0 for a place past the table's end. This is about these two routines, not about the
-file on disk. -/
+/-- For any run of line table entries encoded by the editor, the recovery reader returns the
+original entry at each position within the run. Positions beyond the table read as zero. This is
+about these two routines, not the file on disk. -/
 theorem saved_line_table_reads_back : ViSpec.saved_line_table_reads_back := sorry
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit); a list in it, with places 0 to 899, holds the block numbers that tell where in
-that file its table of lines (its list of where each line's text is kept) is stored. Read from this
-block as a number from 0 to 65,535, each place of the list gives the number put in there, moved into
-that range by adding or subtracting a multiple of 65,536 if it is outside (so -1 becomes 65,535),
-and 0 if the list put in was too short to have that place. This is so whatever else the block holds.
--/
+/-- At each of the header's 900 block places, the unsigned reader returns the number put there,
+brought into the range 0 to 65,535 by adding or subtracting a multiple of 65,536 (so -1 becomes
+65,535). A place beyond the end of the list put in reads as zero. -/
 theorem recovery_header_block_bits_read_back : ViSpec.recovery_header_block_bits_read_back := sorry
 
-/-- The editor builds a block of information for the start of its temporary file (which holds your
-text while you edit); a list in it, with places 0 to 899, holds the block numbers that tell where in
-that file its table of lines (its list of where each line's text is kept) is stored. Read from this
-block as a number from -32,768 to 32,767, each place of the list gives exactly the number put in
-there, if that is in this range, and 0 if the list put in was too short to have that place. This is
-so whatever else the block holds. -/
+/-- At each of the header's 900 block places, the signed reader returns the number put there
+unchanged if it is from -32,768 to 32,767. A place beyond the end of the list put in reads as zero.
+-/
 theorem recovery_header_block_number_read_back : ViSpec.recovery_header_block_number_read_back := sorry
 
 end ViProofs

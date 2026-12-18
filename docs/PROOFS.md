@@ -350,7 +350,7 @@ that call is read in the code, as for the other regex theorems.
 * The Lean compiler, runtime and core library (including the compiled
   implementations of `Array`/`ByteArray` primitives, which must agree with
   their logical definitions), the C compiler.
-* The native adapter `SRC/LEAN/native/lvplat.c` (termios, signals,
+* The native adapter `SRC/NATIVE/lvplat.c` (termios, signals,
   processes, files, locale, terminfo access) and the system libraries it
   uses (glibc, libtinfo), the OS, the filesystem, the terminal.
 * All `partial`/`IO` engine code (`CODE/Vi/*.lean` outside `CODE/Vi/Core`): the command

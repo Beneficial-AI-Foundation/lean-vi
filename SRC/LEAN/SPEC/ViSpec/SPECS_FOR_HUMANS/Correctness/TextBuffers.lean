@@ -12,6 +12,11 @@ namespace ViSpec
 open Vi
 
 /-- PRIMARY SPEC
+When the editor's store routine puts text into the memory that holds the current line, that memory
+reads as the text followed by a zero byte, whatever it held before; every later position reads as
+before, which is zero past the old end. If the text contains no zero byte, reading up to the first
+zero gives exactly that text. Other ways of changing that memory are not covered.
+
 After the editor's routine stores a text in the memory that holds the line it is working on, that
 memory reads as the text followed by a byte of value zero as an end marker, whatever it held before
 and however long it was. Every later place reads as it did before, which is a byte of value zero at
@@ -36,6 +41,11 @@ def stored_text_reads_back : Prop :=
        if j < s.size then cget s j else if j = s.size then 0 else cget img j)
 
 /-- PRIMARY SPEC
+The cut routine, given three positions in its input, joins the bytes before the first to the bytes
+from the second up to but excluding the third. The first and third may be anywhere through the end
+of the input, and the second must not exceed the third. The result has exactly the combined length
+and reads as zero at or beyond its end.
+
 The editor's routine that cuts a piece out of a line's bytes is given three places: where the cut
 begins, where the bytes to keep begin again, and where those end. It returns exactly the bytes
 before the first place, followed by those from the second place up to, but not including, the third;

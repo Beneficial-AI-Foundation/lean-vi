@@ -538,8 +538,9 @@ initialize linebufCell : Cell ByteArray ← Cell.new ByteArray.empty
 /-- Raw memory image of the reference's `linebuf` allocation.  The C buffer
 keeps whatever older, longer lines left behind the current terminator, and
 several reference code paths read those stale bytes deterministically
-(`substitute` after an empty match at end of line, the ragged put through the
-defective `lcat`, `R` in multibyte locales, …).  Every store into `linebuf`
+(`substitute` after an empty match at end of line, `R` in multibyte locales, …).
+lean-vi 1.0.6 (D-084): ragged puts still use this image for `pkill`.
+Every store into `linebuf`
 is mirrored here as "the new string followed by a NUL, written from offset 0",
 leaving the bytes behind it untouched — which is what the C stores do.  Read
 it with `linebuf.mem`; bytes that were never written read as 0 (`cget`). -/

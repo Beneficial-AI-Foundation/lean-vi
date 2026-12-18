@@ -12,7 +12,7 @@ theorem.
 
 - Open: *The editor opens no network connection.* No theorem says so. Lean's logic cannot see
   what the operating-system calls do: every such call goes through the 101 `@[extern]`
-  declarations of `CODE/Vi/Sys.lean` into the C adapter `native/lvplat.c`, and no theorem mentions
+  declarations of `CODE/Vi/Sys.lean` into the C adapter `SRC/NATIVE/lvplat.c`, and no theorem mentions
   them. What can be read off the code: the adapter calls no socket function, and the Lean code
   imports nothing but its own modules and `Std.Data.HashMap`. The Lean runtime that is linked
   into the executables contains a networking library (libuv); the editor's code does not call

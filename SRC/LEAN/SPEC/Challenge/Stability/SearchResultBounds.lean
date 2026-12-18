@@ -4,12 +4,11 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Stability.SearchResultBounds
 
 namespace ViProofs
 
-/-- If the editor's search routine, asked for at least one entry, reports a match, the first entry
-of its answer says where the whole match lies: it starts at or after the place where the search
-began, does not end before it starts, and does not go past the end of the memory handed to the
-routine (which can reach past the end of the line). If the answer also gives a place for a group (a
-part of the pattern marked to be remembered), that place lies inside the whole match and does not
-end before it starts. This does not show that the match is the right one. -/
+/-- When the editor's search routine reports a match, its first entry, present whenever one was
+requested, marks the whole match: it starts at or after the search start, ends no earlier than it
+starts and lies within the memory handed over, which may reach past the line. Each reported group (a
+remembered part of the pattern) lies inside it, starting no later than it ends. This holds even for
+a wrong match. -/
 theorem search_match_stays_inside_text : ViSpec.search_match_stays_inside_text := sorry
 
 end ViProofs

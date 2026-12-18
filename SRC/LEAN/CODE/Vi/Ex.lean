@@ -25,6 +25,10 @@ Representation notes
 * Not in the reference (lean-vi, since 1.0.3): `--version` prints the line
   of `:version` and exits with status 0, where the reference calls it an
   illegal option.
+* Not in the reference (lean-vi, since 1.0.6): on a terminal and without `-s`
+  or `-`, `main` prints a warning at start for each helper
+  (`Config.EXPRESERVE`, `Config.EXRECOVER`) that cannot be run, naming what
+  will not work without it.
 -/
 import CODE.Vi.Basic
 import CODE.Vi.Sys
@@ -304,6 +308,9 @@ forward_impl main := fun av => do
   -- Initialize end of core pointers: fendcore = sbrk(0) is index 0 of the
   -- line table.
   endcore.set (-2)
+  -- lean-vi 1.0.6 (D-082): the table gets its first slots at once, so `*zero` of an
+  -- empty or missing file is a slot (REF-UB-A1-4: the reference faulted there).
+  discard <| morelines
   if !(← hush.get) then
     if (← setsig Sys.SIGTSTP .ign) == .dfl then
       discard <| setsig Sys.SIGTSTP .onsusp
@@ -334,6 +341,17 @@ forward_impl main := fun av => do
   try
     setrupt
     intty.set (← c_isatty 0)
+    -- lean-vi, not in the reference: on a terminal, and without `-s` or `-`, say at
+    -- once for each helper that cannot be run from its compiled-in place (the
+    -- package is not installed in /opt/lean-vi) what will not work.  The reference
+    -- says nothing until `:preserve` or a recovery fails.
+    if !fast && (← intty.get) then
+      for (h, what) in [(Config.EXPRESERVE, b!":preserve and the copy at a hangup"),
+                        (Config.EXRECOVER, b!"recovery (-r, :recover)")] do
+        if (← Sys.access h Sys.X_OK) != 0 then
+          let msg := (← progname.get) ++ b!": warning: cannot run " ++ h ++ b!": " ++
+            what ++ b!" will not work\n"
+          discard <| Sys.write 2 msg 0 msg.size.toUSize
     setvalue PROMPT (if (← intty.get) then 1 else 0)
     cp.set (← Sys.getenv "SHELL")
     match (← cp.get) with

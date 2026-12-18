@@ -328,8 +328,9 @@ the top of the mmap area and below the stack, where nothing is mapped, and
 the reference dies with SIGSEGV at this point (UB-IO-2, D-008 class 1, cases
 `FIX9.GLOB.MB.*`).  The port faults the same way (`Sys.crash`). -/
 private def glob_isspace (c : Int) : ViM Bool := do
+  -- lean-vi 1.0.6 (D-082): a value outside the domain of `isspace` is not a space.
   if c > 255 then
-    Sys.crash
+    return false
   isspace c
 
 /-- Store byte `v` at offset `i` of the model of `frob.argspac`. -/
@@ -556,7 +557,14 @@ this really an edit (or a recover).
 
 `if (1 || !seenprompt)`: the " [New file]" branch is unconditional for an
 edit of a nonexistent file. -/
+/-- lean-vi 1.0.6 (D-083): the last edit read (`rop` with `c = 'e'`) stopped before the end
+of the file, for example with "Tmp file too large"; `wop` then refuses to write over that
+file (the same device and inode as at the read). -/
+private initialize partread : Cell (Option (Nat × Nat)) ← Cell.new none
+
 forward_impl rop := fun c => do
+  if c == ch 'e' then
+    partread.set none
   let fd ← openio (cstr (← file.get)) Sys.O_RDONLY 0
   if fd < 0 then
     io.set (-1)
@@ -617,7 +625,11 @@ forward_impl rop := fun c => do
     let a := (← addr1.get).getD 0 + 1
     undap2.set a
     setUndap1 a
+  if c == ch 'e' then
+    partread.set (some (stbuf.dev, stbuf.ino))
   rop2
+  if c == ch 'e' then
+    partread.set none
   rop3 c
 
 /-! ex_io.c:483 `rop2` — append the lines of `io` after `addr2`; if the
@@ -768,6 +780,15 @@ forward_impl wop := fun dofname => do
       errno.set e.toInt
       pure true
     | .ok _ => pure false
+  -- lean-vi 1.0.6 (D-082): during start-up, refused before the file is opened.
+  if (← preinit.get) && !(← fixedzero.get) then
+    error (b!"Can't use the buffer during start-up")
+  -- lean-vi 1.0.6 (D-083): the buffer holds only part of this file.
+  if c != 2 then
+    if let some (d, i) := (← partread.get) then
+      if let .ok s := st then
+        if s.dev == d && s.ino == i then
+          error b!" Buffer incomplete| Buffer incomplete - write it to another file"
   let cre : ViM Unit := do
     -- synctmp();
     let fd ← openio fname (Sys.O_WRONLY ||| Sys.O_CREAT ||| Sys.O_TRUNC) 0o666
@@ -941,7 +962,8 @@ forward_impl putfile := fun _isfilter => do
   if (← preinit.get) && !(← fixedzero.get) then
     -- REF-UB-A3-002: addr1 == addr2 == NULL (one, dol), cntln = 1 and
     -- `getline(*a1)` faults.
-    Sys.crash
+    -- lean-vi 1.0.6 (D-082): refused.
+    error (b!"Can't use the buffer during start-up")
   let a2 : Int := (← addr2I).getD 0   -- `dol` below `zero` after `u!` (FIX10)
   cntln.set (if (← fixedzero.get) then 0 else a2 - a1 + 1)
   if (← cntln.get) == 0 || (← fixedzero.get) then

@@ -62,8 +62,8 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
 ## What is not proved (open obligations)
 
 - Tests check **whether lean-vi behaves like the original Heirloom ex/vi**. No theorem
-  states it. There are ten deliberate differences, one since 1.0.1, one since 1.0.2
-  and four each since 1.0.3 and 1.0.4.
+  states it. There are eleven deliberate differences, one since 1.0.1, one since 1.0.2,
+  four each since 1.0.3 and 1.0.4, and one since 1.0.6.
   See "Deliberate differences from the original" in the root README.
   The differential test campaign of the evidence
   repository (its `harness/lv run`; results in its `reports/FINAL_REPORT.md`, items 3 to 6)
@@ -99,6 +99,11 @@ table blocks. For each additional table block, `synctmp` gets the number from a 
 
 SpecGraph reports 6 PRIMARY specs used in other spec proofs. "Line table storage" and
 "Temp file addresses" have two each, "Recovery file" and "Line list editing" have one each.
+
+Both block specs stay because the two readers read the same two bytes differently:
+`recovery_header_block_bits_read_back` gives any of the 900 entries brought into the range 0
+to 65,535, and `recovery_header_block_number_read_back` gives an entry unchanged when it is
+from -32,768 to 32,767.
 
 | Promoted spec | Used by | Why it stays PRIMARY |
 |---|---|---|
@@ -191,7 +196,7 @@ back as the list's entries; the editor's own layout routine gives the same bytes
 - **The compiler.** The theorems are about Lean definitions. That the Lean compiler, the C
   compiler and the Lean runtime turn them into a program that computes the same thing is
   trusted.
-- **The runtime's start-up is altered.** `native/lvplat.c` defines three symbols of the Lean
+- **The runtime's start-up is altered.** `SRC/NATIVE/lvplat.c` defines three symbols of the Lean
   runtime itself (`initialize_libuv`, as a function that does nothing, `lean_setup_args` and
   `lean_libuv_version`), so the linker takes these instead of the runtime's own and the
   runtime's event loop (timers, sockets, its own signal handling) is never started. The reason
@@ -206,7 +211,7 @@ back as the list's entries; the editor's own layout routine gives the same bytes
 - **`@[implemented_by]`:** none in the project.
 - **`@[extern]`, `opaque`: the operating-system layer, not covered by any theorem.** 101
   declarations in `CODE/Vi/Sys.lean` (files, processes, signals, the terminal, terminfo, the
-  locale) are implemented in C in `native/lvplat.c`; five declarations in `CODE/Vi/Basic.lean` implement the editor's global variables in C. The C
+  locale) are implemented in C in `SRC/NATIVE/lvplat.c`; five declarations in `CODE/Vi/Basic.lean` implement the editor's global variables in C. The C
   adapter in turn calls the terminfo library `libtinfo.so.6` (ncurses), which every executable
   is linked with (`moreLinkArgs` in `SRC/LEAN/lakefile.lean`), to read the terminal's
   description (`tgetent`, `tgetstr` and others). The 471 functions of the editing engine are

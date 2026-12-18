@@ -188,9 +188,9 @@ forward_impl vclrech := fun didphys0 => do
     -- between setwind and vok, vtube[WECHO] is still the uninitialised
     -- pointer of the fresh table; the shell escape's vclrech(1) then writes
     -- WCOLS cells through it and the reference dies from SIGSEGV.
-    if (← vtube_row (← WECHO.get)).isNone && (← WCOLS.get) > 0 then
-      Sys.crash
-    vclrcell (← rowptr (← WECHO.get)).toNat (← WCOLS.get)
+    -- lean-vi 1.0.6 (D-082): a row that is not laid out yet is null and not cleared.
+    if (← vtube_row (← WECHO.get)).isSome then
+      vclrcell (← rowptr (← WECHO.get)).toNat (← WCOLS.get)
   heldech.set false
 
 /-! ex_vput.c:237 `fixech` — fix the echo area for use, setting the state

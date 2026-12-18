@@ -4,41 +4,27 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.LineTableStorage
 
 namespace ViProofs
 
-/-- Seven routines of the editor change its compact table of lines (its list of where each line's
-text is kept): they are written to swap two neighbouring runs of entries, reverse a run, open a
-place holding 0, copy a run (three ways) and clear, on a run, the flag the `:g` command sets on
-lines. Each gives the same entries as the same step on a simplified list of the table's numbers, for
-every table and all positions and counts, even past the table's end. The list was written for the
-proofs and the editor does not run it, so this shows only that the two agree, not that either is
-right. -/
+/-- Seven line table routines (swap, reverse, open a slot, three kinds of copy, and clearing the
+`:g` flag) give the same entries as their list models, written only for the proofs, for every table,
+position and count, even past the table's end. This proves agreement only, leaving the correctness
+of the models open. -/
 theorem table_block_operations_match_model : ViSpec.table_block_operations_match_model := sorry
 
-/-- Two routines of the editor search its compact table of lines (its list of where each line's text
-is kept): one for the first entry carrying the flag the `:g` command sets on lines, the other for
-the first position whose entry, ignoring that flag, equals a given number (a missing entry counts as
-0). Each gives the same answer, a position or none, as the same search of a simplified list of the
-table's numbers, for every table, number and range of positions (both ends included, even past the
-table's end). The list was written for the proofs and the editor does not run it, so this shows only
-that the two agree, not that either is right. -/
+/-- For any line table, target number and inclusive range, even beyond the table, both searches
+agree with their list models. They look for the first flagged entry or the first matching number
+ignoring the flag, counting missing entries as zero. The models themselves could be wrong. -/
 theorem table_searches_match_model : ViSpec.table_searches_match_model := sorry
 
-/-- Seen as a plain list of numbers (through a view written for the proofs), the editor's compact
-table of lines (its list of where each line's text is kept) holds only numbers below 4,294,967,296,
-and the editor's reading routine gives the number at the place asked for, or 0 if there is none.
-Making a table of one number gives a table holding just that number, and adding a number at the end
-keeps the others and puts it after them; in both cases a larger number is first moved below
-4,294,967,296 by subtracting a multiple of it (so 4,294,967,296 itself becomes 0). Adding at the end
-is covered only for tables built from an empty table or a table of one number by the table's own
-changing routines and by adding entries that hold 0. -/
+/-- In the proof model, line table entries are numbers below 4,294,967,296, and the editor's reading
+routine returns the model's entry, or zero for a missing one. A single-entry table holds the low 32
+bits of its number. On tables built from empty or single-entry tables by the table routines and by
+adding entries that hold zero, appending keeps earlier entries and adds the low 32 bits of the new
+number. -/
 theorem table_reads_and_appends_match_model : ViSpec.table_reads_and_appends_match_model := sorry
 
-/-- Two routines of the editor, used for its compact table of lines (its list of where each line's
-text is kept), store a whole number from 0 upwards in four consecutive bytes of memory and read four
-consecutive bytes back as a number. Reading the four stored bytes gives back the number, if they all
-lie inside the memory after the store; a number of 4,294,967,296 or more comes back moved below that
-by subtracting a multiple of 4,294,967,296 (so 4,294,967,296 becomes 0). Reading four others gives
-the same as before the store, if they lie inside the memory before and after it and share no
-position with the stored ones. -/
+/-- The editor's routine for line table entries stores a number in four bytes of memory; if all four
+fit, reading them returns the low 32 bits of the number. A separate four-byte read gives its old
+result if it fits and shares no bytes with the store. -/
 theorem table_entry_store_and_read : ViSpec.table_entry_store_and_read := sorry
 
 end ViProofs
