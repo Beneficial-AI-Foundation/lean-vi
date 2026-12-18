@@ -57,6 +57,18 @@ lean-vi scrolls as far as it can or beeps and stays on the current line.
 
 Installation (the paths are compiled into the programs; install exactly here):
 
+On a Mac: vi, ex and the other programs are Terminal programs, not apps.
+Double-clicking one in Finder does not work: macOS says it cannot be opened
+or is "not an app", even though it is signed with an Apple Developer ID and
+notarized by Apple.  Copy the folder from the opened disk image to
+/opt/lean-vi in Terminal, then run the editor there by its path:
+
+    sudo ditto /Volumes/lean-vi/lean-vi /opt/lean-vi
+    /opt/lean-vi/bin/vi file.txt
+
+The disk image has a READ ME FIRST.txt with these steps.  Then make
+/var/preserve and set PATH as below.  From the .zip download:
+
     sudo mkdir -p /opt/lean-vi
     sudo tar -xf lean-vi-macos-arm64.zip --strip-components=1 -C /opt/lean-vi
     sudo install -d -m 1777 /var/preserve   # preserved buffers (:preserve, hangup)
