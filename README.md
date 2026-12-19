@@ -748,7 +748,7 @@ code and, where its text differs, in the machine code).
 The Linux and macOS downloads are on the app's
 [page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (18 December 2026),
 VeriApps had approved 1.0.3 but had not published it yet. The downloads were still 1.0.2.
-This repository is at 1.0.7.
+This text is for 1.0.7 (19 December 2026).
 
 The installation paths are fixed and compiled into the programs.
 

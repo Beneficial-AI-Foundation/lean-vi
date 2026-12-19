@@ -123,10 +123,10 @@ implemented (`SRC/scripts/gen_stubs.py --check`).
 
 **Which build the tests cover.**
 
-On 19 December 2026 we built 1.0.7 three times in Debian 12 on one Ubuntu
-24.04 machine. All builds used `SOURCE_DATE_EPOCH=1796742526` and gave the
-same three programs. The last two Linux archives were identical byte for
-byte. The results for 1.0.7 apply to a download only if the SHA-256 values
+On 19 December 2026 we built 1.0.7 several times in Debian 12 on one
+Ubuntu 24.04 machine. All builds used `SOURCE_DATE_EPOCH=1796742526` and
+gave the same three programs. The Linux archives built from the final
+files and from the commits were identical byte for byte. The results for 1.0.7 apply to a download only if the SHA-256 values
 of all three programs match this table.
 
 | 1.0.7 file | sha256 |
@@ -208,11 +208,13 @@ eight functions of the notation itself, which moved.
 
 ## The changes of 1.0.7: what was measured
 
-On 19 December 2026 we built 1.0.7 three times in Debian 12 on one Ubuntu
-24.04 machine, with the same recipe as for 1.0.6: once for the tests, once
-from the final files and once from the commit. All three gave the same
-programs; the first archive differs from the other two only because the
-documents were not yet final. The table above gives the SHA-256 values.
+On 19 December 2026 we built 1.0.7 in Debian 12 on one Ubuntu 24.04
+machine, with the same recipe as for 1.0.6: first for the tests, then from
+the final files and from the commit, again each time the documents
+changed. All builds gave the same programs. The archives built from the
+final files and from the commits were identical; the archive built for the
+tests differs from them only in the package's README and its list of
+checksums. The table above gives the SHA-256 values.
 `libexec/expreserve` is identical to that of 1.0.6.
 
 As for the earlier versions, we made the deliberate changes of 1.0.7 also
