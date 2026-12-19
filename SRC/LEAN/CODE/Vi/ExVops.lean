@@ -32,6 +32,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.G
 import CODE.Vi.H.ExCmdsub
 import CODE.Vi.H.ExGet
@@ -516,13 +517,14 @@ forward_impl vchange := fun c => do
       -- range; the tail starts at the terminator.
       let lb ← linebuf.mem
       let g ← genbuf.get
-      let tl := min wc.toNat (cstrlenFrom lb 0)
-      if g.size + cstrlenFrom lb tl > (← LBSIZE.get) - 2 then
+      let tail := changeTail lb wc.toNat
+      let limit ← LBSIZE.get
+      if g.size + tail.size > limit - 2 then
         getDOT
         beep
         return
       -- strcat(genbuf, wcursor);
-      genbuf.set (g ++ cstrFrom lb tl)
+      genbuf.set (g ++ tail)
       if c == EOF then
         let g ← genbuf.get
         if cget g (← vpastwh g 0) == 0 then

@@ -41,6 +41,7 @@ excess comes from the spare cells behind the last row (in C: the bytes of
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.G
 import CODE.Vi.H.ExV
 import CODE.Vi.H.ExVmain
@@ -350,10 +351,6 @@ private def vmRepeat (cnt : Int) : ViM VmRes := do
   vglobp.set (some (CellPtr.ofCells (← lastcmd.get)))
   return .reread (← lastcnt.get)
 
-/-- `cnt + lines` for a scroll, at most the largest C `int` (the original's sum wraps). -/
-private def addCount (cnt lines : Int) : Int :=
-  min (cnt + lines) 2147483647
-
 /-- ex_vmain.c:391-460 `case CTRL('u'):`, `CTRL('d')`, `CTRL('e')`,
 `CTRL('y')` of `vmain` — the scrolls.
 
@@ -405,7 +402,9 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     -- Bottom line of file already on screen
     if (← lineDOL) - (← lineDOT) <= (← vcnt.get) - 1 - (← vcline.get) then
       return .fonfon
-    ind := addCount cnt ((← vcnt.get) - (← vcline.get) - 1)
+    let vc ← vcnt.get
+    let row ← vcline.get
+    ind := addCount cnt (vc - row - 1)
     vdown ind ind true
     vnline (← cursor.get)
     return .cont
@@ -416,7 +415,8 @@ private def vmScroll (c : Int) (cnt0 : Int) : ViM VmRes := do
     cnt := 1
   if (← lineDOT) - 1 <= (← vcline.get) then    -- line 1 already there
     return .fonfon
-  ind := addCount cnt (← vcline.get)
+  let row ← vcline.get
+  ind := addCount cnt row
   vup ind ind true
   vnline (← cursor.get)
   return .cont
@@ -459,21 +459,23 @@ private def vmMark : ViM VmRes := do
 2 lines of continuity.  Count repeats. -/
 private def vmPageFwd (cnt : Int) : ViM VmRes := do
   vsave
-  if (← vcnt.get) > 2 then
-    -- `(cnt-1)*basWLINES` is `int` arithmetic (wraps); the sum is pointer
-    -- arithmetic.
-    let addr : Int := ((← dot.get : Nat) : Int) + ((← vcnt.get) - (← vcline.get)) - 2
-      + cint32 ((cnt - 1) * (← basWLINES.get))
+  let vc ← vcnt.get
+  if vc > 2 then
+    let d ← dot.get
+    let row ← vcline.get
+    let height ← basWLINES.get
+    let (addr, negative) := pageFwdTarget d vc row cnt height
+    let last ← dol.get
     -- Since 1.0.3 a deliberate difference (the original tests `addr > dol`): in
     -- visual mode `vzop` beeps and returns when `dot` is the last line, so moving
     -- `dot` there first would leave the old line in `linebuf` as that line's text.
-    if addr > (← dol.get) || (addr == (← dol.get) && (← state.get) == VISUAL) then
+    if pageFwdRefused addr last ((← state.get) == VISUAL) then
       return .fonfon
     -- A wrapped negative product puts `dot` below the line table; in the
     -- original `vzop` reaches `vcontext`'s `getline(*addr)` and dies from
     -- SIGSEGV (GENREG.CNT.V.CTRLF.W1).  Since 1.0.4 a deliberate difference:
     -- beep, as for every count that goes past the last line.
-    if addr < 0 then
+    if negative then
       return .fonfon
     dot.set addr.toNat
     vcline.set 0
@@ -491,7 +493,8 @@ an earlier round can have changed `vcline`).  The original has moved `dot` by
 then, and the old line stays in `linebuf` as the new line's text; here the
 test comes before the move. -/
 private partial def vmPageBackLoop (addr : Int) (odot : Nat) : ViM VmRes := do
-  if (← state.get) == VISUAL && addr <= ((← one.get : Nat) : Int) + (← vcline.get) then
+  let visual := (← state.get) == VISUAL
+  if pageBackRefused addr (← one.get) (← vcline.get) visual then
     return .fonfon
   dot.set addr.toNat
   vzop false 0 (ch '^')
@@ -506,16 +509,20 @@ private partial def vmPageBackLoop (addr : Int) (odot : Nat) : ViM VmRes := do
 private def vmPageBack (cnt : Int) : ViM VmRes := do
   vsave
   let odot ← dot.get
-  if ((← one.get : Nat) : Int) + (← vcline.get) != (odot : Int) && (← vcnt.get) > 2 then
-    let addr : Int := (odot : Int) - (← vcline.get) + 2 - cint32 ((cnt - 1) * (← basWLINES.get))
+  let first ← one.get
+  let row ← vcline.get
+  if (first : Int) + row != (odot : Int) && (← vcnt.get) > 2 then
+    let height ← basWLINES.get
     -- Since 1.0.3 a deliberate difference (the original tests `addr <= zero`): in
     -- visual mode `vzop` beeps and returns when `dot` is line 1, as in `vmPageFwd`.
-    let lowN : Nat ← if (← state.get) == VISUAL then one.get else zero.get
+    let lowN : Nat ← if (← state.get) == VISUAL then pure first else zero.get
     let low : Int := lowN
     -- Since 1.0.4 a deliberate difference: a wrapped product puts `addr` behind
     -- the last line, where the original reads outside its line table and can die
     -- from SIGSEGV.  Beep, as for every count that goes past the first line.
-    if addr <= low || addr > (← dol.get) then
+    let last ← dol.get
+    let (addr, pastEnd) := pageBackTarget odot row cnt height last
+    if addr <= low || pastEnd then
       return .fonfon
     vcline.set 0
     vcnt.set 0
@@ -715,25 +722,22 @@ private def vmFixup (shouldpo : IO.Ref Bool) (esave0 : Array Int) (i : Int) (add
   /-
    - If the current line moved reset the cursor position.
    -/
-  if (← dot.get) != addr then
+  let d ← dot.get
+  let moved := d != addr
+  if moved then
     vmoving.set false
     cursor.set none
 
-  /-
-   - If current line is not on screen or if we are
-   - in open mode and . moved, then redraw.
-   -/
-  let i : Int := (← vcline.get) + (((← dot.get : Nat) : Int) - (addr : Int))
+  let row ← vcline.get
   let vc ← vcnt.get
+  let z ← zero.get
+  let mode ← state.get
+  let (i, redraw) := fixupRedraw row d addr z vc (mode == VISUAL) moved
   -- lean-vi 1.0.6 (D-082): after a `:` that held off the redraw, `vcline` is stale and
   -- `dot - i` can lie in front of the line table, where the reference's repaint faults
   -- (FIX12.HR.*); redraw from `dot` instead.
-  if i < 0
-      || i > ((← dot.get : Nat) : Int) - ((← zero.get : Nat) : Int)
-      || (vc >= 0 && i >= vc)
-      || (vc < 0 && i >= -vc)
-      || ((← state.get) != VISUAL && (← dot.get) != addr) then
-    if (← state.get) == CRTOPEN then
+  if redraw then
+    if mode == CRTOPEN then
       vup1
     if (← vcnt.get) > 0 then
       vcnt.set 0
@@ -1396,48 +1400,34 @@ forward_impl vzop := fun hadcnt_ cnt c0 => do
     outline.set 0
     vjumpto (← dot.get) (← cursor.get) 0
     return
-  let mut c := c0
-  let mut addr : Int := 0
+  -- lean-vi 1.0.7: the decision is `vzopVisual` (Core/Fixes.lean); here only the values it
+  -- needs are read, and a counted address is marked before the key is checked, as before.
+  let mut z : Int := 0
+  let mut first : Int := 0
+  let mut last : Int := 0
+  let mut d : Int := 0
+  let mut vc : Int := 0
+  let mut row : Int := 0
   if hadcnt_ then
-    addr := ((← zero.get : Nat) : Int) + cnt
-    if addr < ((← one.get : Nat) : Int) then
-      addr := ((← one.get : Nat) : Int)
-    if addr > (← dol.get) then
-      addr := (← dol.get)
-    markit addr.toNat
-  else if c == ch '+' then
-    addr := ((← dot.get : Nat) : Int) + (← vcnt.get) - (← vcline.get)
-  else if c == ch '^' then
-    addr := ((← dot.get : Nat) : Int) - (← vcline.get) - 1
-    if addr < ((← one.get : Nat) : Int) then
-      beep
-      return
-    c := ch '-'
+    z := (← zero.get)
+    first := (← one.get)
+    last := (← dol.get)
+    markit (vzopCountAddr z cnt first last).toNat
   else
-    addr := ((← dot.get : Nat) : Int)
-  if c == ch '.' || c == ch '-' then
-    pure ()
-  else if c == ch '^' then
-    if addr <= ((← one.get : Nat) : Int) then
-      beep
+    d := (← dot.get)
+    if c0 == ch '+' then vc := (← vcnt.get)
+    if c0 == ch '+' || c0 == ch '^' then row := (← vcline.get)
+  let mut tildeRow := false
+  if c0 == ch '^' then
+    first := (← one.get)
+  else if c0 == ch '+' then
+    let wl ← WLINES.get
+    last := (← dol.get)
+    tildeRow := (← vtube_get (wl - 1) 0) == ch '~' && (← vtube_get (wl - 1) 1) == 0
+    d := (← dot.get)
+  let some (addr, c) := vzopVisual hadcnt_ cnt c0 d vc row z first last tildeRow
+    | beep
       return
-  else if c == ch '+' || c == CR || c == NL then
-    if c == ch '+' then
-      let wl ← WLINES.get
-      let dl : Int := (← dol.get)
-      if ((← vtube_get (wl - 1) 0) == ch '~' && (← vtube_get (wl - 1) 1) == 0)
-          || (← dot.get) == (← dol.get) then
-        if addr >= dl then
-          beep
-          return
-      else
-        if addr > dl then
-          addr := dl
-      -- fall into ...
-    c := CR
-  else
-    beep
-    return
   vmoving.set false
   vjumpto addr.toNat none c
 

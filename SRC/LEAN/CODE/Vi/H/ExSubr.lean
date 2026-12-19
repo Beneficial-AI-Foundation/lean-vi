@@ -391,35 +391,6 @@ def lcpy (src : ByteArray) (dstsize : Nat) : ByteArray :=
   let srclen := cstrlenFrom src 0
   src.extract 0 (if srclen < dstsize then srclen else dstsize - 1)
 
-/-- ex_subr.c:195 `lcat(dst, src, dstsize)` — the editor's `strlcat`, as far
-as the bytes it copies are concerned: the old `dst` followed by as much of
-`src` as fits into a buffer of `dstsize` bytes including a NUL.
-
-lean-vi 1.0.6 (D-084): the NUL immediately follows the appended bytes.
-The return value of the C function is unused.
-[original prototype: `size_t lcat(char *, const char *, size_t)`] -/
-def lcat (dst src : ByteArray) (dstsize : Nat) : ByteArray :=
-  let dstlen := min (cstrlenFrom dst 0) dstsize
-  let room := dstsize - dstlen
-  let srclen := cstrlenFrom src 0
-  dst.extract 0 dstlen ++ src.extract 0 (if srclen < room then srclen else room - 1)
-
-/-- lean-vi 1.0.6 (D-084): apply `lcat` to a buffer image, preserving bytes
-after the new terminator. Bytes beyond the image are implicitly zero. -/
-def lcatRaw (img src : ByteArray) (dstsize : Nat) : ByteArray := Id.run do
-  let dstlen := min (cstrlenFrom img 0) dstsize
-  let room := dstsize - dstlen
-  let srclen := min (cstrlenFrom src 0) room
-  let copylen := if srclen < room then srclen else room - 1
-  let mut r := img
-  while r.size < dstlen + copylen do
-    r := r.push 0
-  r := src.copySlice 0 r dstlen copylen
-  let z := dstlen + copylen
-  if dstsize != 0 && z < dstsize && z < r.size then
-    r := r.set! z 0
-  return r
-
 /-- ex_subr.c:240 `ctlof(c)` — the character printed after `^` for the
 control character `c`: `'?'` for DELETE (0177), else `c | ('A' - 1)`.
 [original prototype: `int ctlof(int)`] -/

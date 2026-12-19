@@ -68,7 +68,8 @@ Undefined behaviour of the reference (ids for `docs/DECISIONS.md`)
 * UB-RE-2 `ex_re.c:1274` — `regexec(re.Expbuf, …)` with a null `Expbuf`
   (reachable through `:~`, `:&r` after a failed `regcomp` or recompilation
   followed by a `~` error inside `compile`; SIGSEGV in the reference).
-  Port (D-008 class 1): `Sys.crash` (cases `RV13.A.RE110.*`, row RE-110).
+  lean-vi 1.0.5 and earlier: `Sys.crash` (D-008 class 1, cases `RV13.A.RE110.*`,
+  row RE-110); since 1.0.6 (D-082) the message "No previous regular expression".
 * UB-RE-3 `ex_re.c:552-563,571` — the capacity check of `comprhs` is made per
   character, a multibyte character stored at `rhsbuf[RHSSIZE - 2]` (and the
   terminating NUL behind it) is written past the end of `rhsbuf`/`rhsquo`.

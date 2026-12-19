@@ -6,3 +6,4 @@ import Challenge.Correctness.RecoveryFile
 import Challenge.Correctness.TempFileAddresses
 import Challenge.Correctness.LineTableStorage
 import Challenge.Correctness.FastRoutines
+import Challenge.Correctness.FixesOfInheritedBugs

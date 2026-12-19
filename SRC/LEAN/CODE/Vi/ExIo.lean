@@ -35,6 +35,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.G
 import CODE.Vi.H.ExAddr
 import CODE.Vi.H.ExCmds
@@ -326,7 +327,8 @@ multibyte locale a byte ≥ 0200 gives a value far outside the domain of
 the class table about 3.5 GB behind the locale's `LC_CTYPE` mapping, above
 the top of the mmap area and below the stack, where nothing is mapped, and
 the reference dies with SIGSEGV at this point (UB-IO-2, D-008 class 1, cases
-`FIX9.GLOB.MB.*`).  The port faults the same way (`Sys.crash`). -/
+`FIX9.GLOB.MB.*`).  lean-vi 1.0.5 and earlier faulted the same way (`Sys.crash`);
+since 1.0.6 (D-082) such a value is not a space. -/
 private def glob_isspace (c : Int) : ViM Bool := do
   -- lean-vi 1.0.6 (D-082): a value outside the domain of `isspace` is not a space.
   if c > 255 then
@@ -564,7 +566,7 @@ private initialize partread : Cell (Option (Nat × Nat)) ← Cell.new none
 
 forward_impl rop := fun c => do
   if c == ch 'e' then
-    partread.set none
+    partread.modify (partReadStep · .editStart)
   let fd ← openio (cstr (← file.get)) Sys.O_RDONLY 0
   if fd < 0 then
     io.set (-1)
@@ -626,10 +628,10 @@ forward_impl rop := fun c => do
     undap2.set a
     setUndap1 a
   if c == ch 'e' then
-    partread.set (some (stbuf.dev, stbuf.ino))
+    partread.modify (partReadStep · (.opened (stbuf.dev, stbuf.ino)))
   rop2
   if c == ch 'e' then
-    partread.set none
+    partread.modify (partReadStep · .finished)
   rop3 c
 
 /-! ex_io.c:483 `rop2` — append the lines of `io` after `addr2`; if the
@@ -785,10 +787,10 @@ forward_impl wop := fun dofname => do
     error (b!"Can't use the buffer during start-up")
   -- lean-vi 1.0.6 (D-083): the buffer holds only part of this file.
   if c != 2 then
-    if let some (d, i) := (← partread.get) then
-      if let .ok s := st then
-        if s.dev == d && s.ino == i then
-          error b!" Buffer incomplete| Buffer incomplete - write it to another file"
+    let part ← partread.get
+    let target := st.toOption.map fun s => (s.dev, s.ino)
+    if partialWriteRefused c part target then
+      error b!" Buffer incomplete| Buffer incomplete - write it to another file"
   let cre : ViM Unit := do
     -- synctmp();
     let fd ← openio fname (Sys.O_WRONLY ||| Sys.O_CREAT ||| Sys.O_TRUNC) 0o666

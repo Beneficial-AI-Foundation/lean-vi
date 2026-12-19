@@ -30,6 +30,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.Config
 import CODE.Vi.G
 import CODE.Vi.H.ExCmds2
@@ -328,13 +329,7 @@ mode).  Since 1.0.4 a deliberate difference: with a width of 0 the column
 stays as it is. -/
 forward_impl backtab := fun i => do
   let sw ← value SHIFTWIDTH
-  if sw == 0 then
-    return if i < 0 then 0 else i
-  let mut j := Int.tmod i sw
-  if j == 0 then
-    j := sw
-  let i := i - j
-  return if i < 0 then 0 else i
+  return backtabCol sw i
 
 /-! ex_subr.c:120 `change()`. -/
 forward_impl change := do
@@ -1001,7 +996,9 @@ forward_impl hupSaveLine := do
   let lb := cstr (← linebuf.get)
   let mut line := lb
   match v with
-  | .cmd => pure ()
+  | .cmd =>
+    let limit ← LBSIZE.get
+    if line.size + 2 > limit then return
   | .ins gc commch =>
     if commch == ('r'.toNat : Int) || (← splitw.get) != 0 then
       return
@@ -1012,12 +1009,9 @@ forward_impl hupSaveLine := do
     let mut tail := lb.extract cu lb.size
     if commch == ('R'.toNat : Int) then
       tail ← hupAfterReplace tail typed
-    line := lb.extract 0 cu ++ typed ++ tail
-    -- too long: without the typed text, as Esc then stores it (`vmaxrep`)
-    if line.size + 2 > (← LBSIZE.get) then
-      line := lb.extract 0 cu ++ tail
-  if line.size + 2 > (← LBSIZE.get) then
-    return
+    let limit ← LBSIZE.get
+    let some saved := hupLine (lb.extract 0 cu) typed tail limit | return
+    line := saved
   -- `putline` counts the change before it stores, so a failed store puts these back
   let (chng0, tchng0, fixedzero0) := (← chng.get, ← tchng.get, ← fixedzero.get)
   try

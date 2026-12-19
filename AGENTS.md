@@ -50,8 +50,9 @@ apply to every later change, whoever or whatever makes it.
   against recorded cases, not proved. Never write that the equivalence is proved or that the
   editor does not crash. Where the original, as measured, dies from a signal at a fixed point,
   lean-vi ends itself with the same signal.
-  The seventeen exceptions are the move from line 0 through the current line,
-  the four cases from 1.0.4 and the twelve crash situations from 1.0.6.
+  The eighteen exceptions are the move from line 0 through the current line,
+  the four cases from 1.0.4, the twelve crash situations from 1.0.6 and the date in a
+  recovery copy from 1.0.7.
   Where the original's behaviour varies from run to run, nothing is claimed.
 - **A deliberate difference from the original (since 1.0.1).** Before it stores a line, or places a block of the
   line table, at a storage number of 33,554,432 or more, the editor stops with "Tmp file too
@@ -158,13 +159,23 @@ apply to every later change, whoever or whatever makes it.
   the middle of a line, keys pushed while others wait (maps, abbreviations, `@`,
   `wrapmargin` breaks, `~` with a count) and the
   `e!` command for a tag in another file. See `lcat` and `lcatRaw` in
-  `CODE/Vi/H/ExSubr.lean`, `pragged` in `CODE/Vi/ExCmdsub.lean` and `macpush` in
+  `CODE/Vi/Core/Bytes.lean`, `pragged` in `CODE/Vi/ExCmdsub.lean` and `macpush` in
   `CODE/Vi/ExVget.lean`.
 - **The end of a range across lines (twenty-sixth difference, since 1.0.6).** When a
   delete or change across lines ends beyond the terminator of its last line, join the first
-  line with nothing from there. See `vchange` in `CODE/Vi/ExVops.lean`.
-- **Keep all twenty-six.** Do not make the editor follow the original there. Do not add other
+  line with nothing from there. See `vchange` in `CODE/Vi/ExVops.lean` and `changeTail` in
+  `CODE/Vi/Core/Fixes.lean`.
+- **A damaged date in a recovery copy (twenty-seventh difference, since 1.0.7).** Where
+  `ctime` cannot convert a recovery copy's date, `exrecover` shows `??? ??? ?? ??:??:?? ????`
+  and carries on. See `ctime` in `CODE/Vi/Exrecover.lean`. (`expreserve` still copies the
+  crash.)
+- **Keep all twenty-seven.** Do not make the editor follow the original there. Do not add other
   differences without the owner.
+- **Fixes of inherited bugs live in `CODE/Vi/Core/Fixes.lean` (since 1.0.7).** The decision
+  each fix makes is a pure function there, which the `ViM` code calls and the group "Fixes of
+  inherited bugs" (`SPEC/ViSpec/SPECS_FOR_HUMANS/Correctness/FixesOfInheritedBugs.lean`) is
+  about. A new fix of an inherited bug follows the same pattern; moving code into such a
+  function must not change what the editor does (the whole corpus is run again).
 - **The repository's own proof gate stays**: `SRC/scripts/proofs-check.sh` with
   `SRC/scripts/proofs-trusted.json` (no `sorry`, `admit`, `axiom`, `native_decide` in a proof
   module; no native code standing in for a proved definition; the unit test `implequiv`; `#print

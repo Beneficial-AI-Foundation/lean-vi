@@ -31,4 +31,29 @@ string tail down to `dst`). -/
 @[inline] def cutOut (b : ByteArray) (dst src e : Nat) : ByteArray :=
   b.extract 0 dst ++ b.extract src e
 
+/-- ex_subr.c:195 `lcat(dst, src, dstsize)` — the editor's `strlcat`, as far
+as the bytes it copies are concerned: the old `dst` followed by as much of
+`src` as fits into a buffer of `dstsize` bytes including a NUL.
+
+lean-vi 1.0.6 (D-084): the NUL immediately follows the appended bytes.
+The return value of the C function is unused.
+[original prototype: `size_t lcat(char *, const char *, size_t)`] -/
+def lcat (dst src : ByteArray) (dstsize : Nat) : ByteArray :=
+  let dstlen := min (cstrlenFrom dst 0) dstsize
+  let room := dstsize - dstlen
+  let srclen := cstrlenFrom src 0
+  dst.extract 0 dstlen ++ src.extract 0 (if srclen < room then srclen else room - 1)
+
+/-- lean-vi 1.0.6 (D-084): apply `lcat` to a buffer image, preserving bytes
+after the new terminator. Bytes beyond the image are implicitly zero.
+(1.0.7: the zero padding is `padZero`, the same steps as the loop it replaces.) -/
+def lcatRaw (img src : ByteArray) (dstsize : Nat) : ByteArray :=
+  let dstlen := min (cstrlenFrom img 0) dstsize
+  let room := dstsize - dstlen
+  let srclen := min (cstrlenFrom src 0) room
+  let copylen := if srclen < room then srclen else room - 1
+  let r := src.copySlice 0 (padZero img (dstlen + copylen)) dstlen copylen
+  let z := dstlen + copylen
+  if dstsize != 0 && z < dstsize && z < r.size then r.set! z 0 else r
+
 end Vi

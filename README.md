@@ -4,9 +4,9 @@ lean-vi is the classic `vi` and `ex` text editor for the terminal, written again
 follows the Heirloom ex/vi editor (the descendant of the original Berkeley vi) function by
 function and aims to behave exactly like it: the same commands, the same screen, the same
 files. That it does is tested, not proved, and where the original itself misbehaves, lean-vi
-does not always do the same (see "What is only tested"). It differs on purpose in twenty-six places.
+does not always do the same (see "What is only tested"). It differs on purpose in twenty-seven places.
 Most are situations where the original crashes.
-One change dates from 1.0.1, one from 1.0.2, four each from 1.0.3 and 1.0.4, and sixteen from 1.0.6.
+One change dates from 1.0.1, one from 1.0.2, four each from 1.0.3 and 1.0.4, sixteen from 1.0.6 and one from 1.0.7.
 See "Deliberate differences from the original" below.
 
 * Since version 1.0.1, lean-vi stops with "Tmp file too large" when a long line would make
@@ -23,7 +23,7 @@ See "Deliberate differences from the original" below.
   makes `vi` write one line over another. In the original this can happen with a count (`2` Ctrl-F)
   and with Ctrl-B alone.
 * Since version 1.0.3, `:version` prints the original's version line followed by lean-vi's release,
-  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.6)`. The original refuses `--version`
+  as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.7)`. The original refuses `--version`
   as an illegal option. In lean-vi, `ex --version` prints the same line as `:version`.
 * Since version 1.0.3, a move from line 0 through the current line gives an error and leaves
   the text unchanged. The original can crash here and lose your unsaved changes.
@@ -53,6 +53,9 @@ See "Deliberate differences from the original" below.
   where the original can: when it joins two pieces of text, and when a delete or change
   across lines ends beyond the end of a line. See "No text left over from earlier lines"
   below.
+* Since 1.0.7, `vi -r` and `ex -r` show question marks in place of a date that the system cannot
+  convert, which only a damaged or deliberately changed recovery copy holds. The original's recovery program crashes
+  there. See "Since 1.0.7: a damaged date in a recovery copy" below.
 
 It is one program installed under five names (`ex`, `vi`, `view`, `edit`, `vedit`) and two
 helpers that recover your text after a crash (`exrecover`, `expreserve`).
@@ -63,7 +66,7 @@ tests and hashes is about the Linux executables, unless it says macOS; see
 
 ## What is proved
 
-**Lean checks 28 statements. All are about some of lean-vi's internal routines (pieces of the
+**Lean checks 43 statements. All are about some of lean-vi's internal routines (pieces of the
 program) that the editor or its recovery programs run; none covers a whole editing command.** They
 include the arithmetic the editor uses to find each line's text in its scratch file.
 [`specs.csv`](specs.csv) gives each in plain words, `SRC/LEAN/SPEC/Challenge/` repeats them as the
@@ -83,11 +86,18 @@ New in 1.0.3, in the editor itself and not only in the statements:
   saved for an earlier Undo are cleared). The statements name the conditions; the commands as a
   whole are not proved.
 
-Seven of the 28 statements also use definitions written only for the proofs. Three use rules for
+New in 1.0.7: for fifteen of lean-vi's fixes of bugs of the original, the decision the fix makes
+is now a routine of its own (in `SRC/LEAN/CODE/Vi/Core/Fixes.lean` and, for joining text,
+`SRC/LEAN/CODE/Vi/Core/Bytes.lean`), which the editor calls, and one statement is about each (the
+group "Fixes of inherited bugs" below).
+
+Thirteen of the 43 statements also use definitions written only for the proofs. Three use rules for
 putting a line's storage number together or finding its place in the file. One uses the rule for the
 place in the file and a model of a sequence of lines and table blocks to be stored. Three describe
-the editor's table of lines as a simplified list of numbers. The editor and its recovery programs do
-not run these definitions.
+the editor's table of lines as a simplified list of numbers. Of the fifteen statements of 1.0.7, two
+use a model of a command, three compare with the routine as lean-vi ran it before the fix (a copy of
+the original's), and one uses the list of bytes the recovery program reads for a line. The editor and its recovery programs do not run
+these definitions.
 
 **Each statement holds only under the conditions its description names**, and nothing proves
 that the running editor always meets them. Stability and Correctness below are the store's
@@ -102,7 +112,7 @@ they cover.
   the routine, which can reach past the end of the line. Every group of the pattern that is reported
   lies inside the whole match. Not proved: that the match is the right one.
 
-**Correctness (27)**
+**Correctness (42)**
 
 * *Line list editing (5) and Marks (2).* Two statements are about the steps with which Delete and
   Undo change the editor's table of lines (its list of where each line's text is kept), for one or
@@ -147,6 +157,25 @@ they cover.
   the bytes lie inside the memory.
 * *Fast routines (1):* for three jobs, a routine written to run faster gives the same result as
   the simple definition, for every input. This does not show that either is right.
+* *Fixes of inherited bugs (15, new in 1.0.7):* each is about the routine that holds one of
+  lean-vi's fixes of bugs of the original (all but one were first copied and fixed later): what
+  the routine guarantees and, for several, that it gives the original's result where the bug
+  does not show. They cover the
+  check before a line is stored in the scratch file (it refuses exactly the storage numbers from
+  33,554,432 on), the line stored at a hangup, the recovery program's reading of a long line and
+  its search for the end of the text, the line marked after a move, the shift-width steps, the
+  check of `:map` and `:ab` entries, scroll counts, joining two pieces of text, the rest of the
+  last line in a change across lines, collecting a register for `@`, the keys read ahead for a
+  mapping, and the decision to keep the window after a command. Two are about a model of a
+  command whose decisions are made by the editor's own routines: paging with Ctrl-F and Ctrl-B in
+  visual mode keeps the text of the current line in the editor's working copy (with the
+  original's checks it can end with another line's text there), and a write other than an append
+  is refused exactly when it would replace a file of which the buffer holds only part. Not
+  proved: that the editor calls these routines with the right values and that the models follow
+  the commands (both checked by reading the program). No statement covers the 1.0.4 fix for
+  patterns used before the first search, the paging part of the 1.0.4 fix for large counts,
+  nine of the twelve crash fixes of 1.0.6 (each a check of one condition, which the tests
+  cover), and the 1.0.7 fixes of dates in recovery copies and of the memory check at start-up.
 
 **Security (0) and Privacy (0):** nothing is proved.
 
@@ -166,8 +195,9 @@ What is not proved:
   saving a file and reading it again gives back the text.
 * Open: that the editor never hangs or never asks for more memory than there is. The editor can
   crash. Where the original, as measured, dies from a signal at a fixed point, lean-vi ends
-  itself with the same signal. There are seventeen exceptions. See "Deliberate differences
-  from the original" below.
+  itself with the same signal. There are eighteen exceptions. See "Deliberate differences
+  from the original" below. Two crashes of the original that ordinary keys can reach are still
+  copied; see "Crashes of the original that lean-vi still copies" below.
 
 The category READMEs in `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` say what is proved and what
 is open. The Correctness README also lists what the proofs trust and leave out, including the
@@ -184,6 +214,9 @@ written again in shorter sentences; then the second person reviewed the other ei
 proposed new wording for four of them, which was applied
 ([`docs/notes/spec-review-2-decisions.md`](docs/notes/spec-review-2-decisions.md)). No statement
 changed that day.
+The fifteen statements of 1.0.7 were written on 19 December 2026. AI reviewers checked their
+descriptions against the statements, for claims that say too much and for claims that say too
+little; a second person has not reviewed them yet.
 
 ## Deliberate differences from the original
 
@@ -200,7 +233,7 @@ example, an empty line (or only its indentation) in place of the one you were ty
 recorded no change since the file was last written, it makes no copy. lean-vi 1.0.0 and 1.0.1 did
 the same.
 
-What 1.0.2 stores (read in the code: `hupSaveLine` in `SRC/LEAN/CODE/Vi/ExSubr.lean`):
+What 1.0.2 stores (read in the code: the routine for a hangup in `SRC/LEAN/CODE/Vi/ExSubr.lean`):
 
 * While it waits for a command, also after only a number or a register name (`2`, `"a`): the
   line as it stands.
@@ -281,7 +314,7 @@ The change applies only in visual mode. Open mode is unchanged.
 ### Since 1.0.3: the version
 
 **`:version` and `ex --version` show which release you are running.** The original's line
-is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.6)`.
+is followed by lean-vi's release, as in `Version 4.1.3 (gritter) 11/14/16 (lean-vi 1.0.7)`.
 The original refuses `--version` as an illegal option and exits with status 1.
 lean-vi prints the line and exits with status 0.
 
@@ -442,6 +475,23 @@ in its buffers. lean-vi does not.
    original. lean-vi takes nothing from beyond the end of the line. In this
    example it deletes the first three lines (20 recorded cases).
 
+### Since 1.0.7: a damaged date in a recovery copy
+
+`vi -r` and `ex -r` list the recovery copies with their dates, and `ex -r file` shows the date of
+the copy it recovers. When the system cannot convert such a date (its year is too large), the
+original's recovery program crashes. Only a damaged or deliberately changed copy leads there. In
+the two recorded cases, the saved file name in the copy has no end mark, and the listing copies it
+on into the place where it keeps the date. Since 1.0.7, lean-vi shows question marks
+(`??? ??? ?? ??:??:?? ????`, or the part of it the listing shows) in place of such a date and
+carries on. The other helper, `expreserve`, still copies the same crash; see "Crashes of the
+original that lean-vi still copies" below.
+
+Also in 1.0.7: since 1.0.6 the editor reserves room for the first lines of the buffer at start-up
+(item 11 of "Twelve more situations where the original crashes"). If not even that memory can be
+had, 1.0.7 prints the original's message "Out of memory - too many lines in file" and exits with
+status 125, where 1.0.6 went on without the room and could crash as the original does. This was
+read in the code and not tested.
+
 ### Since 1.0.1: an overflowing scratch file stops with an error
 
 **From version 1.0.1, lean-vi stops with an error where the original stores text over other data
@@ -458,10 +508,11 @@ whose second line has 34,000,000 bytes is read without an error, and `:w` writes
 
 Before it stores a line, or places a block of its table of lines, at a storage number of 33,554,432
 or more, lean-vi stops, since 1.0.1, with the original's message "Tmp file too large". Proved: the
-test it uses (`pastTempEnd`) is true for every storage number from 33,554,432 on and for none below
+test it uses is true for every storage number from 33,554,432 on and for none below
 (`Vi.pastTempEnd_iff`). Since 1.0.3 Lean also makes sure that the editor cannot ask for a place to
-write a line's text without a number that passed this test (the type `CheckedPlace`), and each block
-that `synctmp` adds to the table of lines gets its block number from a number that passed it. Read
+write a line's text without a number that passed this test (through a type of its own in
+`SRC/LEAN/CODE/Vi/Core/StorePlace.lean`), and each block that the editor adds to its table of lines
+when it writes the table to the scratch file gets its block number from a number that passed it. Read
 in the code, not proved: a line's text reaches the scratch file only through such a place
 (`SRC/LEAN/CODE/Vi/ExTemp.lean`). Measured after the message:
 
@@ -490,6 +541,31 @@ On 15 December 2026 the 24 cases were run again on 1.0.3. The editor behaved as 
 them. In three of the six `ex -r` tests, 1.0.3 now gives back the whole text the editor held. In the
 other three there is no copy to recover, because the editor refuses to make one as described above.
 
+## Crashes of the original that lean-vi still copies
+
+Where the original, as measured, dies from a signal, lean-vi ends itself with the same signal,
+except in the places described above. On 19 December 2026 we read every such place in the 1.0.6
+code and checked it against the recorded cases. 1.0.7 fixes one of them (the date in a recovery
+copy), and 28 places remain. Of these:
+
+* two can be reached with ordinary keys. In open mode on an `xterm`-like terminal, `db` that
+  deletes back onto the line above the window, for example `ex file`, `o` Enter, `G`, `db`; and
+  `2147483647~` in visual mode on a line with at least two characters from the cursor on. Both
+  end lean-vi with SIGSEGV, as they usually end the original; the original's result varies from
+  run to run, so these cases are outside the recorded corpus and no test run watches them. Left
+  for now because of priorities;
+* one needs a damaged or deliberately changed scratch file handed to `expreserve`: the same
+  date as above, in the mail `expreserve` sends;
+* five cannot be reached (read in the code): two because of checks the original makes
+  elsewhere, two since the fix of 1.0.6 for long register runs and one since the start-up fix
+  of 1.0.7;
+* for the other 20, no input that reaches them is known since 1.0.6. Most need a last line
+  below line 0, which the recorded cases reached only through `u!` with nothing to undo,
+  refused since 1.0.6. This is not proved.
+
+The list, with the place in the code and the evidence for each, is in the evidence repository
+(`docs/notes/crashes-still-copied.md`, decision D-085).
+
 ## What is only tested
 
 **That lean-vi behaves like the original editor is tested, not proved.** A separate evidence
@@ -497,6 +573,16 @@ repository (not shared yet) compares the two on recorded cases: what the origina
 screen, its output, the files it writes, its exit status and the state it leaves the terminal
 in.
 
+* On 19 December 2026, with the test disk attached, lean-vi 1.0.7 passed
+  44,611 of 44,679 recorded cases and all 2,357 in the second set. For
+  the date fix of 1.0.7, the C editor with the same change gave new
+  expected results in 35 cases (31 and 4), 33 of them only for the
+  version line. The other 68 cases are those of 1.0.6 that wait for a
+  crash that no longer happens. In the paging tests, 1.0.7 wrote no
+  damaged or changed file. On Linux all 36 sessions in
+  `SRC/packaging/macos/sessions.py` matched the recordings. Compared
+  with 1.0.6, `bin/ex` and `libexec/exrecover` changed. See [the
+  measurements](docs/TESTING.md#the-changes-of-107-what-was-measured).
 * On 18 December 2026, with the test disk attached, lean-vi 1.0.6 passed
   44,611 of 44,679 recorded cases and all 2,357 in the second set. For the
   deliberate changes of 1.0.6, the C editor with the same changes gave new
@@ -568,8 +654,8 @@ in.
 
 A test covers the cases it runs and nothing else. Where the original, as measured, dies from a
 signal at a fixed point, lean-vi ends itself with the same signal. The exceptions are the move
-from line 0 through the current line (`0,.m$`), the four cases added in 1.0.4 and the twelve
-crash situations added in 1.0.6.
+from line 0 through the current line (`0,.m$`), the four cases added in 1.0.4, the twelve
+crash situations added in 1.0.6 and the damaged date in a recovery copy (1.0.7).
 The recorded cases leave out behaviour
 that the original's source or manuals describe
 but that its build does not include (69 of the 2,542 requirements of the evidence repository);
@@ -662,7 +748,7 @@ code and, where its text differs, in the machine code).
 The Linux and macOS downloads are on the app's
 [page on VeriApps](https://veriapps.org/apps/lean-vi). When this was written (18 December 2026),
 VeriApps had approved 1.0.3 but had not published it yet. The downloads were still 1.0.2.
-This repository is at 1.0.6.
+This repository is at 1.0.7.
 
 The installation paths are fixed and compiled into the programs.
 

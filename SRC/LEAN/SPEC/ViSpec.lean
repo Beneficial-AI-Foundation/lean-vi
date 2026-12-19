@@ -6,6 +6,7 @@ import SPEC.ViSpec.Definitions.LineAddress
 import SPEC.ViSpec.Definitions.StoredPlaces
 import SPEC.ViSpec.Definitions.Marks
 import SPEC.ViSpec.Definitions.ReachableTable
+import SPEC.ViSpec.Definitions.OriginalRoutines
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Stability.SearchResultBounds
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.LineListEditing
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.Marks
@@ -14,6 +15,7 @@ import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.RecoveryFile
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.TempFileAddresses
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.LineTableStorage
 import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.FastRoutines
+import SPEC.ViSpec.SPECS_FOR_HUMANS.Correctness.FixesOfInheritedBugs
 import SPEC.ViSpec.SECONDARY_SPECS.LineTableEntries
 import SPEC.ViSpec.SECONDARY_SPECS.IntegerCodec
 import SPEC.ViSpec.SECONDARY_SPECS.StringLength

@@ -9,6 +9,7 @@ import PROOF.ViProofs.Lemmas.EditSteps
 import PROOF.ViProofs.Specs.SearchResultBounds
 import PROOF.ViProofs.Specs.RecoveryFile
 import PROOF.ViProofs.Specs.TextBuffers
+import PROOF.ViProofs.Specs.FixesOfInheritedBugs
 import PROOF.ViProofs.Specs.LineListEditing
 import PROOF.ViProofs.Specs.Marks
 import PROOF.ViProofs.Specs.LineTableStorage

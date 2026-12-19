@@ -160,11 +160,11 @@ here.  Actually, we are "vi" if there is a 'v' in our name, "view" is there
 is a 'w', and "edit" if there is a 'd' in our name.  For edit we just diddle
 options; for vi we actually force an early visual command.
 
-Unwinds before the first `setexit()` (`safecp` of an over-long `-t` argument
-or recover file name) `longjmp` through a zeroed `resetlab` in the reference
-(UB-EX-1: it dies with SIGSEGV after printing the message); in the port the
-`Unwind.reset` leaves `main` and the process entry point (`Main.lean`)
-terminates with SIGSEGV (D-008 class 1). -/
+Unwinds before the first `setexit()` (`safecp` of an over-long `-t` argument or
+recover file name; since 1.0.7 also a failed start-up `morelines`, D-086) `longjmp`
+through a zeroed `resetlab` in the reference (UB-EX-1: it dies with SIGSEGV after
+printing the message), and the port did the same up to 1.0.5 (D-008 class 1). Since
+1.0.6 (D-082) the unwind leaves `main`; `Main.lean` ends the line and exits with 125. -/
 forward_impl main := fun av => do
   if (← Sys.initialSigmode Sys.SIGPIPE) == 0 then
     discard <| Sys.signal Sys.SIGPIPE .dfl
@@ -310,7 +310,10 @@ forward_impl main := fun av => do
   endcore.set (-2)
   -- lean-vi 1.0.6 (D-082): the table gets its first slots at once, so `*zero` of an
   -- empty or missing file is a slot (REF-UB-A1-4: the reference faulted there).
-  discard <| morelines
+  -- lean-vi 1.0.7 (D-086): if that fails, stop with the message `append` gives
+  -- (ex_cmdsub.c:124) instead of going on without the slots.
+  if (← morelines) < 0 then
+    error (b!"Out of memory@- too many lines in file")
   if !(← hush.get) then
     if (← setsig Sys.SIGTSTP .ign) == .dfl then
       discard <| setsig Sys.SIGTSTP .onsusp

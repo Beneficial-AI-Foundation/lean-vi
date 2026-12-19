@@ -12,12 +12,16 @@ repository (not shared yet) holds a comparison harness, a corpus of recorded cas
 original does: screen contents, output, files, exit status, terminal state), a second corpus
 written without looking at the implementation, generated command sequences, a mutation measure
 of the tests and a benchmark. Its final report (`reports/FINAL_REPORT.md` there) was written for
-version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.6; the results
+version 1.0.0 (`bin/ex` sha256 `9d2c4621…`), before the changes of 1.0.1 to 1.0.7; the results
 of the runs on 1.0.1 are in its `reports/evidence/final-candidate-20261213T204430Z.summary.json`,
 `reports/evidence/heldout-final-20261213T221843Z.summary.json` and
 `reports/perf/20261213T222044Z/`. The runs on 1.0.2 were made with a local copy of that
 repository on another machine, and their records are not in it yet. The results:
 
+* On 19 December 2026, with the test disk attached, lean-vi 1.0.7 passed
+  44,611 of 44,679 recorded cases and all 2,357 in the second set. The
+  other 68 are those of 1.0.6. See [what we
+  measured](#the-changes-of-107-what-was-measured).
 * On 18 December 2026, with the test disk attached, lean-vi 1.0.6 passed
   44,611 of 44,679 recorded cases and all 2,357 in the second set.
   The other 68 wait for a crash that no longer happens.
@@ -88,8 +92,8 @@ What the tests leave out:
   evidence repository (`compat/discrepancies/`). Where the original, as measured, dies from a
   signal at a fixed point, lean-vi ends itself with the same signal after the same effects.
   The exceptions are the move from line 0 through the current line (`0,.m$`, UB-CMDSUB-1),
-  the four cases described under 1.0.4 below and the twelve situations of 1.0.6 that the
-  README lists. Where the original reads stale
+  the four cases described under 1.0.4 below, the twelve situations of 1.0.6 that the
+  README lists and the damaged date in a recovery copy (1.0.7). Where the original reads stale
   memory whose contents the session itself has fixed, lean-vi keeps the same bytes,
   except in the two places of 1.0.6 that the README describes under "No text left over
   from earlier lines".
@@ -118,6 +122,19 @@ No function of the editor is a stub: all 471 functions declared for the editing 
 implemented (`SRC/scripts/gen_stubs.py --check`).
 
 **Which build the tests cover.**
+
+On 19 December 2026 we built 1.0.7 three times in Debian 12 on one Ubuntu
+24.04 machine. All builds used `SOURCE_DATE_EPOCH=1796742526` and gave the
+same three programs. The last two Linux archives were identical byte for
+byte. The results for 1.0.7 apply to a download only if the SHA-256 values
+of all three programs match this table.
+
+| 1.0.7 file | sha256 |
+|---|---|
+| `bin/ex` | `8284d1d32c7ca1f8ebea3cfba3afc8e938b1f741d9d747f2c27a63247285d609` |
+| `libexec/exrecover` | `84a0bb23814b5827a631157a4b8d1ee3fc8aeb19448e6213dcfb7eb2b33dacfd` |
+| `libexec/expreserve` | `5f20ecb5d62e3a6f49926610d6ed9f03aae03bc342d55ff1f035a80a4b345e59` |
+| `lean-vi-linux-x86_64.tar.gz` | `5d027206e9cc6f46f0e642b9d9cf35080167eb9849701b645314ce123eaa95e3` |
 
 On 18 December 2026 we built 1.0.6 twice in Debian 12 on one Ubuntu 24.04 machine.
 Both builds used `SOURCE_DATE_EPOCH=1796742526`. The two Linux archives were
@@ -189,6 +206,64 @@ were compared before and after the move: outside these two modules they are iden
 start-up lines, and in these two the machine code of every function is identical except for the
 eight functions of the notation itself, which moved.
 
+## The changes of 1.0.7: what was measured
+
+On 19 December 2026 we built 1.0.7 three times in Debian 12 on one Ubuntu
+24.04 machine, with the same recipe as for 1.0.6: once for the tests, once
+from the final files and once from the commit. All three gave the same
+programs; the first archive differs from the other two only because the
+documents were not yet final. The table above gives the SHA-256 values.
+`libexec/expreserve` is identical to that of 1.0.6.
+
+As for the earlier versions, we made the deliberate changes of 1.0.7 also
+in the original C program, on top of those of 1.0.6. Where lean-vi differs
+on purpose, that changed C editor gave the expected results (decisions
+D-085 and D-086 of the evidence repository).
+
+* The damaged date in a recovery copy (D-085): 35 cases (31 and 4) have
+  new expected results, 33 of them only for the version line. In the
+  other two (`BUF.S3.SFNAME.N600` and `FIX6.ONE.N528`), a saved file
+  name without its end mark runs on into the date of the copy, and the
+  original crashes while it lists the copies. We ran the 627 recorded
+  cases and the 22 in the second set whose command line has `-r` on an
+  earlier build of the changed C editor, which differs from the final
+  one only in the version line: none of the others changes with D-085.
+  The full run of 1.0.7 below has no other new difference either. No
+  recorded case reaches the `[Dated:` line of `ex -r file` with such a
+  date. In a test of our own (not a recorded case), on a copy whose time
+  we set to 0x0202020202020202, the recovery program of the 1.0.6 C
+  editor crashed (run alone on the copy, it ended with SIGSEGV) and the
+  editor reported `"edit.txt" 0 lines, 0 characters`; the changed C
+  editor and 1.0.7 both printed `[Dated: ??? ??? ?? ??:??:??] [Lost
+  line(s): 1]` and wrote the same three recovered lines. With a valid
+  time, all three gave the same result.
+* The memory check at start-up (D-086): read in the code and not tested.
+  No test makes the editor's first request for memory fail.
+
+With the test disk attached, 1.0.7 passed 44,611 of 44,679 recorded cases
+and all 2,357 in the second set. 669 passes (647 and 22) were compared
+with a changed C editor. The other 68 cases are those of 1.0.6 that wait
+for a crash that no longer happens. A first full run, started before the
+changed C editor's version line said 1.0.7 and before the two cases of
+D-085 were recorded, differed from this one only in those 35 cases. We did
+not repeat the check of 1.0.6 that added a save and quit to the 68.
+
+We repeated the paging tests of 1.0.3. In the 660 tests with counts, 1.0.7
+gave the same results as 1.0.6 and wrote no damaged file, and neither did
+the changed C editor; in the same tests the original had written 76
+(measured for 1.0.6). In 4,000 random paging tests without edits, 1.0.7
+matched 1.0.6 in all 3,977 trials where both wrote a file, and it wrote no
+changed file. On the Linux release, all 36 sessions in
+`SRC/packaging/macos/sessions.py` matched the recordings. The repository's
+own checks passed: `SRC/scripts/proofs-check.sh` (401 theorems),
+`SRC/scripts/check_generated.sh`, the specs table and challenge checks,
+the spec graph, and `implequiv` (6,849,410 comparisons, no difference).
+
+We did not repeat the terminal tests, the recovery tests, the terminal
+closure tests, the 24 boundary cases, the separate scenarios for 1.0.2,
+the 427 further comparisons of 1.0.4 or any other tests already listed as
+not run again.
+
 ## The changes of 1.0.6: what was measured
 
 On 18 December 2026 we built 1.0.6 twice in Debian 12 on one Ubuntu 24.04
@@ -222,8 +297,13 @@ repository).
   again on the same editor without this change. 401 of them (391 and 10)
   passed there, so this change alone makes them differ: 381 through the
   joining routine, 19 through the end of the range and one through both.
-  In each, bytes left over from earlier text, or keys that the original
-  ran from them, are gone.
+  In the ones we looked at, bytes left over from earlier text, or keys
+  that the original ran from them, are gone. In three of the 381
+  (`RV06.L.DOT.REPLAY_MAPPED`, `Q38.MAP409.TWO_SLOTS_MACRO` and
+  `Q38.MAP449.DOT_REPLAY_MAPPED`, all with keys that a mapping, `.` or `@`
+  puts back) the only differences are a flash of the screen (the
+  editor's bell) and, in one of them, the cursor one column further left
+  after `@a`. We did not trace these three further.
 
 With the test disk attached, 1.0.6 passed 44,611 of 44,679 recorded cases
 and all 2,357 in the second set. 667 passes (645 and 22) were compared with

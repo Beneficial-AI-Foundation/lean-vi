@@ -26,6 +26,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.Core.EditSteps
 import CODE.Vi.G
 import CODE.Vi.H.Printf
@@ -431,8 +432,10 @@ forward_impl move := do
     setdot1
     let a1 ← addr1v
     let a2 ← addr2v
-    if !(a2 == (← dot.get) && a1 == (← zero.get)) then
-      markpr (if a2 == (← dot.get) then a1 - 1 else a2 + 1)
+    let d ← dot.get
+    let z ← zero.get
+    if let some target := moveMarkTarget a1 a2 d z then
+      markpr target
   else
     iscopy := true
     setdot
@@ -1264,30 +1267,6 @@ private def mpGet (mp : MapSel) (i : Nat) : ViM MapEnt :=
 /-- `mp[i]` (update). -/
 private def mpModify (mp : MapSel) (i : Nat) (f : MapEnt → MapEnt) : ViM Unit :=
   mapsModify (mapStart mp) i f
-
-/-- LIM-EX-011: the frozen frame of `mapcmd` after the stores of the `lhs`
-loop (and of the `rhs` loop when given): `lhs` at offset 0, `rhs` at 112, the
-canary at 216..223.  Returns the frame and whether the canary changed (its
-byte 216 is NUL, the others are random, so any store there changes it). -/
-private def mapFrame (lhsb : ByteArray) (rhsb : Option ByteArray) : ByteArray × Bool := Id.run do
-  -- the stores themselves are kept even beyond the frame (the C strings are
-  -- read back from there before mapcmd returns)
-  let size := max 224 (max (lhsb.size + 1) (112 + (rhsb.map (·.size)).getD 0 + 1))
-  let mut f := ByteArray.mk (Array.replicate size (0 : UInt8))
-  let mut hit := false
-  let mut stores : Array (Nat × UInt8) := #[]
-  for i in [0:lhsb.size] do
-    stores := stores.push (i, lhsb.get! i)
-  stores := stores.push (lhsb.size, 0)
-  if let some r := rhsb then
-    for i in [0:r.size] do
-      stores := stores.push (112 + i, r.get! i)
-    stores := stores.push (112 + r.size, 0)
-  for (p, v) in stores do
-    f := f.set! p v
-    if p > 216 then
-      hit := true
-  return (f, hit || f.get! 216 != 0)
 
 /-- `__stack_chk_fail` as `cmdmac` returns with a changed canary: glibc writes its
 message to standard error and the process dies from SIGABRT (D-008 class 1). -/

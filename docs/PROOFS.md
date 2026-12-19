@@ -30,12 +30,16 @@ call sites. Only the unit test runs `TempFile.ptrBytes`.
 
 Every guarantee meant for readers is a *spec*: a
 `def <name> : Prop` in `SRC/LEAN/SPEC/ViSpec/` with an English description,
-proved in `SRC/LEAN/PROOF/ViProofs/Specs/` by a wrapper of an existing
+proved in `SRC/LEAN/PROOF/ViProofs/Specs/`: by a wrapper of an existing
 theorem, or, for a spec that states several facts about one subject, by the
-tuple of the existing theorems. There are 28 PRIMARY specs (Stability 1, Correctness 27)
-and 18 SECONDARY ones. All 28 PRIMARY specs concern routines the editor or its recovery
-programs run. Seven also use definitions written only for the proofs. The Correctness
-README lists those seven and explains the 6 promotions.
+tuple of the existing theorems, or, for the fifteen specs of 1.0.7, by proofs
+written there. There are 43 PRIMARY specs (Stability 1, Correctness 42)
+and 18 SECONDARY ones. All 43 PRIMARY specs concern routines the editor or its recovery
+programs run. Thirteen also use definitions written only for the proofs. The Correctness
+README lists those thirteen and explains the 6 promotions. The fifteen specs of the group
+"Fixes of inherited bugs" (1.0.7) are proved in `SRC/LEAN/PROOF/ViProofs/Specs/FixesOfInheritedBugs.lean`
+with lemmas in `SRC/LEAN/PROOF/ViProofs/Lemmas/Fix*.lean` and `Join.lean`; one of them
+(`joined_text_has_no_left_over_bytes`) is a tuple of existing theorems.
 `specs.csv` gives the English descriptions. `SRC/LEAN/SPEC/Challenge/` repeats the
 PRIMARY claims without proofs. `SRC/LEAN/SPEC/DEPENDENCIES.md` gives the graph.
 The category READMEs under `SRC/LEAN/SPEC/ViSpec/SPECS_FOR_HUMANS/` describe the open
@@ -48,6 +52,7 @@ are `SRC/packaging/check_axioms.py` and `SRC/TOOLS/SpecGraph.lean`.
 | route | functions | link between theorem and executed code |
 | --- | --- | --- |
 | **definition executed** | `pastTempEnd`, `CheckedPlace.block`, `TempFile.firstFree`, `TempFile.nextBlock` | `CODE/Vi/ExTemp.lean` uses the definitions in `CODE/Vi/Core/StorePlace.lean`. The proof of the check in a `CheckedPlace` is erased. |
+| **definition executed** | `changeTail`, `scrapStartBlock`, `scrapMaxt`, `moveMarkTarget`, `backtabCol`, `ctrlTIndent`, `mapFrame`, `addCount`, `regbufStep`, `fixupRedraw`, `hupLine`, `partialWriteRefused`, `partReadStep`, `pageFwdRefused`, `pageBackRefused`, `vzopVisual`, `recoverLine`, `bset` (`CODE/Vi/Core/Fixes.lean`), `lcat`/`lcatRaw` (`CODE/Vi/Core/Bytes.lean`) | the `ViM` code of the editor and of `exrecover` calls these functions (since 1.0.7); the specs of the group "Fixes of inherited bugs" are about them. `pageFwdTarget`, `pageBackTarget` and `vzopCountAddr` are executed too but have no spec of their own. |
 | **definition executed** | `EditSteps.deleteTable`, `deleteDol`, `deleteUnddel`, `deleteDot`, `undoAddedTable`, `undoAddedUnddel`, `undoAddedPos`, `undoSavedTable`, `undoSavedUndap1`, `undoSavedPos` | `CODE/Vi/ExCmdsub.lean` uses these functions from `CODE/Vi/Core/EditSteps.lean`. The proofs below cover particular combinations of the steps. |
 | **definition executed** | `lineBlock`, `lineOff`, `blockStart`, `tlineNext`, `alignBlock`, `scanNul`, `scanEol(From)`, `leGet`, `lePut`, `sext`, `ptrAt`, `Header.timeOf/uidOf/flinesOf/savedfileOf/blockRawOf/blockOf`, `overlayCStr`, `padZero`, `cutOut`, `cget`, `cstrFrom`, `cstr`, the `Vi.LineTab` operations (`findLine` among them) | proof (the compiled code is the definition; Lean compiler trusted).  The line table the editor runs is `Vi.LineTab` (a `ByteArray` of 4-byte entries); the `Array Nat` definitions of `SPEC.ViSpec.Definitions.LineListModel` (namespace `Vi.LineTable`; the editor and its helpers do not run them) are its specification, and the link between the two is proved, one operation at a time, in `PROOF.ViProofs.Lemmas.LineTab` (report `docs/notes/worker-reports/s11-prf2.md` of the evidence repository) |
 | **proved `@[csimp]` equation** | `TempFile.ptrBytes` (→ `ptrBytesImpl`, theorem `ptrBytes_eq_impl`; run only by the unit test `implequiv`: the editor writes pointer blocks with `Vi.LineTab.ptrBytes`, proved equal to it on the table's list view by `Vi.LineTab.ptrBytes_eq`, spec `table_saved_image_matches_model`), `Header.encode` (→ `encodeImpl`, theorem `encode_eq_impl`), `cstrlenFrom` (→ `cstrlenFromImpl`, 8 bytes per step, theorem `cstrlenFrom_eq_impl`), `ccopyN` (→ `ccopyNImpl`, block copy with `ByteArray.copySlice`, theorem `ccopyN_eq_impl`) | proof: the compiler substitutes the fast version only because the equation is a checked theorem |
@@ -376,5 +381,8 @@ that call is read in the code, as for the other regex theorems.
 * The multi-block text round trip (`getline` of a line spanning several
   blocks): only its ingredients are proved (`span_next`/`span_iter`,
   `block_roundtrip`, `text_disjoint`).
-* `Exrecover.getblock`/`getline` (Int32 arithmetic, byte-wise loop) and
-  `scrapbad`'s `maxt` computation are not wired to the proved functions.
+* `Exrecover.getblock` (Int32 arithmetic) and the reads of `getline` and `scrapbad` are not
+  proved. Since 1.0.7 `getline` copies the line with `recoverLine` and `scrapbad` computes its
+  start block and `maxt` with `scrapStartBlock` and `scrapMaxt`, which the group "Fixes of
+  inherited bugs" covers; that they are called with the right blocks and values is read in the
+  code.

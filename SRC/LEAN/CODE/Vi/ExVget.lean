@@ -35,6 +35,7 @@ Representation notes
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.G
 import CODE.Vi.H.ExCmds2
 import CODE.Vi.H.ExIo
@@ -631,22 +632,6 @@ private def imacpush (ip : Array Int) (start : Nat) (canundo : Bool) : ViM Unit 
       break
   macpush (cstr buf) canundo
 
-/-- `b[i] = v` for the look-ahead array of `map` (grows instead of
-overflowing, see UB-VGET-2). -/
-private def bset (b : Array Int) (i : Nat) (v : Int) : Array Int := Id.run do
-  let mut b := b
-  while b.size ≤ i do
-    b := b.push 0
-  return b.set! i v
-
-/-- MAP-448: `__stack_chk_fail` as `map` returns after the look-ahead stores
-reached the canary behind `b` (see `map`): glibc writes its message to
-standard error and the process dies from SIGABRT (D-008 fourth note). -/
-private def mapSmash : ViM Unit := do
-  let msg := b!"*** stack smashing detected ***: terminated\n"
-  discard <| Sys.write 2 msg 0 msg.size.toUSize
-  Sys.crash Sys.SIGABRT
-
 /-! ex_vget.c:600 `map` — map the command input character c, for keypads and
 labelled keys which do cursor motions.  I.e. on an adm3a we might map ^K to
 ^P.  DM1520 for example has a lot of mappable characters.
@@ -667,9 +652,9 @@ are registers: the store `q[1] = 0` for the 26th look-ahead key (b[26]) changes
 the canary (its first byte is NUL, the next three random), later stores reach
 the saved registers and the caller's frame, but nothing reads them before
 `map` returns, where `__stack_chk_fail` aborts (SIGABRT, 20/20 reference runs;
-D-008 fourth note).  Since lean-vi 1.0.6 (D-082) `b` holds 256 + MB_LEN_MAX keys, room
-for the longest left side `:map` accepts (216): the port lets the array grow
-and a long mapping typed in full is mapped.
+D-008 fourth note).  lean-vi 1.0.5 and earlier aborted the same way.  Since 1.0.6
+(D-082) the array grows as keys are stored (`Vi.bset`), so a long mapping typed in
+full is mapped.
 UB-VGET-3: `for (d=0; maps[d].mapto; d++)` has no bound: with a full table
 the scan runs on into the tables behind it (`arrows` -> `immacs` ->
 `abbrevs`), read through `mapsGet` of `Vi.G.Tty`, the one model of that

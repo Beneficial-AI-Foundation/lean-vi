@@ -1,12 +1,12 @@
 # Correctness
 
-**All 27 PRIMARY specs in these seven groups concern routines the editor or its recovery programs run.**
+**All 42 PRIMARY specs in these eight groups concern routines the editor or its recovery programs run.**
 They cover computations on byte buffers and the editor's table of lines (its list of where each
 line's text is kept), and the arithmetic and format of the scratch file. The seven specs in
 "Line list editing" and "Marks" state their guarantees directly on the compact table
 (`Vi.LineTab`) the editor keeps in `fendcore`.
 
-Seven statements also use definitions written only for the proofs.
+Thirteen statements also use definitions written only for the proofs.
 
 - `line_address_roundtrip` uses a rule for packing a storage number.
   `line_address_ranges_do_not_overlap` and `long_line_continues_in_next_block` use the file
@@ -17,6 +17,13 @@ Seven statements also use definitions written only for the proofs.
   `table_reads_and_appends_match_model` use `toArray`, a view of the table as a plain list of
   numbers. The first two also use operations on that list. The third describes which tables
   the append result applies to with `Reachable`.
+- `paging_keeps_the_current_line_in_the_buffer` and `no_write_over_a_partly_read_file` state
+  their guarantee on the models `pageFwdModel`, `pageBackModel`, `editEvents` and
+  `incompleteFile` (`Definitions/FixModels.lean`); `recovered_line_is_complete` uses
+  `recoveryBytes` from the same file.
+- `joined_text_has_no_left_over_bytes`, `register_run_stays_within_2056_bytes` and
+  `kept_window_starts_inside_the_table` compare with copies of the routines as lean-vi 1.0.5 ran
+  them (`Definitions/OriginalRoutines.lean`).
 
 | Group | Specs | What they say |
 |---|---|---|
@@ -27,6 +34,7 @@ Seven statements also use definitions written only for the proofs.
 | Temp file addresses (`TempFileAddresses.lean`) | `line_address_roundtrip`, `line_address_mark_bit_irrelevant`, `line_address_ranges_do_not_overlap`, `long_line_continues_in_next_block`, `stored_places_do_not_overlap` | The arithmetic packs and unpacks a line's storage number. The flag used by `:g` leaves the location unchanged. Under the stated bounds the next line or aligned block starts after the earlier line and its end marker. A continuation starts at the next block if its number is below 32,768. The last spec covers any sequence of requests for lines and new table blocks. |
 | Line table storage (`LineTableStorage.lean`) | `table_block_operations_match_model`, `table_searches_match_model`, `table_reads_and_appends_match_model`, `table_entry_store_and_read` | The specified operations on the compact table agree with the plain-list model under the stated conditions. The fourth spec covers storing and reading four bytes directly. |
 | Fast routines (`FastRoutines.lean`) | `fast_routines_equal_simple_definitions` | Three fast routines the compiled editor runs are equal to their simple definitions. |
+| Fixes of inherited bugs (`FixesOfInheritedBugs.lean`, new in 1.0.7) | `long_line_check_fires_exactly_past_the_end`, `no_write_over_a_partly_read_file`, `hangup_line_keeps_what_you_typed`, `paging_keeps_the_current_line_in_the_buffer`, `recovered_line_is_complete`, `recovery_finds_the_end_of_the_text`, `move_marks_no_line_before_the_table`, `shift_width_steps_to_the_tab_stops`, `mapping_check_passes_exactly_for_short_sides`, `scroll_count_does_not_wrap`, `joined_text_has_no_left_over_bytes`, `change_keeps_only_the_rest_of_the_line`, `register_run_stays_within_2056_bytes`, `mapping_lookahead_keeps_every_key`, `kept_window_starts_inside_the_table` | Each is about the routine (in `CODE/Vi/Core/Fixes.lean`, or `lcat` in `CODE/Vi/Core/Bytes.lean`) that holds one of lean-vi's fixes of bugs of the original: what it guarantees and, for several, where it gives the original's result. Two state their guarantee on a model of a command (`SPEC/ViSpec/Definitions/FixModels.lean`) whose decisions are made by the editor's routines. That the editor calls the routines with the right values, and that the models follow the commands, is read in the code. |
 
 ## Delete and Undo
 
@@ -116,7 +124,8 @@ from -32,768 to 32,767.
 
 ## Review and counts
 
-Fourteen of the 28 PRIMARY specs join several claims at the top level. Two parts only
+Fourteen of the 28 PRIMARY specs of 1.0.6, and thirteen of the fifteen of 1.0.7, join several
+claims at the top level. Two parts only
 equate constants. The docstrings describe the parts. The proof wrappers in
 `PROOF/ViProofs/Specs/` show how each is proved. For example, `stored_places_do_not_overlap`
 uses both `Vi.storedPlaces_bounds` and `Vi.storedPlaces_reserved`.
@@ -165,8 +174,13 @@ condition left out the block the running editor builds. The specs about the sing
 which are about the readers the recovery programs run, stay. Its theorem is still proved
 (`Vi.Header.decode_encode`), but nothing is listed for it.
 
-There are 46 specs (28 PRIMARY and 18 SECONDARY) and 367 theorems in all. The repository's
-proof gate checks 365 of them (all but the two in the unit test). It finds no axiom beyond
+On 19 December 2026 (1.0.7) fifteen statements were added, the group "Fixes of inherited bugs".
+An AI system wrote them and their descriptions, and AI reviewers checked the descriptions against
+the statements, for claims that say too much and for claims that say too little. A second person
+has not reviewed them yet.
+
+There are 61 specs (43 PRIMARY and 18 SECONDARY) and 403 theorems in all. The repository's
+proof gate checks 401 of them (all but the two in the unit test). It finds no axiom beyond
 Lean's three standard ones.
 
 The definitions in `../../Definitions/` include the plain-list model of the table of lines,

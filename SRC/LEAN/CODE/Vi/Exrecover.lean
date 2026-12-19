@@ -30,6 +30,7 @@ Undefined behaviour of the reference and the decisions taken are listed in
 import CODE.Vi.Basic
 import CODE.Vi.Sys
 import CODE.Vi.CStr
+import CODE.Vi.Core.Fixes
 import CODE.Vi.Config
 import CODE.Vi.Core.TempFile
 
@@ -240,20 +241,12 @@ def perror (s : ByteArray) : ViM Unit := do
   let out := if s.size == 0 then msg ++ b!"\n" else s ++ b!": " ++ msg ++ b!"\n"
   discard <| Sys.write 2 out 0 out.size.toUSize
 
-/-- Terminate like the reference does when it dereferences the NULL pointer
-returned by `ctime` (time stamp whose year overflows `int`): death by
-SIGSEGV.  The editor treats a signalled helper differently from a non-zero
-exit status, so the manner of death is part of the behaviour. -/
-def segv : ViM α := do
-  discard <| Sys.signal Sys.SIGSEGV .dfl
-  discard <| Sys.kill (← Sys.getpid).toUInt32 Sys.SIGSEGV
-  -- the signal is delivered asynchronously when the runtime runs `main` on a
-  -- secondary thread: wait for it instead of racing it with `exit`
-  for _ in [0:100] do
-    discard <| Sys.sleepMs 100
-  exit 139
-
-/-- `ctime(&t)` (with the trailing newline). -/
+/-- `ctime(&t)` (with the trailing newline).
+lean-vi 1.0.7 (D-085): for a time stamp that `ctime` cannot convert (its year
+overflows `int`; only a damaged recovery file holds one) the original wrote
+through the NULL pointer `ctime` returned and died from SIGSEGV, both in the
+listing of `-r` (exrecover.c:437) and in the date of a recovery
+(exrecover.c:255).  Here the date is shown as question marks. -/
 def ctime (t : Int) : ViM ByteArray := do
   let (ok, s) ← Sys.ctimeStatic (Int64.ofInt t).toUInt64
   -- ctime's own errno store (exrecover.c:255: tzset ENOENT for a TZ naming a
@@ -262,7 +255,7 @@ def ctime (t : Int) : ViM ByteArray := do
   if ce ≥ 0 then
     errno.set ce.toInt
   if ok == 0 then
-    segv
+    return b!"??? ??? ?? ??:??:?? ????\n"
   return s
 
 /-! ### header access
@@ -402,7 +395,7 @@ first, then the `n` name bytes and their NUL from offset 0 on, then
 `sf_entry` (<= 14 bytes of `d_name` + NUL).  So a name of 260..263 bytes
 changes the line count, one of 264 bytes or more also the count and the
 listed name (264 name bytes followed by the entry name), one of 520 bytes or
-more also the time (listing, `qucmp`, and `ctime` == NULL -> SIGSEGV).  Bytes
+more also the time (listing, `qucmp`, and `ctime` == NULL: since 1.0.7 question marks).  Bytes
 stored into the following records are overwritten by those records' own
 `enter` or never read (`ecount` limits sort and print).  Not modelled: a store
 past `svbuf` (`528 * slot + n >= 528 * NENTRY`, only for slots 47..49):
@@ -645,13 +638,12 @@ def scrapbad : ViM Unit := do
   let size : Nat ← match ← Sys.fstat (fdU tf) with
     | .ok st => pure st.size
     | .error e => do errno.set e.toInt; pure 0
-  let maxt0 : Nat := (size >>> SHFT) ||| (BNDRY - 1)
   -- Since 1.0.3 a deliberate difference: the original masks (`& BLKMSK`) where this
   -- takes the minimum.  `size >> OFFBTS` is about twice the number of blocks (a block
   -- has 2,048 bytes), so from 33,554,432 bytes on the mask gave a block before the
   -- end of the text, and the lines behind it were reported as lost.  The search
   -- below goes down from here, so a start behind the end of the file does no harm.
-  let mut bno : Int := (min (maxt0 >>> OFFBTS) BLKMSK : Nat)
+  let mut bno : Int := scrapStartBlock size
   let mut cnt : Int := 0
 
   /-
@@ -684,9 +676,7 @@ def scrapbad : ViM Unit := do
       -- original's `|` loses bit 10 of `cnt` and gives an end before lines that are
       -- there.  A zero byte at 1,024 or later comes after every start in the block, so
       -- all of them count.  The result is never smaller than the original's.
-      let orig := (bno.toNat <<< OFFBTS) ||| (cnt.toNat >>> SHFT)
-      let whole := (bno.toNat <<< OFFBTS) ||| min (cnt.toNat >>> SHFT) OFFMSK
-      ((max orig whole &&& (0xFFFFFFFE : Nat) : Nat) : Int)
+      (scrapMaxt bno.toNat cnt.toNat : Int)
 
   /-
    - Now cycle through the line pointers, trashing the Lusers.
@@ -802,25 +792,20 @@ def getblock (atl : Int32) (iof : Int) : ViM (ByteArray × Nat) := do
 that is longer than `LBSIZE` overruns the heap, helpers-port.md UB-4); here
 `linebuf` simply holds the whole line. -/
 def getline (tl : Int32) : ViM Unit := do
-  let mut lb := ByteArray.emptyWithCapacity 4096
-  let (b0, p0) ← getblock tl READ
-  let mut buf := b0
-  let mut bp := p0
-  let mut nl ← nleft.get
-  let mut tl : Int32 := tl &&& ~~~(0o1777 : Int32)
+  let start := tl.toUInt32.toNat
+  let mut addr := tl
+  let mut blocks : Array ByteArray := #[]
   repeat
-    let c := cget buf bp
-    bp := bp + 1
-    if c == 0 then break
-    lb := lb.push c
-    nl := nl - 1
-    if nl == 0 then
-      tl := tl + 0o2000
-      let (b1, p1) ← getblock tl READ
-      buf := b1
-      bp := p1
-      nl ← nleft.get
-  linebuf.set lb
+    let (buf, off) ← getblock addr READ
+    let left ← nleft.get
+    blocks := blocks.push buf
+    if cstrlenFrom buf off < left.toNat then break
+    addr := (addr &&& ~~~(0o1777 : Int32)) + 0o2000
+  -- The masked block numbers increase by one. getblock rejects the
+  -- reserved high blocks before the mask could wrap.
+  let first := (start >>> 10) &&& 0o77777
+  let blockAt := fun bno => blocks[bno - first]?.getD ByteArray.empty
+  linebuf.set (recoverLine blockAt start blocks.size)
 
 /-- exrecover.c:757 `putfile` — write lines `addr1`..`addr2` to `io`
 ("stolen mercilessly from ex").  `genbuf` is flushed after the first
